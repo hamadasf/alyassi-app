@@ -77,6 +77,9 @@ jobs:
           # «أنا فين؟» on a project's plan: the phone's location while the app is open
           perm = '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" /><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />'
           if 'ACCESS_FINE_LOCATION' not in s: i = s.index('<application'); s = s[:i] + perm + s[i:]
+          # «مونتاج» in the video studio (management): the narration is recorded with the phone's microphone
+          mic = '<uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />'
+          if 'RECORD_AUDIO' not in s: i = s.index('<application'); s = s[:i] + mic + s[i:]
           open(p, 'w').write(s); print('deep links + widget added')
           PY
           cp android-widget/java/NewsWidget.java android/app/src/main/java/com/omaralyassi/realestate/
