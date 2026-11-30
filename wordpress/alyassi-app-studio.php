@@ -36,7 +36,7 @@ function oay_acc_studio() {
 			'media' => dnp_media_public(),
 			'notes' => function_exists( 'dnp_notes_all' ) ? (object) dnp_notes_all() : (object) array(),
 			'css'   => array( dnp_asset( 'studio/maplibre-gl.css' ), dnp_asset( 'studio/studio.css' ) ),
-			'js'    => array( dnp_asset( 'studio/maplibre-gl.js' ), dnp_asset( 'studio/mp4-muxer.js' ), dnp_asset( 'studio/studio.js' ) ),
+			'js'    => array( dnp_asset( 'studio/maplibre-gl.js' ), dnp_asset( 'studio/mp4-muxer.js' ), oay_studio_js_url() ),
 			'fonts' => array( dnp_asset( 'fonts/tajawal-400.woff2' ), dnp_asset( 'fonts/tajawal-800.woff2' ) ),
 			'ver'   => defined( 'DNP_VERSION' ) ? DNP_VERSION : '',
 		) ) );
@@ -91,5 +91,32 @@ function oay_studio_enter() {
 		wp_set_auth_cookie( $uid, true, is_ssl() );
 	}
 	wp_safe_redirect( home_url( '/projects-map/?studio=1&app=1' ) );
+	exit;
+}
+
+/* ---- the studio's own code, with the app's fixes on top (the plugin's file stays as it is) ----
+   On phones the timeline's «scroll» event comes a frame after the studio moved the timeline itself while playing, so the
+   studio took it for the finger and stopped the video at once (▶ turned to ⏸ for a moment, then back). While playing,
+   only a real touch on the timeline stops it now. */
+add_action( 'wp_ajax_oay_studio_js', 'oay_studio_js' );
+add_action( 'wp_ajax_nopriv_oay_studio_js', 'oay_studio_js' );
+const OAY_STUDIO_FIX = array(
+	"tl.addEventListener('scroll', function () { if (ezProg) return; if (playing) play();" => "tl.addEventListener('scroll', function () { if (ezProg || (playing && !ezTouch)) return; if (playing) play();",
+);
+function oay_studio_js_file() { return defined( 'DNP_DIR' ) ? DNP_DIR . '/assets/studio/studio.js' : ''; }
+function oay_studio_js_url() {
+	$f = oay_studio_js_file();
+	if ( ! $f || ! is_readable( $f ) ) { return dnp_asset( 'studio/studio.js' ); }
+	$code = (string) file_get_contents( $f ); // phpcs:ignore
+	foreach ( OAY_STUDIO_FIX as $from => $to ) { if ( false === strpos( $code, $from ) ) { return dnp_asset( 'studio/studio.js' ); } }   // the plugin changed: its own file
+	return admin_url( 'admin-ajax.php?action=oay_studio_js&v=' . filemtime( $f ) . '-' . substr( md5( wp_json_encode( OAY_STUDIO_FIX ) ), 0, 6 ) );
+}
+function oay_studio_js() {
+	$f = oay_studio_js_file();
+	if ( ! $f || ! is_readable( $f ) ) { status_header( 404 ); exit; }
+	$code = str_replace( array_keys( OAY_STUDIO_FIX ), array_values( OAY_STUDIO_FIX ), (string) file_get_contents( $f ) ); // phpcs:ignore
+	header( 'Content-Type: application/javascript; charset=utf-8' );
+	header( 'Cache-Control: public, max-age=86400' );
+	echo $code; // phpcs:ignore WordPress.Security.EscapeOutput
 	exit;
 }
