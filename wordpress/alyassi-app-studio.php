@@ -42,7 +42,7 @@ function oay_acc_studio() {
 		) ) );
 	}
 	$map = array( 'dn_mapplots' => array( 'dnp_ajax_mapplots', '' ), 'dn_ai' => array( 'dnp_ajax_ai', 'dnp_ai' ), 'dn_ai_save' => array( 'dnp_ajax_ai_save', 'dnp_ai' ), 'dn_ai_models' => array( 'dnp_ajax_ai_models', 'dnp_ai' ), 'dn_notes_save' => array( 'dnp_ajax_notes_save', 'dnp_ai' ),
-		'dn_media_save' => array( 'dnp_ajax_media_save', 'dnp_media' ), 'dn_tts' => array( 'dnp_ajax_tts', 'dnp_media' ), 'dn_voices' => array( 'dnp_ajax_voices', 'dnp_media' ), 'dn_voice_use' => array( 'dnp_ajax_voice_use', 'dnp_media' ), 'dn_stt' => array( 'dnp_ajax_stt', 'dnp_media' ) );
+		'dn_media_save' => array( 'dnp_ajax_media_save', 'dnp_media' ), 'dn_tts' => array( 'dnp_ajax_tts', 'dnp_media' ), 'dn_voices' => array( 'dnp_ajax_voices', 'dnp_media' ), 'dn_voice_use' => array( 'dnp_ajax_voice_use', 'dnp_media' ), 'dn_stt' => array( 'dnp_ajax_stt', 'dnp_media' ), 'dn_nearby' => array( 'dnp_ajax_nearby', 'dnp_ai' ) );
 	if ( ! isset( $map[ $a ] ) || ! function_exists( $map[ $a ][0] ) ) { oay_acc_err( 'غير مسموح', 403 ); }
 	$in = oay_acc_in(); $d = isset( $in['d'] ) && is_array( $in['d'] ) ? $in['d'] : array();
 	$req = array();
