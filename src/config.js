@@ -25,7 +25,7 @@ export const EMBLEM = './assets/emblem.png';
 // How long cached data is trusted before it is refreshed in the background.
 export const TTL = {
   index: 6 * 3600e3,       // list of projects
-  plan: 7 * 24 * 3600e3,   // plot sizes & types of a project (rarely change)
+  plan: 3 * 3600e3,        // plot sizes, types and outlines of a project (re-read a few times a day, so plan updates on the website reach the app)
   state: 0,                // availability & prices — refreshed on every open
 };
 

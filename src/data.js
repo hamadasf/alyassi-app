@@ -85,7 +85,7 @@ async function fetchPlan(p) {
 }
 
 async function getPlan(p, force) {
-  const key = 'plan4:' + p.slug;
+  const key = 'plan5:' + p.slug;   // 5: the plans' added plots and road names (website 2.76)
   const c = cacheGet(key);
   if (!force && fresh(c, TTL.plan)) return c.d;
   try { const d = await fetchPlan(p); cacheSet(key, d); return d; }

@@ -16,8 +16,10 @@ const b64ToBytes = (b64) => { const s = atob(b64); const u = new Uint8Array(s.le
 /* plan files are kept on the phone (Cache Storage) so plans and land pictures work without internet;
    a newer copy is fetched in the background whenever there is a connection */
 const PCACHE = 'oay-plan-v1';
+const verOf = (u) => { const m = /[?&]v=([^&#]+)/.exec(u || ''); return m ? m[1] : ''; };
 async function getBytes(project, kind, directUrl) {
-  const key = `https://cache.local/plan/${encodeURIComponent(project)}/${kind}`;
+  // kept per file version: when the website updates a plan (its drawing or photo), the new one is fetched at once
+  const base = `https://cache.local/plan/${encodeURIComponent(project)}/${kind}`, ver = verOf(directUrl), key = ver ? base + '/' + encodeURIComponent(ver) : base;
   let store = null; try { if ('caches' in window) store = await caches.open(PCACHE); } catch { store = null; }
   const save = (u8) => { if (store && u8 && u8.length) store.put(key, new Response(u8, { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => {}); return u8; };
   if (store) {
@@ -28,7 +30,15 @@ async function getBytes(project, kind, directUrl) {
       return u8;
     }
   }
-  return save(await netBytes(project, kind, directUrl));
+  try {
+    const u8 = await netBytes(project, kind, directUrl);
+    if (u8 && store && key !== base) store.put(base, new Response(u8, { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => {});
+    return save(u8);
+  } catch (e) {   // no signal and a newer version not saved yet: the last one kept
+    const old = store ? await store.match(base).catch(() => null) : null;
+    if (old) return new Uint8Array(await old.arrayBuffer());
+    throw e;
+  }
 }
 async function netBytes(project, kind, directUrl) {
   if (native) {
@@ -37,7 +47,7 @@ async function netBytes(project, kind, directUrl) {
     if (r.status >= 300) return null;
     return typeof r.data === 'string' ? b64ToBytes(r.data) : new Uint8Array(r.data);
   }
-  const r = await fetch(`${SITE}/wp-admin/admin-ajax.php?action=oay_img&project=${encodeURIComponent(project)}&kind=${kind}`, { cache: 'force-cache' });
+  const r = await fetch(`${SITE}/wp-admin/admin-ajax.php?action=oay_img&project=${encodeURIComponent(project)}&kind=${kind}&v=${encodeURIComponent(verOf(directUrl))}`, { cache: 'force-cache' });
   return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
 }
 async function bytesToImg(u8) {
