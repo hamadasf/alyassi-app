@@ -728,11 +728,12 @@ const ownSub = (s) => (/جميع الجنسيات/.test(s || '') ? 'تملك ح�
 const bareUse = (u) => String(u || '').trim().replace(/^(أراضي|أراضٍ|أراض|أرض)\s+/, '').trim();
 
 /* ---------- the same post in English (staff, managers, management) — for the projects sold to foreign buyers ---------- */
-export const EN_PROJ = { 'al-ruwaidat': 'Al Ruwaidat', 'basateen-al-belaida': 'Basateen Al Belaida', industrial4: 'Al Qasimia Industrial 4' };
+export const EN_PROJ = { 'al-ruwaidat': 'Al Ruwaidat', 'basateen-al-belaida': 'Basateen Al Belaida', industrial4: 'Al Qasimia Industrial 4', muhathab: 'Muhathab (Phase 1)' };
+/* these projects are freehold for every nationality (not the Arab nationalities only) — in Arabic and in English */
 const AR_RE = /[؀-ۿ]/;
 const EN_EXACT = {
   'فرصة إستثمارية مميزة': 'Exceptional Investment Opportunity', 'فرصة استثمارية مميزة': 'Exceptional Investment Opportunity',
-  'تملك حر لجميع الجنسيات العربية': 'Freehold for All Arab Nationalities', 'تملك حر لجميع الجنسيات': 'Freehold for All Nationalities', 'تملّك حر لجميع الجنسيات': 'Freehold for All Nationalities',
+  'تملك حر لجميع الجنسيات العربية': 'FREE HOLD FOR ALL NATIONALITIES', 'تملك حر لجميع الجنسيات': 'FREE HOLD FOR ALL NATIONALITIES', 'تملّك حر لجميع الجنسيات': 'FREE HOLD FOR ALL NATIONALITIES',
   'للمزيد من التفاصيل والإستفسار التواصل على الرقم': 'For more details and enquiries, call', 'الشارقة شارع مليحة مكتب رقم 2': 'Sharjah, Maliha Street, Office No. 2',
   'شركة عمر الياسي للعقارات\nالشارقة - شارع مليحة': 'Omar Al Yassi Real Estate\nSharjah - Maliha Street', 'شركة عمر الياسي للعقارات': 'Omar Al Yassi Real Estate', 'الشارقة - شارع مليحة': 'Sharjah - Maliha Street',
   'عمر الياسي للعقارات': 'Omar Al Yassi Real Estate', 'المساحة': 'Area', 'الأقساط': 'Installments', 'الدفعة المقدمة': 'Down Payment', 'الدفعة الأولى': 'Down Payment', 'قيمة القسط': 'Installment',
@@ -807,6 +808,7 @@ function adDefaults(p) {
   AD_KEEP.forEach((k) => { if (typeof s[k] === 'string' && s[k]) v[k] = s[k]; });
   v.theme = PZ_THEMES[s.theme] ? s.theme : allowed()[0]; if (!allowed().includes(v.theme)) v.theme = allowed()[0];
   v.phone = pzPhone(v.theme); if (layoutOf(v.theme) === 'aya') v.lab = false;
+  if (EN_PROJ[p.l.project]) for (const k of Object.keys(v)) if (typeof v[k] === 'string') v[k] = v[k].replace(/(تمل(?:ّ)?ك حر لجميع الجنسيات)\s*العربية/g, '$1');   // all nationalities here
   if (ad && ad.lang === 'en' && EN_PROJ[p.l.project]) enify(v, p);
   return v;
 }
