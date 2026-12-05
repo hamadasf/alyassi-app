@@ -20,7 +20,9 @@ export function plotWhere(p, all, isPark = () => false) {
   const open = edges.filter((e) => e.gap > 2), main = open.some((e) => e.gap >= 30); if (!open.length) return { side: 'عادية', main, park };
   const widest = open.reduce((a, e) => (e.gap > a.gap ? e : a), open[0]);
   const turn = (a, b) => { let x = Math.abs(a - b) % (2 * Math.PI); if (x > Math.PI) x = 2 * Math.PI - x; return x; };
-  if (open.some((e) => open.some((f) => turn(e.a, f.a) > Math.PI * 0.22 && turn(e.a, f.a) < Math.PI * 0.78))) return { side: 'زاوية', main, park };
+  // «زاوية» only where two streets meet at the plot: a lane (سكة, 10 m or less) beside the street does not make a corner
+  const roads = open.filter((e) => e.gap > 10);
+  if (roads.some((e) => roads.some((f) => turn(e.a, f.a) > Math.PI * 0.22 && turn(e.a, f.a) < Math.PI * 0.78))) return { side: 'زاوية', main, park };
   if (open.some((e) => e !== widest && e.gap <= 10)) return { side: 'سكة', main, park };
   return { side: 'عادية', main, park };
 }

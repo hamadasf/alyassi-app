@@ -693,7 +693,9 @@ function adSide(p, dbg) {
   const open = edges.filter((e) => e.gap > 2); if (!open.length) return '';
   const widest = open.reduce((a, e) => (e.gap > a.gap ? e : a), open[0]);
   const turn = (a, b) => { let d = Math.abs(a - b) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; return d; };
-  if (open.some((e) => open.some((f) => turn(e.a, f.a) > Math.PI * 0.22 && turn(e.a, f.a) < Math.PI * 0.78))) return 'زاوية';
+  // «زاوية» only where two streets meet at the plot: a lane (سكة) beside the street does not make a corner
+  const roads = open.filter((e) => e.gap > SIDE_LANE);
+  if (roads.some((e) => roads.some((f) => turn(e.a, f.a) > Math.PI * 0.22 && turn(e.a, f.a) < Math.PI * 0.78))) return 'زاوية';
   if (open.some((e) => e !== widest && e.gap <= SIDE_LANE)) return 'سكة';
   return '';
 }
