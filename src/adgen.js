@@ -744,12 +744,13 @@ const EN_EXACT = {
   'موقع مميز في الشارقة': 'Prime location in Sharjah', 'موقع مميز وفرصة إستثمارية': 'Prime location · Great investment', 'أرض مميزة في موقع حيوي': 'Prime plot in a vibrant location',
   'قريبة من الخدمات': 'Close to services', 'قريبة من حديقة': 'Near a park', 'على شارع رئيسي': 'On a main road', 'أرض زاوية': 'Corner plot', 'فرصة قبل اكتمال البنية التحتية': 'Buy before the infrastructure is complete',
   'قسط واحد': '1 Installment', 'قسطان': '2 Installments', 'أقساط': 'Installments', 'اقساط': 'Installments', 'صورة تخيلية (يمكن تغييرها)': 'Illustrative image', 'مخطط الأرض': 'Plot Plan', 'مخطط الأرض الرسمي': 'Official Plot Plan',
-  'مخطط توضيحي': 'Illustrative Plan', 'شروط التخطيط للقطعة': 'Planning Conditions', 'جاهزة للبناء': 'Ready to build', 'جاهزة للبناء فوراً': 'Ready to build now',
+  'مخطط توضيحي': 'Illustrative Plan', 'تصريح البناء': 'Building Permit', 'البنية التحتية قيد التنفيذ': 'Infrastructure Under Construction', 'البنية التحتية مكتملة': 'Infrastructure Complete',
+  'البنية التحتية جاهزة': 'Infrastructure Ready', 'موقع مميز': 'Prime Location', 'أسعار منافسة': 'Competitive Prices', 'فرصة استثمارية': 'Investment Opportunity', 'فرصة إستثمارية': 'Investment Opportunity', 'شروط التخطيط للقطعة': 'Planning Conditions', 'جاهزة للبناء': 'Ready to build', 'جاهزة للبناء فوراً': 'Ready to build now',
 };
 const EN_USE = [['فلل سكنية استثمارية', 'Investment Villas'], ['فلل استثمارية', 'Investment Villas'], ['فلل سكنية', 'Residential Villas'], ['فلل تاون هاوس', 'Townhouses'], ['تاون هاوس', 'Townhouses'],
   ['سكني استثماري', 'Residential Investment'], ['سكني تجاري', 'Residential & Commercial'], ['تجاري سكني', 'Commercial & Residential'], ['تجاري مكاتب سكني', 'Commercial · Offices · Residential'],
   ['شقق سكنية استثمارية', 'Investment Apartments'], ['تجاري · معارض · مكاتب · مستودعات', 'Commercial · Showrooms · Offices · Warehouses'], ['صناعي · مستودعات ومكاتب', 'Industrial · Warehouses & Offices'],
-  ['محلات تجارية', 'Shops'], ['أراضي سكنية', 'Residential'], ['أرضي + طابقين', 'G+2'], ['أرضي + اثنين', 'G+2'], ['أرضي + طابق', 'G+1'], ['أرضي +', 'G +'], ['مستودعات', 'Warehouses'], ['معارض', 'Showrooms'],
+  ['محلات تجارية', 'Shops'], ['أراضي سكنية', 'Residential'], ['ميزانين', 'M'], ['ميزانيين', 'M'], ['البنية التحتية قيد التنفيذ', 'Infrastructure Under Construction'], ['أرضي + طابقين', 'G+2'], ['أرضي + اثنين', 'G+2'], ['أرضي + طابق', 'G+1'], ['أرضي +', 'G +'], ['مستودعات', 'Warehouses'], ['معارض', 'Showrooms'],
   ['مكاتب', 'Offices'], ['سكني', 'Residential'], ['تجاري', 'Commercial'], ['صناعي', 'Industrial'], ['استثماري', 'Investment'], ['استثمارية', 'Investment']];
 const EN_RE = [[/تصريح بناء/g, 'Permit'], [/السعر/g, 'Price'], [/قسطان/g, '2 Installments'], [/قسط واحد/g, '1 Installment'], [/طابقين/g, '2 floors'], [/(\d[\d,]*)\s*قدم مربع/g, '$1 sq ft'], [/(\d[\d,]*)\s*قدم/g, '$1 sq ft'], [/(\d[\d,]*)\s*درهم/g, '$1 AED'], [/حتى\s*(\d{4})/g, 'Until $1'], [/كل\s*(\d+)\s*(شهور|أشهر|شهرًا|شهرا|شهر)/g, 'Every $1 months'],
   [/كل شهرين/g, 'Every 2 months'], [/كل شهر/g, 'Monthly'], [/(\d+)\s*(أقساط|اقساط|قسط)/g, '$1 Installments'], [/\s+في\s*$/g, ' in'], [/^في\s+/g, 'in '], [/\bزاوية\b|زاوية/g, 'Corner'], [/سكة/g, 'Lane'],
@@ -798,7 +799,7 @@ function adDefaults(p) {
     o_priceC: pr ? fmt(pr.total) + ' Dhs, Cash' : 'للاستفسار', o_priceI: pr ? fmt(pr.total) + ' Dhs, ' + (n ? n + ' Installments' : 'Installments') : 'للاستفسار',
     o_p1: (ad && ad.pl && ad.pl.p1) || '', o_p2: (ad && ad.pl && ad.pl.p2) || '', o_p3: inst.length ? '' : adFeats(p).slice(0, 2).join(' · '), oFlag: true, oLogo: false, oP1: false, oP2: false,
     w_kick: 'أراضي ' + U + ' للبيع', w_proj: PROJECT, w_rib: (ad && ad.pl && ad.pl.p1) || 'موقع مميز في الشارقة',   // never «جاهزة للبناء» unless the project's own line says so
-    w_c1t: 'المساحة', w_area: p.ft ? fmt(p.ft) : '', w_unit: 'قدم مربع', w_c2t: 'تصريح بناء ' + T.use, w_c2s: fl ? '( ' + fl + ' )' : '',
+    w_c1t: 'المساحة', w_area: p.ft ? fmt(p.ft) : '', w_unit: 'قدم مربع', w_c2t: 'تصريح البناء', w_c2s: fl ? '( ' + fl + ' )' : '',
     w_c3t: 'السعر كاش', w_c3tI: n ? 'السعر · ' + (n === 1 ? 'قسط واحد' : n === 2 ? 'قسطان' : n + ' أقساط') : 'السعر بالتقسيط', w_price: pr ? fmt(pr.total) : 'للاستفسار', w_cur: 'درهم إماراتي',
     w_own: (ad && ad.pl && (ownSub(ad.pl.p2) || ad.pl.p2)) || 'تملك حر لجميع الجنسيات العربية', wCol: 'gold', wLogo: true, wAv: true, w_name: 'مستشارتك العقارية', w_nameS: 'للتواصل والاستفسار عبر واتساب', w_phone: '056 500 0069', gSt: '1',   // the project's own lines (set by the office), none when unknown
     r_proj: PROJECT, r_l1: 'المساحة', r_area: p.ft ? fmt(p.ft) + ' قدم' : '', r_l2: 'تصريح الأرض', r_use: (T.use + '   ' + String(code ? code[1] : fl).replace(/\s*\+\s*/g, '  +  ')).trim(),
