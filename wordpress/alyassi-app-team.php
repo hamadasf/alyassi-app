@@ -48,15 +48,17 @@ function oay_team_plot_label( $id ) {
 add_action( 'oay_signed_in', function ( $uid ) { if ( oay_team_once( 'login' . $uid, 1800 ) ) { oay_team_log( $uid, 'login', 'سجّل الدخول للتطبيق' ); } } );
 add_action( 'oay_office_reply', function ( $me, $client ) { if ( oay_team_once( 'chat' . $me->ID . ':' . $client->ID, 1800 ) ) { oay_team_log( $me->ID, 'chat', 'ردّ على ' . $client->display_name, 'user:' . $client->ID ); } }, 10, 2 );
 
-/* a design saved / shared: logged; when the designer is a manager, a marketing manager or the admin → the rest of the team */
+/* a design saved / shared: logged, and the management (admin) told — not the rest of the staff — whoever designed it */
 function oay_team_design( $u, $id, $theme, $kind ) {
 	if ( function_exists( 'oay_mkt_mark' ) ) { oay_mkt_mark( $id ); }   // «أراضٍ تحتاج تسويقاً» leaves it out for a while
 	$p = oay_team_plot_label( $id ); $tpl = defined( 'OAY_TPLS' ) && isset( OAY_TPLS[ $theme ] ) ? OAY_TPLS[ $theme ] : ( 'wa' === $theme ? 'قالب واتس أب' : $theme );
 	$what = 'قطعة ' . $p['n'] . ' · ' . $p['proj'];
 	if ( oay_team_once( $kind . $u->ID . $id . $theme, 600 ) ) { oay_team_log( $u->ID, $kind, $what . ' · ' . $tpl, $id . '|' . $theme ); }
-	if ( ! in_array( oay_role( $u ), array( 'admin', 'mgr', 'mkt' ), true ) || ! oay_team_once( 'dpush' . $id . $theme, 1800 ) ) { return; }
+	if ( ! oay_team_once( 'dpush' . $id . $theme, 1800 ) ) { return; }
+	$to = array_values( array_filter( oay_team_ids( $u->ID ), function ( $id2 ) { $x = get_userdata( $id2 ); return $x && 'admin' === oay_role( $x ); } ) );
+	if ( ! $to ) { return; }
 	$who = oay_team_name( $u );
-	oay_push_to( oay_notif_filter( oay_team_ids( $u->ID ), 'team' ), 'تصميم جديد جاهز للنشر', $who . ' صمّم بوست ' . $what . ' (' . $tpl . ') — اضغط لفتحه ومشاركته',
+	oay_push_to( oay_notif_filter( $to, 'team' ), 'تصميم جديد جاهز للنشر', $who . ' صمّم بوست ' . $what . ' (' . $tpl . ') — اضغط لفتحه ومشاركته',
 		array( 'open' => 'design', 'id' => $id, 'theme' => $theme ), function_exists( 'oay_push_img' ) ? oay_push_img( array( 'id' => $id ) ) : array() );
 }
 add_action( 'oay_design_saved', function ( $u, $id, $theme ) { oay_team_design( $u, $id, $theme, 'design' ); }, 10, 3 );
