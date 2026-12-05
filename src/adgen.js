@@ -726,6 +726,54 @@ function adFeats(p) {
 const ownSub = (s) => (/جميع الجنسيات/.test(s || '') ? 'تملك حر لجميع الجنسيات' : /للعرب|العرب/.test(s || '') ? 'تملك حر لجميع الجنسيات العربية' : '');
 /** «أراضي سكنية» → «سكنية»: the use as the plan names it, without its own «أرض / أراضي» (so a title never reads «أرض أراضي …») */
 const bareUse = (u) => String(u || '').trim().replace(/^(أراضي|أراضٍ|أراض|أرض)\s+/, '').trim();
+
+/* ---------- the same post in English (staff, managers, management) — for the projects sold to foreign buyers ---------- */
+export const EN_PROJ = { 'al-ruwaidat': 'Al Ruwaidat', 'basateen-al-belaida': 'Basateen Al Belaida', industrial4: 'Al Qasimia Industrial 4' };
+const AR_RE = /[؀-ۿ]/;
+const EN_EXACT = {
+  'فرصة إستثمارية مميزة': 'Exceptional Investment Opportunity', 'فرصة استثمارية مميزة': 'Exceptional Investment Opportunity',
+  'تملك حر لجميع الجنسيات العربية': 'Freehold for All Arab Nationalities', 'تملك حر لجميع الجنسيات': 'Freehold for All Nationalities', 'تملّك حر لجميع الجنسيات': 'Freehold for All Nationalities',
+  'للمزيد من التفاصيل والإستفسار التواصل على الرقم': 'For more details and enquiries, call', 'الشارقة شارع مليحة مكتب رقم 2': 'Sharjah, Maliha Street, Office No. 2',
+  'شركة عمر الياسي للعقارات\nالشارقة - شارع مليحة': 'Omar Al Yassi Real Estate\nSharjah - Maliha Street', 'شركة عمر الياسي للعقارات': 'Omar Al Yassi Real Estate', 'الشارقة - شارع مليحة': 'Sharjah - Maliha Street',
+  'عمر الياسي للعقارات': 'Omar Al Yassi Real Estate', 'المساحة': 'Area', 'الأقساط': 'Installments', 'الدفعة المقدمة': 'Down Payment', 'الدفعة الأولى': 'Down Payment', 'قيمة القسط': 'Installment',
+  'سعر الأرض': 'Land Price', 'الدفعات': 'Payment', 'الدفع': 'Payment', 'طريقة الدفع': 'Payment Method', 'الموقع': 'Location', 'التصريح': 'Permit', 'تصريح الأرض': 'Land Permit',
+  'السعر': 'Price', 'السعـــر': 'Price', 'السعر كاش': 'Cash Price', 'السعر بالتقسيط': 'Installment Price', 'دفعة أولى': 'Down Payment', 'دفعة واحدة': 'One Payment', 'كاش': 'Cash', 'نقداً': 'Cash', 'نقدا': 'Cash',
+  'شيكات': 'Cheques', 'درهم': 'AED', 'درهم فقط': 'AED only', 'درهم إماراتي': 'UAE Dirham', 'درهـــم': 'AED', 'درهـم': 'AED', 'قدم مربع': '', 'قدم': '', 'م²': 'm²', 'الشارقة': 'Sharjah', 'للاستفسار': 'On request',
+  'للتواصل والاستفسار': 'Contact us', 'للتواصل والإستفسار': 'Contact us', 'للتواصل والاستفسار عبر واتساب': 'Contact us on WhatsApp', 'مستشارتك العقارية': 'Your Property Consultant',
+  'موقع مميز في الشارقة': 'Prime location in Sharjah', 'موقع مميز وفرصة إستثمارية': 'Prime location · Great investment', 'أرض مميزة في موقع حيوي': 'Prime plot in a vibrant location',
+  'قريبة من الخدمات': 'Close to services', 'قريبة من حديقة': 'Near a park', 'على شارع رئيسي': 'On a main road', 'أرض زاوية': 'Corner plot', 'فرصة قبل اكتمال البنية التحتية': 'Buy before the infrastructure is complete',
+  'قسط واحد': '1 Installment', 'قسطان': '2 Installments', 'أقساط': 'Installments', 'اقساط': 'Installments', 'صورة تخيلية (يمكن تغييرها)': 'Illustrative image', 'مخطط الأرض': 'Plot Plan', 'مخطط الأرض الرسمي': 'Official Plot Plan',
+  'مخطط توضيحي': 'Illustrative Plan', 'شروط التخطيط للقطعة': 'Planning Conditions', 'جاهزة للبناء': 'Ready to build', 'جاهزة للبناء فوراً': 'Ready to build now',
+};
+const EN_USE = [['فلل سكنية استثمارية', 'Investment Villas'], ['فلل استثمارية', 'Investment Villas'], ['فلل سكنية', 'Residential Villas'], ['فلل تاون هاوس', 'Townhouses'], ['تاون هاوس', 'Townhouses'],
+  ['سكني استثماري', 'Residential Investment'], ['سكني تجاري', 'Residential & Commercial'], ['تجاري سكني', 'Commercial & Residential'], ['تجاري مكاتب سكني', 'Commercial · Offices · Residential'],
+  ['شقق سكنية استثمارية', 'Investment Apartments'], ['تجاري · معارض · مكاتب · مستودعات', 'Commercial · Showrooms · Offices · Warehouses'], ['صناعي · مستودعات ومكاتب', 'Industrial · Warehouses & Offices'],
+  ['محلات تجارية', 'Shops'], ['أراضي سكنية', 'Residential'], ['أرضي + طابقين', 'G+2'], ['أرضي + اثنين', 'G+2'], ['أرضي + طابق', 'G+1'], ['أرضي +', 'G +'], ['مستودعات', 'Warehouses'], ['معارض', 'Showrooms'],
+  ['مكاتب', 'Offices'], ['سكني', 'Residential'], ['تجاري', 'Commercial'], ['صناعي', 'Industrial'], ['استثماري', 'Investment'], ['استثمارية', 'Investment']];
+const EN_RE = [[/تصريح بناء/g, 'Permit'], [/السعر/g, 'Price'], [/قسطان/g, '2 Installments'], [/قسط واحد/g, '1 Installment'], [/طابقين/g, '2 floors'], [/(\d[\d,]*)\s*قدم مربع/g, '$1 sq ft'], [/(\d[\d,]*)\s*قدم/g, '$1 sq ft'], [/(\d[\d,]*)\s*درهم/g, '$1 AED'], [/حتى\s*(\d{4})/g, 'Until $1'], [/كل\s*(\d+)\s*(شهور|أشهر|شهرًا|شهرا|شهر)/g, 'Every $1 months'],
+  [/كل شهرين/g, 'Every 2 months'], [/كل شهر/g, 'Monthly'], [/(\d+)\s*(أقساط|اقساط|قسط)/g, '$1 Installments'], [/\s+في\s*$/g, ' in'], [/^في\s+/g, 'in '], [/\bزاوية\b|زاوية/g, 'Corner'], [/سكة/g, 'Lane'],
+  [/للبيع/g, 'for Sale'], [/أراضي|أراضٍ/g, 'Plots'], [/أرض/g, 'Plot'], [/الشارقة/g, 'Sharjah'], [/درهم/g, 'AED'], [/قدم مربع|قدم/g, 'sq ft'], [/\s*·\s*/g, ' · ']];
+const enCache = new Map();
+/** an Arabic line of the post in English: whole known lines first, then the known words; what is left stays as it is */
+export function trEN(t) {
+  const s0 = String(t == null ? '' : t); if (!AR_RE.test(s0)) return s0;
+  if (enCache.has(s0)) return enCache.get(s0);
+  let s = s0.trim(); const pn = ad && ad.p && ad.p.l; if (pn && EN_PROJ[pn.project]) s = s.split(pn.projectName).join(EN_PROJ[pn.project]);
+  if (EN_EXACT[s] != null) s = EN_EXACT[s];
+  else { s = s.replace(/\s*\+\s*/g, ' + '); for (const [a, b] of EN_USE) s = s.split(a).join(b); for (const [re, b] of EN_RE) s = s.replace(re, b); s = s.replace(/\s{2,}/g, ' ').trim(); }
+  if (enCache.size > 800) enCache.clear(); enCache.set(s0, s); return s;
+}
+const useEN = (u) => { const x = String(u || '').trim(); for (const [a, b] of EN_USE) if (x === a) return b; return trEN(x); };
+/** the post's own lines in English, and the titles written the English way round («Corner Investment Villas Plot») */
+function enify(v, p) {
+  const l = p.l, U = bareUse(l.use || '') || l.use || '', side = v.side === 'زاوية' ? 'Corner ' : v.side === 'سكة' ? 'Lane-side ' : '', name = EN_PROJ[l.project] || l.projectName;
+  for (const k of Object.keys(v)) if (typeof v[k] === 'string' && AR_RE.test(v[k])) v[k] = trEN(v[k]);
+  ['area', 'w_area'].forEach((k) => { if (v[k] && /\d/.test(v[k]) && !/sq ft/.test(v[k])) v[k] += ' sq ft'; });   // the unit with the number (the Arabic layouts draw it on the number's left)
+  v.title = side + useEN(U) + ' Plot'; v.a_title = v.title + ' in'; v.w_kick = useEN(U) + ' Plots for Sale';
+  ['proj', 'a_loc', 'o_proj', 'w_proj', 'r_proj'].forEach((k) => { v[k] = name; });
+  v.lang = 'en'; return v;
+}
+
 function adDefaults(p) {
   const l = p.l, PROJECT = l.projectName, T = { use: l.use || 'أرض', floors: l.floors || '' }, U = bareUse(T.use) || T.use;
   const pr = priceOf(p), inst = pr ? pr.inst : [];
@@ -759,6 +807,7 @@ function adDefaults(p) {
   AD_KEEP.forEach((k) => { if (typeof s[k] === 'string' && s[k]) v[k] = s[k]; });
   v.theme = PZ_THEMES[s.theme] ? s.theme : allowed()[0]; if (!allowed().includes(v.theme)) v.theme = allowed()[0];
   v.phone = pzPhone(v.theme); if (layoutOf(v.theme) === 'aya') v.lab = false;
+  if (ad && ad.lang === 'en' && EN_PROJ[p.l.project]) enify(v, p);
   return v;
 }
 
@@ -1119,6 +1168,14 @@ function drawAd(cv) {
   [AD_W, AD_H] = TH.size || [1600, 2000];
   if (cv.width !== AD_W || cv.height !== AD_H) { cv.width = AD_W; cv.height = AD_H; } cv.style.aspectRatio = `${AD_W} / ${AD_H}`;
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = TH.bg; c.fillRect(0, 0, AD_W, AD_H); c.direction = 'rtl'; c.textBaseline = 'alphabetic';
+  if (!c._oayEN) {   // English posts: every line drawn goes through trEN() and is written left-to-right (the layout stays the same)
+    c._oayEN = true; const ft = c.fillText.bind(c), st = c.strokeText.bind(c), mt = c.measureText.bind(c);
+    const tx = (t) => (ad && ad.v && ad.v.lang === 'en' ? trEN(t) : t);
+    const ltr = (t, f) => { if (!(ad && ad.v && ad.v.lang === 'en') || AR_RE.test(t)) return f(); const d = c.direction; c.direction = 'ltr'; try { return f(); } finally { c.direction = d; } };
+    c.fillText = (t, ...a) => { const x = tx(t); return ltr(x, () => ft(x, ...a)); };
+    c.strokeText = (t, ...a) => { const x = tx(t); return ltr(x, () => st(x, ...a)); };
+    c.measureText = (t) => { const x = tx(t); return ltr(x, () => mt(x)); };
+  }
   const at = (k, x, y, w, h, f) => {   // a part of the post: moved by v.o[k], enlarged by v.sc[k] (two fingers) around its centre
     if (v.hide && v.hide[k]) return;   // removed with ✕ (brought back with «إظهار العناصر المحذوفة» or ↶)
     const o = v.o[k] || [0, 0], sc = (v.sc && v.sc[k]) || 1, cx = x + w / 2, cy = y + h / 2;
@@ -1305,7 +1362,7 @@ function pzForm() {
   const TABN = { th: only ? 'نوع الدفع' : 'القالب', tx: 'الكتابة', im: 'الصور', mp: 'الخريطة', ex: 'إضافات', fs: 'الخط والأماكن' }, tabs = [];
   const sec = (k, t, body) => { tabs.push([k, k === 'ex' && v.ex && v.ex.length ? `${TABN.ex} (${v.ex.length})` : TABN[k] || t]); return `<section class="pz-pan" data-sec="${k}"><div class="pz-body">${body}</div></section>`; };
   const sv = ad.saved && ad.saved[v.theme];
-  const html = (sv ? `<div class="pz-saved">${ei('bookmark')} تصميم محفوظ لهذا القالب · <span class="num">${esc(dmy(sv.t))}</span>${sv.by ? ' · ' + esc(sv.by) : ''}<span class="rowbtns"><button type="button" class="btn sm" data-pznew>بدء تصميم جديد</button><button type="button" class="btn sm danger" data-pzunsave>حذف المحفوظ</button></span></div>` : '') + `<p class="pz-tip">👆 اسحب أي نص على الصورة لتحريكه، وكبّره بإصبعين</p>%%TABS%%` + sec('th', only ? '١. نوع الدفع' : '١. القالب ونوع الدفع', `<div class="pz-th"${only ? ' hidden' : ''}>${Object.entries(PZ_THEMES).filter(([k]) => okT.includes(k)).map(([k, t]) => `<button type="button" data-pzth="${k}" class="${v.theme === k ? 'on' : ''}"><i style="background:${t.bar}"></i>${t.name}</button>`).join('')}</div>
+  const html = (sv ? `<div class="pz-saved">${ei('bookmark')} تصميم محفوظ لهذا القالب · <span class="num">${esc(dmy(sv.t))}</span>${sv.by ? ' · ' + esc(sv.by) : ''}<span class="rowbtns"><button type="button" class="btn sm" data-pznew>بدء تصميم جديد</button><button type="button" class="btn sm danger" data-pzunsave>حذف المحفوظ</button></span></div>` : '') + `<p class="pz-tip">👆 اسحب أي نص على الصورة لتحريكه، وكبّره بإصبعين</p>%%TABS%%` + sec('th', only ? '١. نوع الدفع' : '١. القالب ونوع الدفع', `<div class="pz-th"${only ? ' hidden' : ''}>${Object.entries(PZ_THEMES).filter(([k]) => okT.includes(k)).map(([k, t]) => `<button type="button" data-pzth="${k}" class="${v.theme === k ? 'on' : ''}"><i style="background:${t.bar}"></i>${t.name}</button>`).join('')}</div>${EN_PROJ[ad.p.l.project] ? `<div class="seg pz-lang"><button type="button" data-pzlang="ar" class="${ad.lang === 'en' ? '' : 'on'}">عربي</button><button type="button" data-pzlang="en" class="${ad.lang === 'en' ? 'on' : ''}">English</button></div><p class="help">لغة البوست — النسخة الإنجليزية متاحة لمشاريع ${Object.values(EN_PROJ).length} فقط. تغيير اللغة يعيد الكتابة إلى نصها التلقائي.</p>` : ''}
     <div class="seg"${wg ? ' hidden' : ''}><button type="button" data-pzmode="cash" class="${v.mode === 'cash' ? 'on' : ''}">قالب الكاش</button><button type="button" data-pzmode="inst" class="${v.mode === 'inst' ? 'on' : ''}">قالب الأقساط</button></div>${wg ? `<h3>شكل التصميم</h3><div class="seg pz-wacol">${WG_STYLES.map(([k, l]) => `<button type="button" data-gst="${k}" class="${(v.gSt || '1') === k ? 'on' : ''}">${l}</button>`).join('')}</div><p class="help">التصاميم الخمسة كما هي، بأسماء المناطق مصحّحة. تقدر تضيف نص أو سهم من «أشكال إضافية».</p>` : ''}${wa ? `<h3>لون القالب</h3><div class="seg pz-wacol">${Object.entries(WA_COLS).map(([k, t]) => `<button type="button" data-wacol="${k}" class="${(v.wCol || 'gold') === k ? 'on' : ''}"><i style="background:linear-gradient(90deg,${t.rib[0]},${t.rib[1]})"></i>${t.name}</button>`).join('')}</div><label class="chk"><input type="checkbox" data-k="wLogo"${v.wLogo ? ' checked' : ''}> شعار الشركة</label>` : wr ? `<label class="chk"><input type="checkbox" data-k="wAv"${v.wAv !== false ? ' checked' : ''}> صورة المعلنة</label>` : ''}`, true)
     + sec('tx', '٢. الكتابة والأسعار', `<label class="fld pz-ppf"${wg ? ' hidden' : ''}>سعر القدم (درهم) — يحسب الإجمالي تلقائياً<input type="text" inputmode="decimal" data-ppf value="${esc(v.ppf || '')}" placeholder="مثلاً 143"></label><p class="help" id="pzTot"${wg ? ' hidden' : ''}>${ppfHelp()}</p>${(aya ? (ad.v.theme === 'ayk' ? AYK_FIELDS : AYA_FIELDS) : oy ? OY_FIELDS : ar ? AR_FIELDS : wa ? WA_FIELDS : wr ? WR_FIELDS : wg ? WG_FIELDS : AD_FIELDS).map(f).join('')}
     ${oy ? `<p class="help">السطران الأبيضان خاصّان بكل مشروع (جاهز للبناء، تملّك حر للعرب أو لكل الجنسيات، البنية التحتية…)${ad.pl ? '' : ' — لم تُحدَّد بعد لهذا المشروع'}.</p>${H.isAdmin && H.isAdmin() ? `<button type="button" class="btn sm" data-pzpl>${ei('bookmark')} اجعل السطرين الأبيضين لكل بوستات مشروع ${esc(ad.p.l.projectName)}</button>` : ''}` : ''}
@@ -1424,7 +1481,19 @@ async function allBlobs() {
   return out;
 }
 /* ---------- the post's caption: written from the post itself, copied when it is shared or saved (Instagram / WhatsApp keep only the picture) ---------- */
+function capOfEN() {
+  const v = ad.v, l = ad.p.l, inst = v.mode === 'inst' && v.nInst > 0, name = EN_PROJ[l.project] || l.projectName;
+  const price = v.price || ((String(inst ? v.o_priceI || '' : v.o_priceC || '').match(/\d[\d,]*/) || [''])[0]);
+  const phone = String((layoutOf(v.theme) === 'wa' ? v.w_phone : v.phone) || '').trim(), tag = (t) => '#' + String(t).replace(/[^A-Za-z0-9]+/g, '');
+  return [`🏡 ${v.title} for sale in ${name} – Sharjah`, `📍 Plot No. ${ad.p.n}`, v.area ? `📐 Area: ${v.area}${l.m2 ? ` (${fmt(Math.round(l.m2))} m²)` : ''}` : '',
+    l.use ? `🏗️ Use: ${useEN(bareUse(l.use) || l.use)}${v.cap2 ? ' · ' + trEN(v.cap2) : ''}` : '',
+    price ? (inst ? `💰 Price: AED ${price}${v.down ? ` — down payment AED ${v.down}` : ''}, the rest in ${v.nInst} installments` : `💰 Price: AED ${price} cash`) : '💰 Price on request',
+    ...String(v.feat || '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => '✅ ' + trEN(x)), '🔑 ' + trEN(v.sub || 'تملك حر لجميع الجنسيات'),
+    phone ? `📞 Call / WhatsApp: ${phone}` : '', '', [tag('Sharjah Real Estate'), tag('Land for Sale'), tag(name), tag('Sharjah'), tag('Omar Al Yassi Real Estate'), '#Freehold'].join(' '),
+  ].filter((x, i, a) => x !== '' || (i && a[i - 1] !== '')).join('\n');
+}
 function capOf() {
+  if (ad && ad.v && ad.v.lang === 'en') return capOfEN();
   const v = ad.v, l = ad.p.l, inst = v.mode === 'inst' && v.nInst > 0;
   const price = v.price || ((String(inst ? v.o_priceI || '' : v.o_priceC || '').match(/\d[\d,]*/) || [''])[0]);
   const fl = String(v.cap2 || '').trim(), tag = (t) => '#' + String(t).trim().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
@@ -1649,6 +1718,12 @@ export async function initAdgen2(pg, l, proj) {
       ad.v.theme = d.pzth; ad.v.phone = pzPhone(ad.v.theme); pzKeep((s) => { s.theme = ad.v.theme; });
       const sv = ad.saved && ad.saved[d.pzth]; if (sv) { ad.v = Object.assign(adDefaults(ad.p), sv.v, { theme: d.pzth }); H.toast('فُتح التصميم المحفوظ لهذا القالب'); }
       pzForm(); adRedraw(); return;
+    }
+    if (d.pzlang) {   // the same post in English (or back): the lines go back to their automatic text in that language
+      if (!EN_PROJ[ad.p.l.project] || (ad.lang || 'ar') === d.pzlang) return;
+      ad.lang = d.pzlang; const keep = { theme: ad.v.theme, mode: ad.v.mode, o: ad.v.o, sc: ad.v.sc, hide: ad.v.hide, mx: ad.v.mx, my: ad.v.my, zoom: ad.v.zoom, ex: ad.v.ex };
+      ad.v = Object.assign(adDefaults(ad.p), keep); ad.v.phone = pzPhone(ad.v.theme);
+      ad.cap = null; pzForm(); adRedraw(); H.toast(d.pzlang === 'en' ? 'English post ✓' : 'عاد البوست إلى العربية'); return;
     }
     if (d.pzmode) { ad.v.mode = d.pzmode; pzForm(); adRedraw(); return; }
     if (d.gst) { mark(); ad.v.gSt = d.gst; pzForm(); adRedraw(); return; }
