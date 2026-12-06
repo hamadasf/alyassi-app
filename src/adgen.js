@@ -9,7 +9,7 @@ import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { SITE } from './config.js';
 import { loadPlan, drawPlanBase, drawPlanLoc, plotCentre } from './planloc.js';
-import { rawPlots, wasPrice } from './data.js';
+import { rawPlots, ensureRaw, wasPrice } from './data.js';
 import { AD_LOGOS } from './adlogos.js';
 import { uiConfirm, uiPrompt } from './dialog.js';
 
@@ -1629,7 +1629,9 @@ export function initAdgenPick(pg, projects, open) {
 export async function initAdgen2(pg, l, proj) {
   PG = pg; ad = null; pzc = null; hist = []; fut = [];
   const cv = $('pzCv');
-  const raw = rawPlots(l.project);
+  let raw = rawPlots(l.project);
+  if (!raw) raw = await Promise.race([ensureRaw(proj).catch(() => null), new Promise((r) => setTimeout(() => r(null), 8000))]);   // started from saved data: fetch the plan now
+  if (PG !== pg) return;
   const all = raw ? raw.filter((q) => q[6] && q[6].length > 2).map(([n, t, , m2, , , poly, pc]) => ({ n: String(n), t, p: poly, c: pc || centreOf(poly), m2 })) : proj.lands.filter((x) => x.poly).map(plotOf);
   const P = await Promise.all([
     loadPlan(l.project, proj.map).catch(() => null),
@@ -2133,7 +2135,8 @@ const BATCH_MAX = 20;
 const pplCache = new Map();   // project → its two white lines (once per batch)
 /** everything the designer needs for one plot, without its page (the same rules as opening the designer on it) */
 async function batchState(l, proj) {
-  const raw = rawPlots(l.project);
+  let raw = rawPlots(l.project);
+  if (!raw) raw = await Promise.race([ensureRaw(proj).catch(() => null), new Promise((r) => setTimeout(() => r(null), 8000))]);   // started from saved data: fetch the plan now
   const all = raw ? raw.filter((q) => q[6] && q[6].length > 2).map(([n, t, , m2, , , poly, pc]) => ({ n: String(n), t, p: poly, c: pc || centreOf(poly), m2 })) : proj.lands.filter((x) => x.poly).map(plotOf);
   const P = await loadPlan(l.project, proj.map).catch(() => null);
   if (!l.poly && raw) { const q = raw.find((r) => String(r[0]) === String(l.n)); if (q && q[6] && q[6].length > 2) l = { ...l, poly: q[6], pc: q[7] || l.pc || centreOf(q[6]), pr: q[8] || 0 }; }

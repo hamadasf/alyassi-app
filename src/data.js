@@ -150,6 +150,13 @@ export function nameFor(p, t, base) {
 
 const RAW = new Map();   // slug → every plot of the plan (with outlines), kept for the ad designer's «زاوية / سكة» reading
 export const rawPlots = (slug) => RAW.get(slug) || null;
+/** the whole plan's plots for one project, fetched now when the app started from saved data (the designer needs them for «زاوية / سكة») */
+export async function ensureRaw(p) {
+  if (!p || !p.slug) return null; if (RAW.has(p.slug)) return RAW.get(p.slug); if (!p.plan) return null;
+  const d = await getPlan({ slug: p.slug, plan: p.plan, title: p.title || p.name, poster: p.poster || '' });
+  if (d && Array.isArray(d.plots)) RAW.set(p.slug, d.plots);
+  return RAW.get(p.slug) || null;
+}
 function buildProject(p, plan, state) {
   if (plan && Array.isArray(plan.plots)) RAW.set(p.slug, plan.plots);
   const sp = (state && state.plots) || {};
