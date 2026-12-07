@@ -2,7 +2,7 @@ process.on('uncaughtException', (e) => { console.log(`::warning::map pictures cr
 process.on('unhandledRejection', (e) => { console.log(`::warning::map pictures crashed: ${String(e && e.stack || e).slice(0, 500).replace(/\n/g, ' | ')}`); process.exit(1); });
 // «خريطة المشاريع»: each project's plan picture (its drawing, plots coloured, cut to the project — or one per part, مزيرعة A / B)
 // drawn here once with the app's own code and published as web/mapimg/<key>.<hash>.webp + web/mapimg/index.json, so phones
-// show the pictures at once instead of drawing every plan themselves. A project is redrawn only when its plan changes.
+// show the pictures at once instead of drawing every plan themselves. A project is redrawn only when its plan or a plot's status changes.
 import { chromium } from 'playwright-core';
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync, copyFileSync } from 'node:fs';
@@ -26,7 +26,7 @@ let browser = null, pg = null, made = 0; const index = {};
 const items = projects.flatMap((p) => {
   if (!p.map) return [];
   const o = existsSync(`web/outlines/${p.slug}.json`) ? readFileSync(`web/outlines/${p.slug}.json`) : '';
-  return [{ p, base: sha(JSON.stringify([code, p.map.vec, p.map.bgRaw, p.map.vs, p.map.w, p.map.h, p.types, o.length ? sha(o) : '', p.lands.length])) }];
+  return [{ p, base: sha(JSON.stringify([code, p.map.vec, p.map.bgRaw, p.map.vs, p.map.w, p.map.h, p.types, o.length ? sha(o) : '', p.lands.length, sha(p.lands.map((l) => `${l.n}:${l.status}`).join('|'))])) }];
 });
 for (const { p, base } of items) {
   const cached = `${cacheDir}/${p.slug}-${base}`;
