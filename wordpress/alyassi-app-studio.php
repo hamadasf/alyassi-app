@@ -43,7 +43,8 @@ function oay_acc_studio() {
 	}
 	$map = array( 'dn_mapplots' => array( 'dnp_ajax_mapplots', '' ), 'dn_ai' => array( 'dnp_ajax_ai', 'dnp_ai' ), 'dn_ai_save' => array( 'dnp_ajax_ai_save', 'dnp_ai' ), 'dn_ai_models' => array( 'dnp_ajax_ai_models', 'dnp_ai' ), 'dn_notes_save' => array( 'dnp_ajax_notes_save', 'dnp_ai' ),
 		'dn_media_save' => array( 'dnp_ajax_media_save', 'dnp_media' ), 'dn_tts' => array( 'dnp_ajax_tts', 'dnp_media' ), 'dn_voices' => array( 'dnp_ajax_voices', 'dnp_media' ), 'dn_voice_use' => array( 'dnp_ajax_voice_use', 'dnp_media' ), 'dn_stt' => array( 'dnp_ajax_stt', 'dnp_media' ), 'dn_nearby' => array( 'dnp_ajax_nearby', 'dnp_ai' ), 'dn_pvoice' => array( 'dnp_ajax_pvoice', 'dnp_media' ),
-		'dn_st_up' => array( 'dnp_ajax_st_up', 'dnp_ai' ), 'dn_st_save' => array( 'dnp_ajax_st_save', 'dnp_ai' ), 'dn_st_list' => array( 'dnp_ajax_st_list', 'dnp_ai' ), 'dn_st_get' => array( 'dnp_ajax_st_get', 'dnp_ai' ), 'dn_st_del' => array( 'dnp_ajax_st_del', 'dnp_ai' ) );
+		'dn_st_up' => array( 'dnp_ajax_st_up', 'dnp_ai' ), 'dn_st_save' => array( 'dnp_ajax_st_save', 'dnp_ai' ), 'dn_st_list' => array( 'dnp_ajax_st_list', 'dnp_ai' ), 'dn_st_get' => array( 'dnp_ajax_st_get', 'dnp_ai' ), 'dn_st_del' => array( 'dnp_ajax_st_del', 'dnp_ai' ),
+		'dn_ig_save' => array( 'dnp_ajax_ig_save', 'dnp_ai' ), 'dn_ig_post' => array( 'dnp_ajax_ig_post', 'dnp_ai' ), 'dn_ig_jobs' => array( 'dnp_ajax_ig_jobs', 'dnp_ai' ), 'dn_rv_create' => array( 'dnp_ajax_rv_create', 'dnp_ai' ), 'dn_rv_list' => array( 'dnp_ajax_rv_list', 'dnp_ai' ) );
 	if ( ! isset( $map[ $a ] ) || ! function_exists( $map[ $a ][0] ) ) { oay_acc_err( 'غير مسموح', 403 ); }
 	$in = oay_acc_in(); $d = isset( $in['d'] ) && is_array( $in['d'] ) ? $in['d'] : array();
 	$req = array();
