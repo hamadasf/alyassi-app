@@ -573,9 +573,9 @@ const WG_PARTS = [];
 const WG_FIELDS = [];
 /* «قالب عبد الرحمن»: the plan with a ring and an arrow on the plot, a navy panel below — project name on a tab, area / permit / price rows, the advertiser */
 PZ_THEMES.ar = Object.assign({}, PZ_THEMES.co, { name: 'قالب عبد الرحمن', layout: 'ar', bar: '#132440', phone: '' });
-/* «قالب بن هيان الياسي»: navy and slate — the project on a slanted banner, a full-width plan, six cards (the price on a dark one),
+/* «قالب نهيان الياسي»: navy and slate — the project on a slanted banner, a full-width plan, six cards (the price on a dark one),
    the ownership line between rules and a navy footer with the phone in a white pill */
-PZ_THEMES.bh = Object.assign({}, PZ_THEMES.co, { name: 'قالب بن هيان الياسي', layout: 'bh', bg: '#F2F4F6', ink: '#14304A', card: '#FFFFFF', cardLine: '#1C3A55', icon: '#1C3A55',
+PZ_THEMES.bh = Object.assign({}, PZ_THEMES.co, { name: 'قالب نهيان الياسي', layout: 'bh', bg: '#F2F4F6', ink: '#14304A', card: '#FFFFFF', cardLine: '#1C3A55', icon: '#1C3A55',
   price: '#FFFFFF', band: ['#14304A', '#14304A'], bandText: '#FFFFFF', lbox: '#14304A', mapLine: '#14304A', cap: '#14304A', bar: '#14304A', phone: '0506369114' });
 function bhDraw(c, v, p, at) {
   const NAVY = '#14304A', SLATE = '#5E7C98', LINE = '#1C3A55', W = AD_W, inst = v.mode !== 'cash';
