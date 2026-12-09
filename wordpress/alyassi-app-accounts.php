@@ -99,7 +99,7 @@ function oay_acc_is_admin( $u ) { return $u && user_can( $u, 'manage_options' );
 /* ---------------- staff: members the office gives some of its powers ---------------- */
 const OAY_STAFF_PERMS = array( 'chats' => 'الرد على المحادثات', 'leads' => 'متابعة العملاء وسجل التواصل', 'viewings' => 'مواعيد المعاينة', 'listings' => 'مراجعة الإعلانات وطلبات الشراء', 'news' => 'الأخبار والدليل', 'push' => 'الإشعارات الموجّهة', 'report' => 'التقرير الأسبوعي', 'payplan' => 'إرسال خطة السداد', 'design' => 'تصميم البوستات', 'owners' => 'رؤية اسم مالك الأرض', 'plots' => 'إضافة / تعديل القطع (الحالة والسعر والدفعات)' );
 /** the post designer's templates; a member with «تصميم البوستات» designs in the ones the office chose for them (none chosen: قالب عمر الياسي) */
-const OAY_TPLS = array( 'co' => 'قالب الشركة', 'gr' => 'قالب عبادة', 'aya' => 'قالب أمل', 'ayk' => 'قالب آية كامل', 'oy' => 'قالب عمر الياسي', 'ar' => 'قالب عبد الرحمن', 'wr' => 'قالب لين واتس أب', 'wi' => 'قالب لين إنستجرام' );
+const OAY_TPLS = array( 'co' => 'قالب الشركة', 'gr' => 'قالب عبادة', 'aya' => 'قالب أمل', 'ayk' => 'قالب آية كامل', 'oy' => 'قالب عمر الياسي', 'ar' => 'قالب عبد الرحمن', 'wr' => 'قالب لين واتس أب', 'wi' => 'قالب لين إنستجرام', 'bh' => 'قالب بن هيان الياسي' );
 function oay_user_tpls( $uid ) { $t = get_user_meta( $uid, 'oay_tpl', true ); if ( is_array( $t ) ) { $t = array_unique( array_map( function ( $k ) { return 'pk' === $k ? 'aya' : $k; }, $t ) ); }   // the old Aya template → her new one
 	$t = is_array( $t ) ? array_values( array_intersect( $t, array_keys( OAY_TPLS ) ) ) : array(); return $t ? $t : array( 'oy' ); }
 /** the name people see: a verified office from outside the company goes by its office name; the company's own team

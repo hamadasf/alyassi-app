@@ -573,6 +573,104 @@ const WG_PARTS = [];
 const WG_FIELDS = [];
 /* «قالب عبد الرحمن»: the plan with a ring and an arrow on the plot, a navy panel below — project name on a tab, area / permit / price rows, the advertiser */
 PZ_THEMES.ar = Object.assign({}, PZ_THEMES.co, { name: 'قالب عبد الرحمن', layout: 'ar', bar: '#132440', phone: '' });
+/* «قالب بن هيان الياسي»: navy and slate — the project on a slanted banner, a full-width plan, six cards (the price on a dark one),
+   the ownership line between rules and a navy footer with the phone in a white pill */
+PZ_THEMES.bh = Object.assign({}, PZ_THEMES.co, { name: 'قالب بن هيان الياسي', layout: 'bh', bg: '#F2F4F6', ink: '#14304A', card: '#FFFFFF', cardLine: '#1C3A55', icon: '#1C3A55',
+  price: '#FFFFFF', band: ['#14304A', '#14304A'], bandText: '#FFFFFF', lbox: '#14304A', mapLine: '#14304A', cap: '#14304A', bar: '#14304A', phone: '0506369114' });
+function bhDraw(c, v, p, at) {
+  const NAVY = '#14304A', SLATE = '#5E7C98', LINE = '#1C3A55', W = AD_W, inst = v.mode !== 'cash';
+  const g0 = c.createLinearGradient(0, 0, 0, AD_H); g0.addColorStop(0, '#F7F8FA'); g0.addColorStop(1, '#E9EDF1'); c.fillStyle = g0; c.fillRect(0, 0, W, AD_H);
+  c.save(); c.globalAlpha = 0.5; c.fillStyle = '#FFFFFF'; c.beginPath(); c.moveTo(0, 0); c.lineTo(260, 0); c.lineTo(0, 200); c.closePath(); c.fill(); c.restore();
+  // the logo, a rule, then the project on its slanted banner
+  at('logo', 60, 18, 400, 330, () => { if (TH.logo && TH.logo.naturalWidth) c.drawImage(TH.logo, 70, 18, 380, 320); });
+  c.fillStyle = NAVY; c.fillRect(468, 60, 4, 240);
+  const slant = (x0, y0, x1, y1, k, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x0 + k, y0); c.lineTo(x1, y0); c.lineTo(x1 - k, y1); c.lineTo(x0, y1); c.closePath(); c.fill(); };
+  PZS = v.fsT;
+  at('proj', 560, 18, 960, 190, () => {
+    slant(560, 40, 640, 190, 70, SLATE); slant(1440, 40, 1520, 190, 70, SLATE);
+    c.save(); c.shadowColor = 'rgba(10,30,50,.25)'; c.shadowBlur = 18; c.shadowOffsetY = 6; slant(600, 20, 1480, 200, 90, NAVY); c.restore();
+    adFitV(c, v.proj, 1040, 34, 188, 760, 150, 800, '#FFFFFF', 'center');
+  });
+  at('title', 520, 205, 1040, 110, () => adFitV(c, v.title, 1040, 210, 310, 1000, 84, 800, NAVY, 'center'));
+  PZS = v.fsL;
+  at('sub2', 500, 330, 600, 110, () => {
+    c.fillStyle = '#1C3A55'; c.fillRect(70, 386, 400, 4); c.fillRect(1130, 386, 400, 4);
+    const t = String(v.cap2 || v.label2 || '').replace(/[()]/g, '').trim(); if (!t) return;
+    const g = c.createLinearGradient(0, 335, 0, 440); g.addColorStop(0, '#5F7A93'); g.addColorStop(1, '#3B5670'); c.fillStyle = g; box(c, 505, 338, 590, 100, 50); c.fill();
+    adFitV(c, t, 800, 346, 432, 540, 64, 800, '#FFFFFF', 'center');
+  });
+  // the plan
+  { const o = v.o.map || [0, 0]; c.save(); c.translate(o[0], o[1]); box(c, 26, 462, W - 52, 540, 28); c.fillStyle = '#FFFFFF'; c.fill();
+    const h0 = ad.hits.length; adMap(c, p, 26, 462, W - 52, 540, v); ad.hits.slice(h0).forEach((t) => { t.x += o[0]; t.y += o[1]; });
+    box(c, 26, 462, W - 52, 540, 28); c.lineWidth = 4; c.strokeStyle = NAVY; c.stroke(); c.restore();
+    ad.hits.push({ k: 'map', pan: 1, x: 26 + o[0], y: 462 + o[1], w: W - 52, h: 540 }); }
+  // the cards: right column first (Arabic), the price on the dark one
+  const card = (x, y, w, h, title, num, unit, icon, extra) => {
+    c.save(); c.shadowColor = 'rgba(20,48,74,.10)'; c.shadowBlur = 14; c.shadowOffsetY = 4; c.fillStyle = '#FFFFFF'; box(c, x, y, w, h, 28); c.fill(); c.restore();
+    box(c, x, y, w, h, 28); c.lineWidth = 2.5; c.strokeStyle = LINE; c.stroke();
+    c.fillStyle = LINE; c.fillRect(x + 220, y + 26, 4, h - 52);
+    c.save(); c.translate(x + 110, y + h / 2); c.scale(1.45, 1.45);
+    if (icon === 'layers') { c.strokeStyle = TH.icon; c.lineWidth = 3.4; c.lineJoin = 'round'; [-14, 0, 14].forEach((dy, i) => { c.beginPath(); c.moveTo(-34, dy); c.lineTo(0, dy - 16); c.lineTo(34, dy); c.lineTo(0, dy + 16); c.closePath(); if (i === 0) { c.fillStyle = '#FFFFFF'; c.fill(); } c.stroke(); }); }
+    else adIcon(c, icon, 0, 0);
+    c.restore();
+    const cx = x + 222 + (w - 222) / 2;
+    if (!title) { adFitV(c, num, cx, y + 20, y + h - 20, w - 270, 66, 800, NAVY, 'center'); return; }
+    adFitV(c, title, cx, y + 16, y + 74, w - 270, 48, 800, NAVY, 'center');
+    if (num) {
+      c.direction = 'ltr'; c.font = FD(800, 72); const nw = Math.min(c.measureText(num).width, w - 330); c.direction = 'rtl';
+      const uw = unit ? (c.font = FD(500, 46), c.measureText(unit).width + 16) : 0, mid = cx + uw / 2;
+      c.direction = 'ltr'; adFitV(c, num, mid + nw / 2, y + 76, y + (extra ? h - 52 : h - 14), w - 330, 72, 800, NAVY, 'right'); c.direction = 'rtl';
+      if (unit) adFitV(c, unit, mid - nw / 2 - 14, y + 92, y + (extra ? h - 56 : h - 22), uw + 40, 46, 500, NAVY, 'right');
+    } else if (unit) adFitV(c, unit, cx, y + 78, y + h - 16, w - 270, 66, 800, NAVY, 'center');
+    if (extra) adFitV(c, extra, cx, y + h - 58, y + h - 10, w - 300, 40, 500, NAVY, 'center');
+  };
+  const R = 818, L = 66, CW = 716;
+  at('cards', 60, 1028, 1480, 610, () => {
+    card(R, 1030, CW, 160, 'المساحة', v.area, 'قدم مربع', 'area');
+    card(L, 1030, CW, 160, '', String(v.cap2 || v.label2 || '').replace(/[()]/g, '').trim() || v.cap1 || '', '', 'layers');
+    if (inst) {
+      card(R, 1208, CW, 160, 'الدفعة المقدمة', v.down, 'درهم', 'wallet');
+      card(L, 1208, CW, 160, 'الأقساط', '', v.until, 'cal');
+      card(L, 1386, CW, 232, 'قيمة القسط', v.each, 'درهم', 'money', v.every);
+    } else {
+      card(R, 1208, CW, 160, 'طريقة الدفع', '', v.pay, 'wallet');
+      c.save(); c.fillStyle = '#FFFFFF'; box(c, L, 1208, CW, 410, 28); c.fill(); c.lineWidth = 2.5; c.strokeStyle = LINE; c.stroke(); c.restore();
+      let px = 62, lines; do { c.font = FD(700, px); lines = adWrap(c, v.feat, CW - 80); px -= 2; } while ((lines.length * px * 1.3 > 360 || lines.some((l) => c.measureText(l).width > CW - 60)) && px > 20);
+      px += 2; const lh = px * 1.3, y0 = 1208 + 205 - (lines.length - 1) * lh / 2 + px * 0.35; lines.forEach((l, i) => txt(c, l, L + CW / 2, y0 + i * lh, FD(700, px), NAVY, 'center'));
+    }
+    // the price: a dark, slanted card
+    const py = inst ? 1386 : 1386, ph = 232;
+    c.save(); c.shadowColor = 'rgba(10,30,50,.35)'; c.shadowBlur = 20; c.shadowOffsetY = 8; c.fillStyle = '#C9D2DB';
+    c.beginPath(); c.moveTo(R + 60, py + 14); c.lineTo(R + CW + 10, py + 14); c.lineTo(R + CW - 40, py + ph + 10); c.lineTo(R + 10, py + ph + 10); c.closePath(); c.fill(); c.restore();
+    const gp = c.createLinearGradient(R, py, R + CW, py + ph); gp.addColorStop(0, '#0F2A42'); gp.addColorStop(1, '#1E4262'); c.fillStyle = gp;
+    c.beginPath(); c.moveTo(R + 50, py); c.lineTo(R + CW, py); c.lineTo(R + CW - 50, py + ph); c.lineTo(R, py + ph); c.closePath(); c.fill();
+    adFitV(c, 'سعر الأرض', R + CW / 2, py + 10, py + 66, 500, 50, 800, '#FFFFFF', 'center');
+    if (v.price) { PZS = v.fsN; c.direction = 'ltr'; adFitV(c, v.price, R + CW / 2, py + 64, py + 186, 560, 130, 800, '#FFFFFF', 'center'); c.direction = 'rtl'; PZS = v.fsL; }
+    adFitV(c, 'درهم', R + CW / 2, py + 180, py + 226, 200, 44, 700, '#FFFFFF', 'center');
+  });
+  // the ownership line between two rules
+  PZS = v.fsL;
+  at('sub', 120, 1650, 1360, 100, () => {
+    c.font = FD(800, 66); const tw = Math.min(c.measureText(v.sub || '').width, 1040);
+    c.fillStyle = LINE; c.fillRect(70, 1700, Math.max(40, 800 - tw / 2 - 110), 3); c.fillRect(800 + tw / 2 + 40, 1700, Math.max(40, 800 - tw / 2 - 110), 3);
+    adFitV(c, v.sub, 800, 1656, 1744, 1040, 66, 800, NAVY, 'center');
+  });
+  // the footer: navy, slanted light stripes, the address and the phone
+  c.fillStyle = NAVY; c.beginPath(); c.moveTo(0, 1782); c.lineTo(W, 1782); c.lineTo(W, AD_H); c.lineTo(0, AD_H); c.closePath(); c.fill();
+  c.save(); c.globalAlpha = 0.55; c.fillStyle = SLATE; c.beginPath(); c.moveTo(0, 1782); c.lineTo(70, 1782); c.lineTo(0, 1880); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(W, 1900); c.lineTo(W, AD_H); c.lineTo(W - 80, AD_H); c.closePath(); c.fill(); c.restore();
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(770, 1820, 4, 150);
+  at('bar', 0, 1782, W, AD_H - 1782, () => {
+    c.fillStyle = '#E6EAEE'; box(c, 180, 1796, 460, 72, 36); c.fill();
+    adFitV(c, v.more && v.more.length < 26 ? v.more : 'للتواصل والمعاينة', 410, 1800, 1864, 420, 46, 800, NAVY, 'center');
+    c.save(); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 10; c.fillStyle = '#FFFFFF'; box(c, 100, 1876, 620, 104, 52); c.fill(); c.restore();
+    c.direction = 'ltr'; adFitV(c, v.phone, 450, 1884, 1974, 480, 84, 800, NAVY, 'center'); c.direction = 'rtl';
+    const icon = (d, x, y, k, col) => { c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = col; c.fill(new Path2D(d)); c.restore(); };
+    icon('M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z', 128, 1896, 2.6, NAVY);
+    adFitV(c, String(v.addr || '').replace('الشارقة شارع مليحة', 'الشارقة - شارع مليحة -'), 1440, 1850, 1950, 620, 54, 700, '#FFFFFF', 'right');
+    icon('M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z', 1466, 1858, 3.2, '#FFFFFF');
+  });
+}
 const AR = { navy: '#132440', gold: '#AE9A67', yellow: '#FEF631', red: '#FF3436', line: '#BFCADE' };
 function arArrow(c, tx, ty, K) {   // the black arrow with a white outline, coming up from the lower left to the plot
   c.save(); c.translate(tx, ty); c.rotate(Math.PI * 0.75); c.scale(K, K);
@@ -1188,6 +1286,7 @@ function drawAd(cv) {
   if (TH.layout === 'aya') { ayaDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'oy') { oyDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'ar') { arDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
+  if (TH.layout === 'bh') { bhDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'wg') { wgDraw(c, v); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'wr') { wrDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'wa') { waDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
