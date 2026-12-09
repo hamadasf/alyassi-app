@@ -92,7 +92,7 @@ function partMid(p) {
 function planLL(map, p, g, x, y) {
   const mpp = planMpp(p); if (!mpp || !p.map) return g.c;
   const z = 16, mppMap = 40075016.686 * Math.cos(g.c[0] * Math.PI / 180) / (256 * Math.pow(2, z)), k = (g.k || 1) * mpp / mppMap;
-  const dx = (x - p.map.w / 2) * k, dy = (y - p.map.h / 2) * k, a = (g.rot || 0) * Math.PI / 180;
+  const dx = (x - p.map.w / 2) * k * (g.sx || 1), dy = (y - p.map.h / 2) * k * (g.sy || 1), a = (g.rot || 0) * Math.PI / 180;
   const c = map.project(g.c, z); const ll = map.unproject([c.x + dx * Math.cos(a) - dy * Math.sin(a), c.y + dx * Math.sin(a) + dy * Math.cos(a)], z);
   return [ll.lat, ll.lng];
 }
@@ -227,7 +227,7 @@ function planLayer(L, p, g) {   // g: { c: [lat, lng], rot, k }
       const k = (g.k || 1) * mpp / mppMap, W = p.map.w * k, Hh = p.map.h * k, pt = map.latLngToLayerPoint(g.c);
       const [x0, y0, x1, y1] = this._box || [0, 0, p.map.w, p.map.h];   // g.c is always the whole plan's middle; a part is a box of it
       Object.assign(el.style, { width: (x1 - x0) * k + 'px', height: (y1 - y0) * k + 'px', left: pt.x - W / 2 + x0 * k + 'px', top: pt.y - Hh / 2 + y0 * k + 'px',
-        transformOrigin: `${(p.map.w / 2 - x0) * k}px ${(p.map.h / 2 - y0) * k}px`, transform: `rotate(${g.rot || 0}deg)`, opacity: this._cut ? 1 : z >= 15 ? 0.92 : 0.8, pointerEvents: 'auto' });
+        transformOrigin: `${(p.map.w / 2 - x0) * k}px ${(p.map.h / 2 - y0) * k}px`, transform: `rotate(${g.rot || 0}deg) scale(${g.sx || 1},${g.sy || 1})`, opacity: this._cut ? 1 : z >= 15 ? 0.92 : 0.8, pointerEvents: 'auto' });
       el.classList.toggle('cut', !!this._cut);
     },
   });
@@ -242,7 +242,7 @@ export async function initMapPage(pg) {
   const loadEl = pg.querySelector('.pmap-load'), card = pg.querySelector('.pmap-card');
   let L, have;
   try { [L, have] = await Promise.all([loadLeaflet(), coords(projects)]); } catch { loadEl.innerHTML = `${I.wifi}<span>تعذّر تحميل الخريطة — تأكد من الاتصال بالإنترنت</span>`; return; }
-  const pins = projects.map((p) => { const v = have[p.key] && have[p.key].c; return v ? { p, c: [v[0], v[1]], g: { c: [v[0], v[1]], rot: +v[2] || 0, k: +v[3] || 1 } } : null; }).filter(Boolean);
+  const pins = projects.map((p) => { const v = have[p.key] && have[p.key].c; return v ? { p, c: [v[0], v[1]], g: { c: [v[0], v[1]], rot: +v[2] || 0, k: +v[3] || 1, sx: +v[4] || 1, sy: +v[5] || 1 } } : null; }).filter(Boolean);
   if (!pins.length && !admin) { loadEl.innerHTML = `${I.map}<span>مواقع المشاريع غير متوفرة بعد — حاول لاحقاً</span>`; return; }
   loadEl.remove();
   const map = L.map(pg.querySelector('#pmapEl'), { zoomControl: false, attributionControl: true }).setView(pins.length ? pins[0].c : [25.33, 55.55], 11);
@@ -309,7 +309,7 @@ function adminPins(pg, map, L, projects, have, layers) {
   const bar = document.createElement('div'); bar.className = 'pmap-adm';
   const closed = () => `<button class="pmap-admb" data-pmadm>${I.pin || I.map} تحديد موقع مشروع${missing.length ? ` <em>${missing.length} بدون موقع</em>` : ''}</button>`;
   bar.innerHTML = closed(); pg.querySelector('.pmap').appendChild(bar);
-  let pos = null, tmp = null, rot = 0, k = 1;   // the chosen project's centre, turn and size while editing
+  let pos = null, tmp = null, rot = 0, k = 1, sx = 1, sy = 1;   // the chosen project's centre, turn and size while editing
   const $ = (q) => bar.querySelector(q);
   const open = () => {
     const first = (missing[0] || projects[0] || {}).key;
@@ -333,14 +333,14 @@ function adminPins(pg, map, L, projects, have, layers) {
   const live = () => {
     outs(); if (!pos) return;
     let lay = layers[cur()];
-    if (!lay) { const p = projects.find((x) => x.key === cur()); lay = p && planLayer(L, p, { c: pos, rot, k }); if (lay) { lay.addTo(map); layers[cur()] = lay; } }
-    if (lay) { lay.set({ c: pos, rot, k }); bindDrag(lay); }
+    if (!lay) { const p = projects.find((x) => x.key === cur()); lay = p && planLayer(L, p, { c: pos, rot, k, sx, sy }); if (lay) { lay.addTo(map); layers[cur()] = lay; } }
+    if (lay) { lay.set({ c: pos, rot, k, sx, sy }); bindDrag(lay); }
     if (tmp) tmp.setLatLng(pos); else tmp = L.marker(pos, { icon: L.divIcon({ className: 'pmk-w', html: '<div class="pmk new"><b>وسط المشروع</b></div>', iconSize: null, iconAnchor: [0, 0] }), interactive: false }).addTo(map);
     $('[data-pmsave]').disabled = false;
   };
   const sync = () => {   // follow the chosen project's saved place, turn and size
     const v = have[cur()] && have[cur()].c;
-    pos = v ? [v[0], v[1]] : null; rot = v ? +v[2] || 0 : 0; k = v ? +v[3] || 1 : 1;
+    pos = v ? [v[0], v[1]] : null; rot = v ? +v[2] || 0 : 0; k = v ? +v[3] || 1 : 1; sx = v ? +v[4] || 1 : 1; sy = v ? +v[5] || 1 : 1;
     if (tmp) { map.removeLayer(tmp); tmp = null; }
     if (pos) { map.flyTo(pos, Math.max(map.getZoom(), 15), { duration: .5 }); live(); } else { outs(); $('[data-pmsave]').disabled = true; }
   };
@@ -392,7 +392,7 @@ function adminPins(pg, map, L, projects, have, layers) {
     if (t.dataset.pmmin !== undefined) { bar.querySelector('.pmap-admf').classList.toggle('min'); return; }
     const slug = cur();
     if (t.dataset.pmx2 !== undefined) { bar.innerHTML = closed(); if (tmp) { map.removeLayer(tmp); tmp = null; } return; }
-    if (t.dataset.pmsave !== undefined) { if (!pos) return; t.disabled = true; send({ slug, lat: pos[0], lng: pos[1], rot, k }, 'تم حفظ موقع المشروع ✓'); return; }
+    if (t.dataset.pmsave !== undefined) { if (!pos) return; t.disabled = true; send({ slug, lat: pos[0], lng: pos[1], rot, k, sx, sy }, 'تم حفظ موقع المشروع ✓'); return; }
     if (t.dataset.pmclr !== undefined) send({ slug, clear: 1 }, 'رجع الموقع من رابط المشروع');
   });
   L.DomEvent.disableClickPropagation(bar); L.DomEvent.disableScrollPropagation(bar);
@@ -404,12 +404,12 @@ function toPlan(p, g, lat, lng) {
   const mpp = planMpp(p); if (!mpp || !p.map || !g) return null;
   const z = 18, mppMap = 40075016.686 * Math.cos(g.c[0] * Math.PI / 180) / (256 * Math.pow(2, z)), k = (g.k || 1) * mpp / mppMap;
   const a = merc(lat, lng, z), o = merc(g.c[0], g.c[1], z), dx = a[0] - o[0], dy = a[1] - o[1], r = (g.rot || 0) * Math.PI / 180;
-  return [p.map.w / 2 + (dx * Math.cos(r) + dy * Math.sin(r)) / k, p.map.h / 2 + (-dx * Math.sin(r) + dy * Math.cos(r)) / k];
+  return [p.map.w / 2 + (dx * Math.cos(r) + dy * Math.sin(r)) / k / (g.sx || 1), p.map.h / 2 + (-dx * Math.sin(r) + dy * Math.cos(r)) / k / (g.sy || 1)];
 }
 /** → async (lat, lng) → [x, y] on the plan (or null when the project is not placed on the map yet) */
 export async function planLocator(p) {
   const items = mapItems([p]); const have = await coords(items);
-  const placed = items.map((it) => { const v = have[it.key] && have[it.key].c; return v ? { it, g: { c: [v[0], v[1]], rot: +v[2] || 0, k: +v[3] || 1 } } : null; }).filter(Boolean);
+  const placed = items.map((it) => { const v = have[it.key] && have[it.key].c; return v ? { it, g: { c: [v[0], v[1]], rot: +v[2] || 0, k: +v[3] || 1, sx: +v[4] || 1, sy: +v[5] || 1 } } : null; }).filter(Boolean);
   if (!placed.length) return null;
   const box = (it) => { const C = [...(it.lands || []).map((l) => l.pc), ...(it.na || []).map((q) => q[3])].filter(Boolean); if (!C.length) return null; const xs = C.map((c) => c[0]), ys = C.map((c) => c[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
   return (lat, lng) => {
