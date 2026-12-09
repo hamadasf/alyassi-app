@@ -464,7 +464,7 @@ export function initAdmAd(pg, id) {
     catch (ex) { err.textContent = ex.message; err.hidden = false; go.disabled = false; go.textContent = 'حفظ التعديلات'; }
   };
 }
-export const TPLS = { oy: 'قالب عمر الياسي', ar: 'قالب عبد الرحمن', co: 'قالب الشركة', gr: 'قالب عبادة', aya: 'قالب أمل', ayk: 'قالب آية كامل', wr: 'قالب لين واتس أب', wi: 'قالب لين إنستجرام' };
+export const TPLS = { oy: 'قالب عمر الياسي', ar: 'قالب عبد الرحمن', co: 'قالب الشركة', gr: 'قالب عبادة', aya: 'قالب أمل', ayk: 'قالب آية كامل', wr: 'قالب لين واتس أب', wi: 'قالب لين إنستجرام', bh: 'قالب نهيان الياسي' };
 export const STAFF = { chats: 'الرد على المحادثات', leads: 'متابعة العملاء وسجل التواصل', viewings: 'مواعيد المعاينة', listings: 'مراجعة الإعلانات وطلبات الشراء', news: 'الأخبار والدليل', push: 'الإشعارات الموجّهة', report: 'التقرير الأسبوعي', payplan: 'إرسال خطة السداد', design: 'تصميم البوستات', owners: 'رؤية اسم مالك الأرض', plots: 'إضافة / تعديل القطع (الحالة والسعر والدفعات)' };
 export const ROLES = { staff: 'موظف', mgr: 'مدير', mkt: 'مدير تسويق' };
 /** ready-made permission sets, so a new team member gets the right ones (and nothing more) */
@@ -481,8 +481,13 @@ export async function initStaff(pg) {
   try {
     const j = await api('adm_staff_list');
     box.innerHTML = `<div class="ccard"><b>فريق المكتب</b><p class="muted">لإضافة موظف: يسجّل حساباً في التطبيق، ثم افتح ملفه من «لوحة الإدارة ← المستخدمون» واختر صلاحياته.</p></div>
-      ${j.items.length ? j.items.map((u) => `<div class="strow" data-auser="${u.id}">${u.avatar ? `<img class="stav" src="${esc(u.avatar)}" alt="">` : `<div class="stav">${esc((u.name || '?').charAt(0).toUpperCase())}</div>`}<div class="stinfo"><b>${esc(u.name)}</b><span class="stmail"><bdi>${esc(u.email)}</bdi></span>
-        <span class="stperms"><i class="role r-${esc(u.role || 'staff')}">${esc(ROLES[u.role] || 'موظف')}</i>${(u.staff || []).map((k) => `<i>${esc(STAFF[k] || k)}</i>`).join('')}</span>${(u.staff || []).includes('design') ? `<span class="sttpl">🖼️ ${(u.tpl && u.tpl.length ? u.tpl : ['oy']).map((k) => esc(TPLS[k] || k)).join(' · ')}</span>` : ''}</div><i class="chev">‹</i></div>`).join('') : '<p class="muted">لا يوجد موظفون بعد.</p>'}
+      ${j.items.length ? `<div class="sthead"><span>أعضاء الفريق</span> <b>${j.items.length}</b></div>` + j.items.map((u) => { const st = u.staff || [];
+        return `<div class="strow st3" data-auser="${u.id}">
+        <div class="sttop">${u.avatar ? `<img class="stav" src="${esc(u.avatar)}" alt="">` : `<div class="stav">${esc((u.name || '?').charAt(0).toUpperCase())}</div>`}
+          <div class="stinfo"><b>${esc(u.name)}</b><span class="stmail"><bdi>${esc(u.email)}</bdi></span></div>
+          <i class="strole r-${esc(u.role || 'staff')}">${esc(ROLES[u.role] || 'موظف')}</i><i class="chev">‹</i></div>
+        ${st.length ? `<div class="stlbl">الصلاحيات <small>${st.length}</small></div><div class="stperms">${st.map((k) => `<i>${esc(STAFF[k] || k)}</i>`).join('')}</div>` : '<div class="stlbl muted">لا توجد صلاحيات بعد</div>'}
+        ${st.includes('design') ? `<div class="sttpl"><span>🖼️ القوالب</span><b>${(u.tpl && u.tpl.length ? u.tpl : ['oy']).map((k) => esc(TPLS[k] || k)).join(' · ')}</b></div>` : ''}</div>`; }).join('') : '<p class="muted">لا يوجد موظفون بعد.</p>'}
       <button class="btn primary block" id="pickStaff">${ei('user')} اختيار موظف من المستخدمين</button>
       <div class="ccard invbox"><b>${ei('share')} رابط دعوة موظف</b><p class="muted">أرسل الرابط للموظف — يسجّل حساباً واحداً فقط عن طريقه ويحصل مباشرة على الصلاحيات التي تختارها هنا. كل رابط يُستخدم مرة واحدة.</p>
         ${Object.entries(STAFF).map(([k, v]) => `<label class="nrow"><span>${v}</span><input type="checkbox" class="nchk" data-iperm="${k}" ${k === 'payplan' ? 'checked' : ''}></label>`).join('')}
