@@ -654,24 +654,21 @@ function bhDraw(c, v, p, at) {
     shown.forEach((i, j) => { const x = x0 + j * (pw + gap); adPicture(c, ad.img[i], x, 1354, pw, ph, i === 0 ? [v.cap1, v.cap2] : null); ad.hits.push({ k: 'pics', pic: i, x: x + o[0], y: 1354 + o[1], w: pw, h: ph }); });
     c.restore();
   }
-  // the feature line on a pale pill
+  // «للتواصل والاستفسار» on a pale pill, above the footer
   PZS = v.fsC;
   at('more', 36, 1708, 1528, 104, () => {
-    const t = String((v.mode === 'cash' ? v.feat : '') || v.feat || v.more || '').replace(/\s*\n\s*/g, ' ').trim(); if (!t) return;
     c.fillStyle = PALE; box(c, 36, 1712, 1528, 96, 48); c.fill();
-    adFitV(c, t, 800, 1718, 1802, 1440, 58, 800, NAVY, 'center');
+    adFitV(c, 'للتواصل والاستفسار', 800, 1718, 1802, 1200, 62, 800, NAVY, 'center');
   });
   // the footer
   c.fillStyle = NAVY; c.fillRect(0, 1848, W, AD_H - 1848);
-  at('bar', 0, 1826, W, AD_H - 1826, () => {
-    c.fillStyle = '#E6EBF0'; box(c, 868, 1828, 444, 64, 32); c.fill();
-    adFitV(c, 'للتواصل والاستفسار', 1090, 1830, 1890, 400, 44, 800, NAVY, 'center');
-    c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(702, 1880, 4, 100);
-    c.fillStyle = '#F4F6F8'; box(c, 44, 1880, 618, 104, 52); c.fill();
-    c.direction = 'ltr'; adFitV(c, v.phone, 384, 1888, 1978, 470, 88, 800, NAVY, 'center'); c.direction = 'rtl';
-    icon('M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z', 76, 1898, 2.8, NAVY);
-    adFitV(c, String(v.addr || '').replace('الشارقة شارع مليحة', 'الشارقة – شارع مليحة –'), 1470, 1900, 1975, 720, 58, 800, '#FFFFFF', 'right');
-    icon('M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z', 1490, 1898, 3.3, '#FFFFFF');
+  at('bar', 0, 1848, W, AD_H - 1848, () => {
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(702, 1876, 4, 100);
+    c.fillStyle = '#F4F6F8'; box(c, 44, 1872, 618, 104, 52); c.fill();
+    c.direction = 'ltr'; adFitV(c, v.phone, 384, 1880, 1970, 470, 88, 800, NAVY, 'center'); c.direction = 'rtl';
+    icon('M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z', 76, 1890, 2.8, NAVY);
+    adFitV(c, String(v.addr || '').replace('الشارقة شارع مليحة', 'الشارقة – شارع مليحة –'), 1470, 1886, 1966, 720, 60, 800, '#FFFFFF', 'right');
+    icon('M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z', 1490, 1886, 3.3, '#FFFFFF');
   });
 }
 const AR = { navy: '#132440', gold: '#AE9A67', yellow: '#FEF631', red: '#FF3436', line: '#BFCADE' };
