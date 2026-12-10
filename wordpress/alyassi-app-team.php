@@ -4,7 +4,7 @@
  * Description: 1) A role for each member of the office team: موظف · مدير · مدير تسويق (set by the admin with the permissions).
  *              2) The team's activity: sign-ins, designs saved / shared, lands shared, plots added or changed, chat replies;
  *                 «نشاط الفريق» for the admin and the managers: last seen, counts for the week, and a timeline per person.
- *              3) Team notifications: a manager's (or the admin's) design → the rest of the team; a new available plot → the team.
+ *              3) Team notifications: a staff member's or the marketing manager's design → the managers and the admin (the admin's own → no one); a new available plot → the team.
  *              Uses the helpers of alyassi-app-accounts.php / -push.php.
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -48,14 +48,15 @@ function oay_team_plot_label( $id ) {
 add_action( 'oay_signed_in', function ( $uid ) { if ( oay_team_once( 'login' . $uid, 1800 ) ) { oay_team_log( $uid, 'login', 'سجّل الدخول للتطبيق' ); } } );
 add_action( 'oay_office_reply', function ( $me, $client ) { if ( oay_team_once( 'chat' . $me->ID . ':' . $client->ID, 1800 ) ) { oay_team_log( $me->ID, 'chat', 'ردّ على ' . $client->display_name, 'user:' . $client->ID ); } }, 10, 2 );
 
-/* a design saved / shared: logged, and the management (admin) told — not the rest of the staff — whoever designed it */
+/* a design saved / shared: logged; a staff member's or the marketing manager's design is told to the managers and the management only — the management's own designs to no one */
 function oay_team_design( $u, $id, $theme, $kind ) {
 	if ( function_exists( 'oay_mkt_mark' ) ) { oay_mkt_mark( $id ); }   // «أراضٍ تحتاج تسويقاً» leaves it out for a while
 	$p = oay_team_plot_label( $id ); $tpl = defined( 'OAY_TPLS' ) && isset( OAY_TPLS[ $theme ] ) ? OAY_TPLS[ $theme ] : ( 'wa' === $theme ? 'قالب واتس أب' : $theme );
 	$what = 'قطعة ' . $p['n'] . ' · ' . $p['proj'];
 	if ( oay_team_once( $kind . $u->ID . $id . $theme, 600 ) ) { oay_team_log( $u->ID, $kind, $what . ' · ' . $tpl, $id . '|' . $theme ); }
+	if ( 'admin' === oay_role( $u ) || ( function_exists( 'oay_acc_is_admin' ) && oay_acc_is_admin( $u ) ) ) { return; }   // the management's own designs: no one is told
 	if ( ! oay_team_once( 'dpush' . $id . $theme, 1800 ) ) { return; }
-	$to = array_values( array_filter( oay_team_ids( $u->ID ), function ( $id2 ) { $x = get_userdata( $id2 ); return $x && 'admin' === oay_role( $x ); } ) );
+	$to = array_values( array_filter( oay_team_ids( $u->ID ), function ( $id2 ) { $x = get_userdata( $id2 ); return $x && in_array( oay_role( $x ), array( 'admin', 'mgr' ), true ); } ) );
 	if ( ! $to ) { return; }
 	$who = oay_team_name( $u );
 	oay_push_to( oay_notif_filter( $to, 'team' ), 'تصميم جديد جاهز للنشر', $who . ' صمّم بوست ' . $what . ' (' . $tpl . ') — اضغط لفتحه ومشاركته',
