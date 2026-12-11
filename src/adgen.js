@@ -767,6 +767,23 @@ function pzPhone(t) { const s = store(); return (s.phones && s.phones[t]) || PZ_
 /** open the designer on a template (a team notification «تصميم جديد» → that design, when this account may use the template) */
 export function adgenWant(theme) { pzKeep((s) => { s.theme = theme; }); }
 function pzKeep(f) { try { const s = store(); f(s); localStorage.setItem('dnp-ad', JSON.stringify(s)); } catch { /* private mode */ } }
+/* the arrangement of each template — moved, enlarged and removed parts, added arrows / circles / text boxes, font sizes and the
+   template's own switches — kept on this phone, so the next post on the same template opens arranged the same way */
+const LAY_KEYS = ['o', 'sc', 'hide', 'ex', 'zoom', 'pinK', 'pin', 'lab', 'fsT', 'fsN', 'fsL', 'fsC', 'oFlag', 'oLogo', 'oP1', 'oP2', 'wCol', 'gSt', 'wLogo', 'wAv', 'rAv', 'rLines'];
+const LAY_DEF = { o: {}, sc: {}, hide: {}, ex: [], zoom: 1, pinK: 1, pin: true, fsT: 1, fsN: 1, fsL: 1, fsC: 1 };
+function pzLayout(v) {
+  const L = (store().lay || {})[v.theme];
+  if (!L) { Object.keys(LAY_DEF).forEach((k) => { v[k] = JSON.parse(JSON.stringify(LAY_DEF[k])); }); return v; }
+  LAY_KEYS.forEach((k) => { if (L[k] !== undefined) v[k] = JSON.parse(JSON.stringify(L[k])); else if (k in LAY_DEF) v[k] = JSON.parse(JSON.stringify(LAY_DEF[k])); });
+  return v;
+}
+let layT = 0;
+function pzLaySave() {
+  clearTimeout(layT);
+  layT = setTimeout(() => { if (!ad || !ad.v || !ad.v.theme || ad.export) return; const v = ad.v, L = {};
+    LAY_KEYS.forEach((k) => { if (v[k] !== undefined) L[k] = v[k]; }); pzKeep((st) => { (st.lay = st.lay || {})[v.theme] = L; }); }, 700);
+}
+function pzLayForget(t) { pzKeep((st) => { if (st.lay) delete st.lay[t]; }); }
 function adEvery(m) { return m ? 'كل ' + (m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? m + ' شهور' : m + ' شهرًا') : ''; }
 
 /* where the plot sits in its block, read from the plan: «زاوية» with roads on two sides, «سكة» beside a lane (10 m or less) */
@@ -1383,7 +1400,7 @@ function undo(redo) {
 function tools() {
   const u = $('pzUndo'), r = $('pzRedo'); if (u) u.disabled = !hist.length; if (r) r.disabled = !fut.length;
 }
-function adRedraw() { tools(); cancelAnimationFrame(adRaf); adRaf = requestAnimationFrame(() => { if (ad) drawAd($('pzCv')); }); }
+function adRedraw() { pzLaySave(); tools(); cancelAnimationFrame(adRaf); adRaf = requestAnimationFrame(() => { if (ad) drawAd($('pzCv')); }); }
 
 const AD_FIELDS = [
   ['title', 'العنوان الرئيسي'], ['proj', 'اسم المشروع (الشريط)'], ['sub', 'السطر تحت اسم المشروع'], ['area', 'المساحة (قدم مربع)'],
@@ -1566,7 +1583,7 @@ const PZ_FILE = { wa: 'whatsapp', wr: 'leen-whatsapp', wi: 'leen-instagram', wg:
 function designFor(k) {   // the template's saved design, the open one, or a fresh one carrying the payment type and prices
   if (k === ad.v.theme) return ad.v;
   const sv = ad.saved && ad.saved[k]; if (sv) return Object.assign(adDefaults(ad.p), sv.v, { theme: k });
-  const v = adDefaults(ad.p); v.theme = k; v.phone = pzPhone(k); if (layoutOf(k) === 'aya') v.lab = false; if (k === 'wi') v.w_name = 'Leen AL Halabi';
+  const v = adDefaults(ad.p); v.theme = k; v.phone = pzPhone(k); if (layoutOf(k) === 'aya') v.lab = false; if (k === 'wi') v.w_name = 'Leen AL Halabi'; pzLayout(v);
   ['mode', 'ppf', 'price', 'o_priceC', 'o_priceI', 'r_priceC', 'r_priceI'].forEach((f) => { if (ad.v[f] !== undefined && ad.v[f] !== '') v[f] = ad.v[f]; });
   return v;
 }
@@ -1754,7 +1771,7 @@ export async function initAdgen2(pg, l, proj) {
   ad = { p: plotOf(l), proj, P, plots: proj.lands.filter((x) => x.poly).map(plotOf), all, rawOk: !!raw, img: [null, null, null], hits: [] };
   ad.pl = null;
   try { const j = await H.api('proj_lines', { slug: l.project }); if (PG !== pg) return; ad.pl = j.lines || null; } catch { /* none */ }
-  ad.v = adDefaults(ad.p); ad.saved = {};
+  ad.v = pzLayout(adDefaults(ad.p)); ad.saved = {};
   try {   // a design saved before for this plot (the current template's, else the newest one this account may use)
     const j = await H.api('design_get', { id: l.id }); if (PG !== pg) return;
     ad.saved = j.items || {};
@@ -1809,7 +1826,7 @@ export async function initAdgen2(pg, l, proj) {
     }
     if (d.mv) { const k = $('pzPart').value, [dx, dy] = d.mv.split(',').map(Number), o = ad.v.o[k] || [0, 0]; ad.sel = k; ad.v.o[k] = [o[0] + dx * 10, o[1] + dy * 10]; adRedraw(); return; }
     if (d.mvreset !== undefined) { delete ad.v.o[$('pzPart').value]; if (ad.v.sc) delete ad.v.sc[$('pzPart').value]; ad.sel = $('pzPart').value; adRedraw(); return; }
-    if (d.mvall !== undefined) { ad.v.o = {}; ad.v.sc = {}; ad.v.hide = {}; pzForm(); adRedraw(); return; }
+    if (d.mvall !== undefined) { pzLayForget(ad.v.theme); ad.v.o = {}; ad.v.sc = {}; ad.v.hide = {}; pzForm(); adRedraw(); return; }
     if (d.unhide !== undefined) { ad.v.hide = {}; pzForm(); adRedraw(); return; }
     if (d.mapcenter !== undefined) { ad.v.mx = ad.v.my = 0; adRedraw(); return; }
     if (d.picreset !== undefined) { const s = ad.img[+d.picreset]; if (s) { delete s.z; delete s.cx; delete s.cy; pzForm(); adRedraw(); } return; }
@@ -1819,7 +1836,7 @@ export async function initAdgen2(pg, l, proj) {
       if (!allowed().includes(d.pzth)) return;
       const was = layoutOf(ad.v.theme), now = layoutOf(d.pzth);
       if (was !== now) { ad.v.o = {}; ad.v.sc = {}; ad.v.mx = ad.v.my = 0; ad.v.lab = now !== 'aya'; ad.sel = null; }
-      ad.v.theme = d.pzth; ad.v.phone = pzPhone(ad.v.theme); pzKeep((s) => { s.theme = ad.v.theme; });
+      ad.v.theme = d.pzth; ad.v.phone = pzPhone(ad.v.theme); pzKeep((s) => { s.theme = ad.v.theme; }); pzLayout(ad.v);
       const sv = ad.saved && ad.saved[d.pzth]; if (sv) { ad.v = Object.assign(adDefaults(ad.p), sv.v, { theme: d.pzth }); H.toast('فُتح التصميم المحفوظ لهذا القالب'); }
       pzForm(); adRedraw(); return;
     }
@@ -1837,7 +1854,7 @@ export async function initAdgen2(pg, l, proj) {
         .then((j) => { ad.pl = j.lines; pzForm(); H.toast('تم — هذان السطران لكل بوستات ' + ad.p.l.projectName); }).catch((ex) => H.toast(ex.message));
       return;
     }
-    if (d.pznew !== undefined) { const th = ad.v.theme; ad.v = adDefaults(ad.p); ad.v.theme = th; ad.v.phone = pzPhone(th); if (layoutOf(th) === 'aya') ad.v.lab = false; ad.sel = null; pzForm(); adRedraw(); H.toast('تصميم جديد — المحفوظ باقٍ حتى تحفظ فوقه'); return; }
+    if (d.pznew !== undefined) { const th = ad.v.theme; ad.v = adDefaults(ad.p); ad.v.theme = th; ad.v.phone = pzPhone(th); if (layoutOf(th) === 'aya') ad.v.lab = false; pzLayout(ad.v); ad.sel = null; pzForm(); adRedraw(); H.toast('تصميم جديد — المحفوظ باقٍ حتى تحفظ فوقه'); return; }
     if (d.pzunsave !== undefined) {
       if (!(await uiConfirm('حذف التصميم المحفوظ لهذا القالب؟', { danger: true }))) return;
       H.api('design_del', { id: ad.p.l.id, theme: ad.v.theme }).then(() => { delete ad.saved[ad.v.theme]; pzForm(); H.toast('تم حذف التصميم المحفوظ'); }).catch((ex) => H.toast(ex.message));
@@ -2254,7 +2271,7 @@ async function batchRender(lands, projects, theme, kinds, onStep) {
       try {
         ad = await batchState(l, proj);
         let sv = null; try { const j = await H.api('design_get', { id: l.id }); sv = j.items && j.items[theme]; } catch { /* a fresh design */ }
-        const v = adDefaults(ad.p); v.theme = theme; v.phone = pzPhone(theme); if (layoutOf(theme) === 'aya') v.lab = false; if (theme === 'wi') v.w_name = 'Leen AL Halabi';
+        const v = adDefaults(ad.p); v.theme = theme; v.phone = pzPhone(theme); if (layoutOf(theme) === 'aya') v.lab = false; if (theme === 'wi') v.w_name = 'Leen AL Halabi'; pzLayout(v);
         ad.v = sv ? Object.assign(v, sv.v, { theme }) : v;
         try { ad.img = await adPictures(ad.p); } catch { /* without pictures */ }
         ad.export = true; drawAd(cv); ad.export = false;
