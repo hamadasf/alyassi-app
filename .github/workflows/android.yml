@@ -33,10 +33,15 @@ jobs:
       - name: Install packages
         run: npm ci
 
+      - name: Last company logo (when the website is slow to answer)
+        uses: actions/cache@v4
+        with:
+          path: brand
+          key: brand-logo-v1
       - name: Company logo
         run: |
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
-          get() { [ -f "$2" ] || curl -fsSL --connect-timeout 15 --max-time 40 --retry 2 -A "$UA" -o "$2" "$1" || true; }
+          get() { [ -s "$2" ] || curl -fsSL --connect-timeout 25 --max-time 60 --retry 4 --retry-all-errors -A "$UA" -o "$2" "$1" || true; }
           mkdir -p brand
           get "https://omaralyassirealestate.com/wp-content/plugins/alyassi-dabdaba-plan/assets/logo.png" brand/logo.png
           get "https://omaralyassirealestate.com/wp-content/uploads/2026/07/logo-2.png" brand/emblem.png
