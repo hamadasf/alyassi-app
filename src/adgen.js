@@ -202,14 +202,18 @@ function oyFloors(f) {
   const n = /(\d+)/.exec(f) ? +/(\d+)/.exec(f)[1] : /طابقين|اثنين|إثنين/.test(f) ? 2 : /ثلاث/.test(f) ? 3 : /طابق|واحد/.test(f) ? 1 : 0;
   return n ? 'G+' + n : 'G';
 }   // the boxes' common right edge; the centre of the two black lines
-const OY = { black: '#0B0B0B', blue: '#4033FC', red: '#FF3535', purple: '#B535FE', ring: '#E0040B' };
+const OY = { black: '#0B0B0B', blue: '#4033FC', red: '#FF3535', purple: '#7E2EEB', ring: '#E0040B' };
 const isLatin = (s) => !/[؀-ۿ]/.test(String(s || ''));
 const FO = (w, px) => w + ' ' + px + 'px OYF, ' + FAM;   // the Instagram-like lettering of «قالب عمر الياسي» (and the extra shapes)
-function oyArrow(c, tx, ty, K) {   // a thick black arrow coming down from the upper right, its tip at (tx, ty)
+/** the instalments price in Arabic: «359,000 درهم · قسطان» */
+function oyInst(t, n) { return t + ' درهم · ' + (n === 1 ? 'قسط واحد' : n === 2 ? 'قسطان' : n > 2 && n < 11 ? n + ' أقساط' : n ? n + ' قسطًا' : 'بالتقسيط'); }
+function oyArrow(c, tx, ty, K) {   // a thick black arrow with a wide white outline (the one Omar sends), coming down from the upper right, its tip at (tx, ty)
   c.save(); c.translate(tx, ty); c.rotate(-Math.PI / 4); c.scale(K, K);
-  const L = 250, hw = 50, hl = 92, sw = 19;
-  c.beginPath(); c.moveTo(0, 0); c.lineTo(hl, -hw); c.lineTo(hl, -sw); c.lineTo(L, -sw); c.lineTo(L, sw); c.lineTo(hl, sw); c.lineTo(hl, hw); c.closePath();
-  c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = '#FFFFFF'; c.stroke(); c.fillStyle = '#000000'; c.fill();
+  const L = 250, hw = 80, hl = 100, sw = 34;
+  const path = () => { c.beginPath(); c.moveTo(0, 0); c.lineTo(hl, -hw); c.lineTo(hl, -sw); c.lineTo(L, -sw); c.lineTo(L, sw); c.lineTo(hl, sw); c.lineTo(hl, hw); c.closePath(); };
+  c.lineJoin = 'round'; path();
+  c.save(); c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 14; c.lineWidth = 40; c.strokeStyle = '#FFFFFF'; c.stroke(); c.restore();
+  c.lineWidth = 8; c.strokeStyle = '#000000'; c.stroke(); c.fillStyle = '#000000'; c.fill();
   c.restore();
 }
 /** plots touching this one (sharing a side) → for «أرضين متجاورتين»: [{ n, c, p }] nearest first */
@@ -232,7 +236,7 @@ function oyDraw(c, v, p, at) {
   const ringOf = (q, pad) => { let rr = 0; (q.p || []).forEach((t) => { rr = Math.max(rr, Math.hypot((t[0] - q.c[0]) * k, (t[1] - q.c[1]) * k)); }); const R0 = Math.max(two ? 30 : 44, rr * (two ? 0.78 : 1) + pad); return { x: (q.c[0] - x0) * k, y: (q.c[1] - y0) * k, R: (two ? Math.min(R0, Math.max(26, Math.hypot(two.c[0] - p.c[0], two.c[1] - p.c[1]) * k * 0.62)) : R0) * K }; };
   if (v.pin) {
     const rings = two ? [ringOf(p, 6), ringOf(two, 6)] : [ringOf(p, 14)];
-    c.lineWidth = (two ? 8 : 9) * K; c.strokeStyle = OY.ring; rings.forEach((r) => { c.beginPath(); c.arc(r.x, r.y, r.R, 0, 7); c.stroke(); });
+    rings.forEach((r) => { c.lineWidth = Math.max(18, r.R * 0.38); c.strokeStyle = OY.ring; c.beginPath(); c.arc(r.x, r.y, r.R + c.lineWidth * 0.35, 0, 7); c.stroke(); });   // a thick ring, like ⭕
     // the arrow: on the one ring, or above the pair (at the ring furthest up and right)
     const t = rings.reduce((a, r) => (r.x - r.y > a.x - a.y ? r : a), rings[0]);
     if (two) { const m = { x: (rings[0].x + rings[1].x) / 2, y: (rings[0].y + rings[1].y) / 2 }, Rm = Math.max(rings[0].R, rings[1].R); oyArrow(c, m.x + Rm * 0.55 + 10, Math.min(rings[0].y, rings[1].y) - Rm * 0.9 - 8, K * 1.25); }
@@ -911,7 +915,7 @@ function adDefaults(p) {
     a_loc: PROJECT, a_city: 'الشارقة', a_ps: 'درهم فقط', a_iT: n === 1 ? 'قسط واحد' : n === 2 ? 'قسطان' : n ? n + ' أقساط' : 'أقساط', a_iS: 'شيكات',
     a_cT: 'الدفعات', a_cV: 'كاش', a_cS: 'نقداً',
     o_proj: PROJECT, o_area: p.ft ? fmt(p.ft) + ' قدم' : '', o_use1: oyUse(T.use), o_use2: oyFloors(code ? code[1] : fl),
-    o_priceC: pr ? fmt(pr.total) + ' Dhs, Cash' : 'للاستفسار', o_priceI: pr ? fmt(pr.total) + ' Dhs, ' + (n ? n + ' Installments' : 'Installments') : 'للاستفسار',
+    o_priceC: pr ? fmt(pr.total) + ' Dhs, Cash' : 'للاستفسار', o_priceI: pr ? oyInst(fmt(pr.total), n) : 'للاستفسار',
     o_p1: (ad && ad.pl && ad.pl.p1) || '', o_p2: (ad && ad.pl && ad.pl.p2) || '', o_p3: inst.length ? '' : adFeats(p).slice(0, 2).join(' · '), oFlag: true, oLogo: false, oP1: false, oP2: false,
     w_kick: 'أراضي ' + U + ' للبيع', w_proj: PROJECT, w_rib: (ad && ad.pl && ad.pl.p1) || 'موقع مميز في الشارقة',   // never «جاهزة للبناء» unless the project's own line says so
     w_c1t: 'المساحة', w_area: p.ft ? fmt(p.ft) : '', w_unit: 'قدم مربع', w_c2t: 'تصريح البناء', w_c2s: fl ? '( ' + fl + ' )' : '',
@@ -1422,7 +1426,7 @@ function areaFt() {   // the area written in the current template (so an edited 
 function applyPpf() {
   const v = ad.v, ppf = num(v.ppf), ft = areaFt(); if (!ppf || !ft) return 0;
   const total = Math.round(ppf * ft), t = fmt(total), n = +v.nInst || 0;
-  Object.assign(v, { price: t, w_price: t, o_priceC: t + ' Dhs, Cash', o_priceI: t + ' Dhs, ' + (n ? n + ' Installments' : 'Installments'), r_priceC: t + ' Dhs, Cash', r_priceI: t + ' اقساط' });
+  Object.assign(v, { price: t, w_price: t, o_priceC: t + ' Dhs, Cash', o_priceI: oyInst(t, n), r_priceC: t + ' Dhs, Cash', r_priceI: t + ' اقساط' });
   return total;
 }
 const ppfHelp = () => { const ppf = num(ad.v.ppf), ft = areaFt(); return ppf && ft ? `الإجمالي: <b class="num">${fmt(ppf)}</b> × <b class="num">${fmt(ft)}</b> قدم = <b class="num">${fmt(Math.round(ppf * ft))}</b> درهم` : 'اكتب سعر القدم ويُحسب السعر الإجمالي ويُكتب في البوست تلقائياً.'; };
