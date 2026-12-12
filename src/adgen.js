@@ -205,8 +205,8 @@ function oyFloors(f) {
 const OY = { black: '#0B0B0B', blue: '#4033FC', red: '#FF3535', purple: '#7E2EEB', ring: '#E0040B' };
 const isLatin = (s) => !/[؀-ۿ]/.test(String(s || ''));
 const FO = (w, px) => w + ' ' + px + 'px OYF, ' + FAM;   // the Instagram-like lettering of «قالب عمر الياسي» (and the extra shapes)
-/** the instalments price in Arabic: «359,000 درهم · قسطان» */
-function oyInst(t, n) { return t + ' درهم · ' + (n === 1 ? 'قسط واحد' : n === 2 ? 'قسطان' : n > 2 && n < 11 ? n + ' أقساط' : n ? n + ' قسطًا' : 'بالتقسيط'); }
+/** the instalments price in Arabic: «359,000 درهم · أقساط» */
+function oyInst(t) { return t + ' درهم · أقساط'; }
 function oyArrow(c, tx, ty, K) {   // a thick black arrow with a wide white outline (the one Omar sends), coming down from the upper right, its tip at (tx, ty)
   c.save(); c.translate(tx, ty); c.rotate(-Math.PI / 4); c.scale(K, K);
   const L = 250, hw = 80, hl = 100, sw = 34;
@@ -897,7 +897,7 @@ function enify(v, p) {
 }
 
 function adDefaults(p) {
-  const l = p.l, PROJECT = l.projectName, T = { use: l.use || 'أرض', floors: l.floors || '' }, U = bareUse(T.use) || T.use;
+  const l = p.l, PROJECT = String(l.projectName || '').replace(/^بليدة(?=\s*\(?\d)/, 'البليدة'), T = { use: l.use || 'أرض', floors: l.floors || '' }, U = bareUse(T.use) || T.use;
   const pr = priceOf(p), inst = pr ? pr.inst : [];
   const fl = (T.floors === 'أرضي + اثنين' ? 'أرضي + طابقين' : T.floors).replace(/\s*\([^()]*\)\s*$/, ''), last = inst.length ? String(inst[inst.length - 1].d || '').slice(0, 4) : '';
   let side = ''; if (ad.rawOk) { try { side = adSide(p); } catch { side = ''; } }   // only with the whole plan's plots (the phone app), never guessed from the listed ones alone
