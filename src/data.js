@@ -322,7 +322,7 @@ export async function loadAll({ force = false, onPartial } = {}) {
   return memo;
 }
 /* projects kept out of the app for now (still on the website): بساتين البليدة */
-const OFF = new Set(['basateen-al-belaida']);
+export const OFF = new Set(['basateen-al-belaida']);
 const shown = (a) => a.filter((p) => p && !OFF.has(p.slug));
 const sorted = (a) => shown([...a]).sort((x, y) => x.order - y.order);
 

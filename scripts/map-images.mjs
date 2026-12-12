@@ -30,7 +30,9 @@ const items = projects.flatMap((p) => {
 });
 for (const { p, base } of items) {
   const cached = `${cacheDir}/${p.slug}-${base}`;
-  if (!existsSync(`${cached}/index.json`)) {
+  // no plot outlines this run (the website did not answer): never redraw then — the picture would be the whole raw plan; keep the last one
+  const noOutl = !existsSync(`web/outlines/${p.slug}.json`) && readdirSync(cacheDir).some((f) => f.startsWith(p.slug + '-'));
+  if (!noOutl && !existsSync(`${cached}/index.json`)) {
     if (!browser) {
       browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
       pg = await browser.newPage({ viewport: { width: 400, height: 300 } });

@@ -30,10 +30,10 @@ globalThis.fetch = async (url, opt = {}) => {
 // bundle the app's own data module so the snapshot uses exactly the same rules as the app
 await build({ entryPoints: ['src/data.js'], bundle: true, format: 'esm', platform: 'neutral', outfile: '.snap/data.mjs', logLevel: 'error' });
 const { loadAll } = await import(process.cwd() + '/.snap/data.mjs');
-const { getIndex, rawPlots } = await import(process.cwd() + '/.snap/data.mjs');
+const { getIndex, rawPlots, OFF } = await import(process.cwd() + '/.snap/data.mjs');
 const index = await getIndex(true);
 const d = await loadAll({ force: true });
-const missing = index.filter((p) => !d.projects.some((x) => x.slug === p.slug)).map((p) => p.slug);
+const missing = index.filter((p) => !(OFF && OFF.has(p.slug)) && !d.projects.some((x) => x.slug === p.slug)).map((p) => p.slug);
 if (!d.projects.length || missing.length) { console.error('missing projects: ' + missing.join(', ')); process.exit(1); }
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ at: Date.now(), projects: d.projects }));

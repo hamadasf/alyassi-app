@@ -21,8 +21,8 @@ jobs:
       - run: npm ci
       - name: Build web app (fonts, plot outlines)
         run: node scripts/build-web.mjs || mkdir -p web
-      - name: Latest data
-        run: curl -fsS --retry 3 -o web/data.json "https://hamadasf.github.io/alyassi-app/data.json?t=$(date +%s)"
+      - name: Latest data and plot outlines from the website
+        run: for i in 1 2 3; do node scripts/snapshot.mjs web/data.json && exit 0; sleep 20; done; exit 1
       - name: Draw the plans
         run: node scripts/plans-png.mjs web/data.json plans-png "${{ inputs.size || '7000' }}"
       - name: Zip with the projects' names
