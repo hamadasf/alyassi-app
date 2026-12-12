@@ -19,6 +19,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Build web app (fonts, plot outlines)
+        run: node scripts/build-web.mjs || mkdir -p web
       - name: Latest data
         run: curl -fsS --retry 3 -o web/data.json "https://hamadasf.github.io/alyassi-app/data.json?t=$(date +%s)"
       - name: Draw the plans
