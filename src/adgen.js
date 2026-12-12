@@ -207,13 +207,13 @@ const isLatin = (s) => !/[؀-ۿ]/.test(String(s || ''));
 const FO = (w, px) => w + ' ' + px + 'px OYF, ' + FAM;   // the Instagram-like lettering of «قالب عمر الياسي» (and the extra shapes)
 /** the instalments price in Arabic: «359,000 درهم · أقساط» */
 function oyInst(t) { return t + ' درهم · أقساط'; }
-function oyArrow(c, tx, ty, K) {   // a thick black arrow with a wide white outline (the one Omar sends), coming down from the upper right, its tip at (tx, ty)
-  c.save(); c.translate(tx, ty); c.rotate(-Math.PI / 4); c.scale(K, K);
-  const L = 250, hw = 80, hl = 100, sw = 34;
+function oyArrow(c, tx, ty, K, ang = 45) {   // the black arrow Omar sends (slim shaft, long head, white outline), its tip at (tx, ty), its tail towards ang° (45 = upper right)
+  c.save(); c.translate(tx, ty); c.rotate(-ang * Math.PI / 180); c.scale(K, K);
+  const L = 250, hw = 70, hl = 118, sw = 26;
   const path = () => { c.beginPath(); c.moveTo(0, 0); c.lineTo(hl, -hw); c.lineTo(hl, -sw); c.lineTo(L, -sw); c.lineTo(L, sw); c.lineTo(hl, sw); c.lineTo(hl, hw); c.closePath(); };
   c.lineJoin = 'round'; path();
-  c.save(); c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 14; c.lineWidth = 40; c.strokeStyle = '#FFFFFF'; c.stroke(); c.restore();
-  c.lineWidth = 8; c.strokeStyle = '#000000'; c.stroke(); c.fillStyle = '#000000'; c.fill();
+  c.save(); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 10; c.lineWidth = 30; c.strokeStyle = '#FFFFFF'; c.stroke(); c.restore();
+  c.lineWidth = 5; c.strokeStyle = '#000000'; c.stroke(); c.fillStyle = '#000000'; c.fill();
   c.restore();
 }
 /** plots touching this one (sharing a side) → for «أرضين متجاورتين»: [{ n, c, p }] nearest first */
@@ -242,11 +242,11 @@ function oyDraw(c, v, p, at) {
     at('ring', rx0, ry0, rx1 - rx0, ry1 - ry0, () => rings.forEach((r) => { c.lineWidth = Math.max(18, r.R * 0.38); c.strokeStyle = OY.ring; c.beginPath(); c.arc(r.x, r.y, r.R + c.lineWidth * 0.35, 0, 7); c.stroke(); }));   // a thick ring, like ⭕
     // the arrow: on the one ring, or above the pair (at the ring furthest up and right)
     const t = rings.reduce((a, r) => (r.x - r.y > a.x - a.y ? r : a), rings[0]);
-    let ax, ay;
-    if (two) { const m = { x: (rings[0].x + rings[1].x) / 2, y: (rings[0].y + rings[1].y) / 2 }, Rm = Math.max(rings[0].R, rings[1].R); ax = m.x + Rm * 0.55 + 10; ay = Math.min(rings[0].y, rings[1].y) - Rm * 0.9 - 8; }
-    else { ax = t.x + t.R * 0.74 + 12; ay = t.y - t.R * 0.74 - 12; }
-    const AL = 250 * K * 1.25 * 0.71 + 60;
-    at('arrow', ax - 40, ay - AL, AL + 40, AL + 40, () => oyArrow(c, ax, ay, K * 1.25));
+    // it stands outside the ring at v.arAng° (45 = upper right; «اتجاه السهم» turns it round the ring), pointing at its centre
+    const ang = v.arAng === undefined || v.arAng === '' ? 45 : +v.arAng, ux = Math.cos(ang * Math.PI / 180), uy = -Math.sin(ang * Math.PI / 180);
+    const ctr = two ? { x: (rings[0].x + rings[1].x) / 2, y: (rings[0].y + rings[1].y) / 2, R: Math.max(rings[0].R, rings[1].R) + Math.hypot(rings[0].x - rings[1].x, rings[0].y - rings[1].y) / 2 } : t;
+    const gap = ctr.R + Math.max(18, ctr.R * 0.38) * 0.85 + 6, ax = ctr.x + ux * gap, ay = ctr.y + uy * gap, AL = 250 * K * 1.25 + 30;
+    at('arrow', Math.min(ax, ax + ux * AL) - 60, Math.min(ay, ay + uy * AL) - 60, Math.abs(ux * AL) + 120, Math.abs(uy * AL) + 120, () => oyArrow(c, ax, ay, K * 1.25, ang));
   }
   PZS = v.fsT;
   // the three boxes: short (as wide as their longest line needs), one size, one right edge (OY_R); the red one holds the use
@@ -780,7 +780,7 @@ export function adgenWant(theme) { pzKeep((s) => { s.theme = theme; }); }
 function pzKeep(f) { try { const s = store(); f(s); localStorage.setItem('dnp-ad', JSON.stringify(s)); } catch { /* private mode */ } }
 /* the arrangement of each template — moved, enlarged and removed parts, added arrows / circles / text boxes, font sizes and the
    template's own switches — kept on this phone, so the next post on the same template opens arranged the same way */
-const LAY_KEYS = ['o', 'sc', 'hide', 'ex', 'zoom', 'pinK', 'pin', 'lab', 'fsT', 'fsN', 'fsL', 'fsC', 'oFlag', 'oLogo', 'oP1', 'oP2', 'wCol', 'gSt', 'wLogo', 'wAv', 'rAv', 'rLines'];
+const LAY_KEYS = ['o', 'sc', 'hide', 'ex', 'zoom', 'pinK', 'pin', 'lab', 'fsT', 'fsN', 'fsL', 'fsC', 'oFlag', 'oLogo', 'oP1', 'oP2', 'arAng', 'wCol', 'gSt', 'wLogo', 'wAv', 'rAv', 'rLines'];
 const LAY_DEF = { o: {}, sc: {}, hide: {}, ex: [], zoom: 1, pinK: 1, pin: true, fsT: 1, fsN: 1, fsL: 1, fsC: 1 };
 function pzLayout(v) {
   const L = (store().lay || {})[v.theme];
@@ -1512,6 +1512,7 @@ function pzForm() {
     <label>تكبير الخريطة<input type="range" data-k="zoom" min="0.5" max="3" step="0.1" value="${v.zoom}"></label>
     <label>حجم الدبوس <b class="num" data-fsv="pinK">${Math.round((v.pinK || 1) * 100)}%</b><input type="range" data-k="pinK" min="0.4" max="2.5" step="0.05" value="${v.pinK || 1}"></label>
     <label class="chk"><input type="checkbox" data-k="pin"${v.pin ? ' checked' : ''}> الدبوس</label>
+    ${oy ? `<label>اتجاه السهم حول الدائرة<input type="range" data-k="arAng" min="0" max="355" step="5" value="${v.arAng === undefined ? 45 : v.arAng}"></label>` : ''}
     ${ar ? `<label class="chk"><input type="checkbox" data-k="rAv"${v.rAv ? ' checked' : ''}> صورة المعلن</label><label class="chk"><input type="checkbox" data-k="rLines"${v.rLines ? ' checked' : ''}> سطرا التملّك ومميزات الأرض</label>` : oy ? `<label class="chk"><input type="checkbox" data-k="oFlag"${v.oFlag ? ' checked' : ''}> خريطة الإمارات</label><label class="chk"><input type="checkbox" data-k="oLogo"${v.oLogo ? ' checked' : ''}> شعار الشركة</label><label class="chk"><input type="checkbox" data-k="oP1"${v.oP1 ? ' checked' : ''}> السطر الأسود الأول (جاهزة للبناء…)</label><label class="chk"><input type="checkbox" data-k="oP2"${v.oP2 ? ' checked' : ''}> السطر الأسود الثاني (التملّك)</label>${(() => { const nb = oyNeighbours(ad.p); return nb.length ? `<label class="fld">أرض ثانية ملاصقة (دائرتان على المخطط)<select data-k="o_two"><option value="">لا — أرض واحدة</option>${nb.map((q) => `<option value="${esc(q.n)}"${String(v.o_two) === q.n ? ' selected' : ''}>قطعة ${esc(q.n)}</option>`).join('')}</select></label>` : ''; })()}` : `<label class="chk"><input type="checkbox" data-k="lab"${v.lab ? ' checked' : ''}> بطاقة الموقع على الخريطة</label>`}
     <button type="button" class="btn sm" data-mapcenter>إرجاع الخريطة إلى القطعة</button>`, false))
     + sec('ex', '＋ أشكال إضافية' + (v.ex && v.ex.length ? ` (${v.ex.length})` : ''), exForm(v), !!(v.ex && v.ex.length))
