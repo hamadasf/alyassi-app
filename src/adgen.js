@@ -236,11 +236,17 @@ function oyDraw(c, v, p, at) {
   const ringOf = (q, pad) => { let rr = 0; (q.p || []).forEach((t) => { rr = Math.max(rr, Math.hypot((t[0] - q.c[0]) * k, (t[1] - q.c[1]) * k)); }); const R0 = Math.max(two ? 30 : 44, rr * (two ? 0.78 : 1) + pad); return { x: (q.c[0] - x0) * k, y: (q.c[1] - y0) * k, R: (two ? Math.min(R0, Math.max(26, Math.hypot(two.c[0] - p.c[0], two.c[1] - p.c[1]) * k * 0.62)) : R0) * K }; };
   if (v.pin) {
     const rings = two ? [ringOf(p, 6), ringOf(two, 6)] : [ringOf(p, 14)];
-    rings.forEach((r) => { c.lineWidth = Math.max(18, r.R * 0.38); c.strokeStyle = OY.ring; c.beginPath(); c.arc(r.x, r.y, r.R + c.lineWidth * 0.35, 0, 7); c.stroke(); });   // a thick ring, like ⭕
+    // the ring(s) and the arrow: each a part of its own, moved and enlarged like the boxes
+    const rx0 = Math.min(...rings.map((r) => r.x - r.R * 1.6)), ry0 = Math.min(...rings.map((r) => r.y - r.R * 1.6)),
+      rx1 = Math.max(...rings.map((r) => r.x + r.R * 1.6)), ry1 = Math.max(...rings.map((r) => r.y + r.R * 1.6));
+    at('ring', rx0, ry0, rx1 - rx0, ry1 - ry0, () => rings.forEach((r) => { c.lineWidth = Math.max(18, r.R * 0.38); c.strokeStyle = OY.ring; c.beginPath(); c.arc(r.x, r.y, r.R + c.lineWidth * 0.35, 0, 7); c.stroke(); }));   // a thick ring, like ⭕
     // the arrow: on the one ring, or above the pair (at the ring furthest up and right)
     const t = rings.reduce((a, r) => (r.x - r.y > a.x - a.y ? r : a), rings[0]);
-    if (two) { const m = { x: (rings[0].x + rings[1].x) / 2, y: (rings[0].y + rings[1].y) / 2 }, Rm = Math.max(rings[0].R, rings[1].R); oyArrow(c, m.x + Rm * 0.55 + 10, Math.min(rings[0].y, rings[1].y) - Rm * 0.9 - 8, K * 1.25); }
-    else oyArrow(c, t.x + t.R * 0.74 + 12, t.y - t.R * 0.74 - 12, K * 1.25);
+    let ax, ay;
+    if (two) { const m = { x: (rings[0].x + rings[1].x) / 2, y: (rings[0].y + rings[1].y) / 2 }, Rm = Math.max(rings[0].R, rings[1].R); ax = m.x + Rm * 0.55 + 10; ay = Math.min(rings[0].y, rings[1].y) - Rm * 0.9 - 8; }
+    else { ax = t.x + t.R * 0.74 + 12; ay = t.y - t.R * 0.74 - 12; }
+    const AL = 250 * K * 1.25 * 0.71 + 60;
+    at('arrow', ax - 40, ay - AL, AL + 40, AL + 40, () => oyArrow(c, ax, ay, K * 1.25));
   }
   PZS = v.fsT;
   // the three boxes: short (as wide as their longest line needs), one size, one right edge (OY_R); the red one holds the use
@@ -290,7 +296,7 @@ function oyDraw(c, v, p, at) {
     const h = 152, w = h * lg.naturalWidth / lg.naturalHeight; c.drawImage(lg, 70 + (240 - w) / 2, 1749, w, h);
   });
 }
-const OY_PARTS = [['proj', 'اسم المشروع (المربع الأسود)'], ['area', 'المساحة (المربع الأزرق)'], ['use', 'الاستخدام (المربع الأحمر)'], ['price', 'السعر (الشريط البنفسجي)'], ['pills', 'السطران الأسودان'], ['pfeat', 'مميزات الأرض'], ['flag', 'خريطة الإمارات'], ['logo', 'شعار الشركة']];
+const OY_PARTS = [['arrow', 'السهم الأسود'], ['ring', 'الدائرة الحمراء'], ['proj', 'اسم المشروع (المربع الأسود)'], ['area', 'المساحة (المربع الأزرق)'], ['use', 'الاستخدام (المربع الأحمر)'], ['price', 'السعر (الشريط البنفسجي)'], ['pills', 'السطران الأسودان'], ['pfeat', 'مميزات الأرض'], ['flag', 'خريطة الإمارات'], ['logo', 'شعار الشركة']];
 const OY_FIELDS = [
   ['o_proj', 'اسم المشروع (المربع الأسود)'], ['o_area', 'المساحة (المربع الأزرق)'], ['o_use1', 'الاستخدام · السطر الأول (المربع الأحمر)'], ['o_use2', 'الاستخدام · السطر الثاني (مثلًا: G + 2)'],
   ['o_priceC', 'السعر (الشريط البنفسجي)', 'cash'], ['o_priceI', 'السعر (الشريط البنفسجي)', 'inst'], ['o_p1', 'السطر الأسود الأول (جاهزة للبناء…) — يظهر عند تفعيله'], ['o_p2', 'السطر الأسود الثاني (التملّك) — يظهر عند تفعيله'], ['o_p3', 'مميزات الأرض (فوق السعر)'],
@@ -786,7 +792,8 @@ let layT = 0;
 function pzLaySave() {
   clearTimeout(layT);
   layT = setTimeout(() => { if (!ad || !ad.v || !ad.v.theme || ad.export) return; const v = ad.v, L = {};
-    LAY_KEYS.forEach((k) => { if (v[k] !== undefined) L[k] = v[k]; }); pzKeep((st) => { (st.lay = st.lay || {})[v.theme] = L; }); }, 700);
+    LAY_KEYS.forEach((k) => { if (v[k] !== undefined) L[k] = v[k]; });
+    if (L.o && (L.o.ring || L.o.arrow)) { L.o = Object.assign({}, L.o); delete L.o.ring; delete L.o.arrow; }   // the ring and arrow follow each plot: their size is kept, not where they were moved pzKeep((st) => { (st.lay = st.lay || {})[v.theme] = L; }); }, 700);
 }
 function pzLayForget(t) { pzKeep((st) => { if (st.lay) delete st.lay[t]; }); }
 function adEvery(m) { return m ? 'كل ' + (m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? m + ' شهور' : m + ' شهرًا') : ''; }
