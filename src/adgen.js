@@ -252,8 +252,9 @@ function oyDraw(c, v, p, at) {
     if (!t) return; c.fillStyle = fill; box(c, X, top, BW, h, 28); c.fill();
     c.direction = isLatin(t) ? 'ltr' : 'rtl'; adFitV(c, t, X + BW / 2, top + 14, top + h - 16, BW - 56, 92, 800, '#FFFFFF', 'center', FO); c.direction = 'rtl';
   });
-  oyB('proj', v.o_proj, 34, OY.black); oyB('area', v.o_area, 34 + BH + G, OY.blue);
-  const ut = 34 + 2 * (BH + G), uh = useL.length > 1 ? Math.round(BH * 1.62) : BH;
+  const T0 = 170;   // the boxes and the flag start a little lower than the very top
+  oyB('proj', v.o_proj, T0, OY.black); oyB('area', v.o_area, T0 + BH + G, OY.blue);
+  const ut = T0 + 2 * (BH + G), uh = useL.length > 1 ? Math.round(BH * 1.62) : BH;
   if (useL.length > 1) at('use', X, ut, BW, uh, () => {
     c.fillStyle = OY.red; box(c, X, ut, BW, uh, 28); c.fill();
     useL.forEach((t, i) => { c.direction = isLatin(t) ? 'ltr' : 'rtl'; const y = ut + 12 + i * (uh - 18) / 2; adFitV(c, t, X + BW / 2, y, y + (uh - 30) / 2, BW - 56, 80, 800, '#FFFFFF', 'center', FO); });
@@ -282,7 +283,7 @@ function oyDraw(c, v, p, at) {
     });
   });
   PZS = 1;
-  if (v.oFlag && ayaArt.oyFlag) at('flag', 66, 70, 450, 353, () => c.drawImage(ayaArt.oyFlag, 66, 70, 450, 353));
+  if (v.oFlag && ayaArt.oyFlag) at('flag', 66, 206, 450, 353, () => c.drawImage(ayaArt.oyFlag, 66, 206, 450, 353));
   const lg = PZ_THEMES.co.logo;
   if (v.oLogo && lg && lg.naturalWidth) at('logo', 70, 1740, 240, 170, () => {
     c.save(); c.shadowColor = 'rgba(0,0,0,.22)'; c.shadowBlur = 12; c.shadowOffsetY = 3; c.fillStyle = '#FFFFFF'; box(c, 70, 1740, 240, 170, 22); c.fill(); c.restore();
