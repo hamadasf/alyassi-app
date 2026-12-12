@@ -793,7 +793,8 @@ function pzLaySave() {
   clearTimeout(layT);
   layT = setTimeout(() => { if (!ad || !ad.v || !ad.v.theme || ad.export) return; const v = ad.v, L = {};
     LAY_KEYS.forEach((k) => { if (v[k] !== undefined) L[k] = v[k]; });
-    if (L.o && (L.o.ring || L.o.arrow)) { L.o = Object.assign({}, L.o); delete L.o.ring; delete L.o.arrow; }   // the ring and arrow follow each plot: their size is kept, not where they were moved pzKeep((st) => { (st.lay = st.lay || {})[v.theme] = L; }); }, 700);
+    if (L.o && (L.o.ring || L.o.arrow)) { L.o = Object.assign({}, L.o); delete L.o.ring; delete L.o.arrow; }   // the ring and arrow follow each plot: not where they were moved
+    pzKeep((st) => { (st.lay = st.lay || {})[v.theme] = L; }); }, 700);
 }
 function pzLayForget(t) { pzKeep((st) => { if (st.lay) delete st.lay[t]; }); }
 function adEvery(m) { return m ? 'كل ' + (m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? m + ' شهور' : m + ' شهرًا') : ''; }
