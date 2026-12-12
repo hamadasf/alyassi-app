@@ -961,7 +961,10 @@ function skNeighbours(c, V) {
   V.near.forEach((q) => { const [x, y] = V.P(q.c); c.direction = 'ltr'; txt(c, String(q.n).replace(/^#/, ''), x, y + 10, '500 30px ' + SK_SERIF, '#2B2B2B', 'center'); });
 }
 function skAlong(c, s, x, y, ang, font, col) { let a = ang; if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI; c.save(); c.translate(x, y); c.rotate(a); c.direction = 'rtl'; txt(c, s, 0, 0, font, col, 'center'); c.restore(); }
+/* the roads and setbacks only where the plots around are known (the project's whole plan): with them missing every side would read as a road */
+function skKnown(V) { return !!(ad && ad.rawOk && V.near.length); }
 function skRoads(c, V, E) {
+  if (!skKnown(V)) return;
   E.edges.filter((e) => e.gap > 2).forEach((e) => {
     const d = (e.gap > 45 ? 9 : e.gap / 2) * E.u, mx = (e.q[0] + e.r[0]) / 2 + e.nx * d, my = (e.q[1] + e.r[1]) / 2 + e.ny * d, [x, y] = V.P([mx, my]);
     if (x < 40 || x > SK_W - 40 || y < 40 || y > SK_H - 40) return;
@@ -988,7 +991,7 @@ function condSketch(p0) {
   skNeighbours(c, V);
   skPath(c, V.P, p); c.fillStyle = SK_COL.fill; c.fill();
   const used = {};
-  if (E && E.u && E.edges.length) {
+  if (E && E.u && E.edges.length && skKnown(V)) {
     const open = E.edges.filter((e) => e.gap > 2), front = open.length ? open.reduce((a, e) => (e.gap > a.gap ? e : a), open[0]) : null;
     const turn = (a, b) => { let d = Math.abs(a - b) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; return d; };
     const kindOf = (e) => (e === front ? 'front' : e.gap > 2 ? 'side' : front && turn(e.a, front.a) > Math.PI * 0.8 ? 'back' : 'hatch');
