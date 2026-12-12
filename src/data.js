@@ -269,6 +269,7 @@ export function patchPlot(slug, plot) {
 /* Web (iPhone) version: the website data is collected every few minutes into data.json next to the app. */
 const SNAPSHOT = typeof __SNAPSHOT__ !== 'undefined' ? __SNAPSHOT__ : '';
 function fromSnapshot(j) {
+  j.projects = shown(j.projects);
   j.projects.forEach((p) => p.lands.forEach((l) => { typeImage(l); l.projectName = nameFor(p, l.t, l.projectName); }));
   return { projects: j.projects, lands: j.projects.flatMap((p) => p.lands), at: j.at };
 }
@@ -320,7 +321,10 @@ export async function loadAll({ force = false, onPartial } = {}) {
   memo = relocal({ projects: sorted(out), lands: sorted(out).flatMap((p) => p.lands), at: now() });
   return memo;
 }
-const sorted = (a) => [...a].sort((x, y) => x.order - y.order);
+/* projects kept out of the app for now (still on the website): بساتين البليدة */
+const OFF = new Set(['basateen-al-belaida']);
+const shown = (a) => a.filter((p) => p && !OFF.has(p.slug));
+const sorted = (a) => shown([...a]).sort((x, y) => x.order - y.order);
 
 /** Instant start: build from cache only (no network). */
 export function loadFromCache() {

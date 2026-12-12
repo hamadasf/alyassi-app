@@ -1,0 +1,36 @@
+name: Plans as PNG
+# the projects-map plan pictures as large PNG files, one per plan, attached to the «plans-png» release
+on:
+  workflow_dispatch:
+    inputs:
+      size:
+        description: Longest side in pixels
+        default: '7000'
+permissions:
+  contents: write
+jobs:
+  png:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Latest data
+        run: curl -fsS --retry 3 -o web/data.json "https://hamadasf.github.io/alyassi-app/data.json?t=$(date +%s)"
+      - name: Draw the plans
+        run: node scripts/plans-png.mjs web/data.json plans-png "${{ inputs.size || '7000' }}"
+      - name: Zip with the projects' names
+        run: |
+          mkdir -p named
+          while IFS=$'\t' read -r f n s; do [ -n "$f" ] && cp "plans-png/$f" "named/$n.png"; done < plans-png/names.txt
+          (cd named && zip -q -r ../plans-png.zip .)
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete plans-png --yes --cleanup-tag || true
+          gh release create plans-png --title "مخططات المشاريع PNG" --notes "$(cat plans-png/names.txt)" --latest=false --prerelease plans-png.zip plans-png/*.png

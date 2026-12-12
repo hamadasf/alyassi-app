@@ -125,8 +125,8 @@ const hull = (pts) => {   // convex hull (monotone chain) of [x, y] points
   for (let k = pts.length - 1; k >= 0; k--) { const q = pts[k]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
   return lo.slice(0, -1).concat(up.slice(0, -1));
 };
-export async function planPicture(p) {
-  const m = p.map, s = Math.min(1, 2600 / Math.max(m.w, m.h)), cv = document.createElement('canvas');
+export async function planPicture(p, max = 2600) {   // max: the longest side in pixels (a sharper copy for download: larger)
+  const m = p.map, s = Math.min(max > 2600 ? 4 : 1, max / Math.max(m.w, m.h)), cv = document.createElement('canvas');
   cv.width = Math.round(m.w * s); cv.height = Math.round(m.h * s); const c = cv.getContext('2d');
   let O = null; try { O = await plotOutlines(p); } catch { O = null; }
   const P = await loadPlan(p.slug, m).catch(() => null);
