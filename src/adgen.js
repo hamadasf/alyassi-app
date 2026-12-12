@@ -786,16 +786,19 @@ function pzLayout(v) {
   const L = (store().lay || {})[v.theme];
   if (!L) { Object.keys(LAY_DEF).forEach((k) => { v[k] = JSON.parse(JSON.stringify(LAY_DEF[k])); }); return v; }
   LAY_KEYS.forEach((k) => { if (L[k] !== undefined) v[k] = JSON.parse(JSON.stringify(L[k])); else if (k in LAY_DEF) v[k] = JSON.parse(JSON.stringify(LAY_DEF[k])); });
-  return v;
+  return keepArrow(v);
 }
 let layT = 0;
 function pzLaySave() {
   clearTimeout(layT);
   layT = setTimeout(() => { if (!ad || !ad.v || !ad.v.theme || ad.export) return; const v = ad.v, L = {};
     LAY_KEYS.forEach((k) => { if (v[k] !== undefined) L[k] = v[k]; });
+    if (L.hide && L.hide.arrow) { L.hide = Object.assign({}, L.hide); delete L.hide.arrow; }
     if (L.o && (L.o.ring || L.o.arrow)) { L.o = Object.assign({}, L.o); delete L.o.ring; delete L.o.arrow; }   // the ring and arrow follow each plot: not where they were moved
     pzKeep((st) => { (st.lay = st.lay || {})[v.theme] = L; }); }, 700);
 }
+/* Omar's black arrow always comes back: removed with ✕ it stays gone in that design only — never in the next one, nor when a design is opened again */
+function keepArrow(v) { if (v && v.hide && v.hide.arrow) { v.hide = Object.assign({}, v.hide); delete v.hide.arrow; } return v; }
 function pzLayForget(t) { pzKeep((st) => { if (st.lay) delete st.lay[t]; }); }
 function adEvery(m) { return m ? 'كل ' + (m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? m + ' شهور' : m + ' شهرًا') : ''; }
 
@@ -1599,7 +1602,7 @@ function storyOf(src) {
 const PZ_FILE = { wa: 'whatsapp', wr: 'leen-whatsapp', wi: 'leen-instagram', wg: 'leen-general', co: 'company', gr: 'ebada', pk: 'aya-aljabri', aya: 'aya-pink', oy: 'omar-alyassi', ar: 'abdulrahman' };
 function designFor(k) {   // the template's saved design, the open one, or a fresh one carrying the payment type and prices
   if (k === ad.v.theme) return ad.v;
-  const sv = ad.saved && ad.saved[k]; if (sv) return Object.assign(adDefaults(ad.p), sv.v, { theme: k });
+  const sv = ad.saved && ad.saved[k]; if (sv) return keepArrow(Object.assign(adDefaults(ad.p), sv.v, { theme: k }));
   const v = adDefaults(ad.p); v.theme = k; v.phone = pzPhone(k); if (layoutOf(k) === 'aya') v.lab = false; if (k === 'wi') v.w_name = 'Leen AL Halabi'; pzLayout(v);
   ['mode', 'ppf', 'price', 'o_priceC', 'o_priceI', 'r_priceC', 'r_priceI'].forEach((f) => { if (ad.v[f] !== undefined && ad.v[f] !== '') v[f] = ad.v[f]; });
   return v;
@@ -1794,7 +1797,7 @@ export async function initAdgen2(pg, l, proj) {
     ad.saved = j.items || {};
     const ok = allowed(), ks = Object.keys(ad.saved).filter((k) => ok.includes(k) && PZ_THEMES[k]);
     const k = ks.includes(ad.v.theme) ? ad.v.theme : ks.sort((a, b) => ad.saved[b].t - ad.saved[a].t)[0];
-    if (k) { ad.v = Object.assign(adDefaults(ad.p), ad.saved[k].v, { theme: k }); H.toast('فُتح التصميم المحفوظ لهذه القطعة'); }
+    if (k) { ad.v = keepArrow(Object.assign(adDefaults(ad.p), ad.saved[k].v, { theme: k })); H.toast('فُتح التصميم المحفوظ لهذه القطعة'); }
   } catch { /* offline or no permission: a fresh design */ }
   pzForm(); drawAd(cv);
   $('adgLoad').querySelector('span').textContent = 'جارِ تجهيز الصور…';
@@ -1854,7 +1857,7 @@ export async function initAdgen2(pg, l, proj) {
       const was = layoutOf(ad.v.theme), now = layoutOf(d.pzth);
       if (was !== now) { ad.v.o = {}; ad.v.sc = {}; ad.v.mx = ad.v.my = 0; ad.v.lab = now !== 'aya'; ad.sel = null; }
       ad.v.theme = d.pzth; ad.v.phone = pzPhone(ad.v.theme); pzKeep((s) => { s.theme = ad.v.theme; }); pzLayout(ad.v);
-      const sv = ad.saved && ad.saved[d.pzth]; if (sv) { ad.v = Object.assign(adDefaults(ad.p), sv.v, { theme: d.pzth }); H.toast('فُتح التصميم المحفوظ لهذا القالب'); }
+      const sv = ad.saved && ad.saved[d.pzth]; if (sv) { ad.v = keepArrow(Object.assign(adDefaults(ad.p), sv.v, { theme: d.pzth })); H.toast('فُتح التصميم المحفوظ لهذا القالب'); }
       pzForm(); adRedraw(); return;
     }
     if (d.pzlang) {   // the same post in English (or back): the lines go back to their automatic text in that language
@@ -2289,7 +2292,7 @@ async function batchRender(lands, projects, theme, kinds, onStep) {
         ad = await batchState(l, proj);
         let sv = null; try { const j = await H.api('design_get', { id: l.id }); sv = j.items && j.items[theme]; } catch { /* a fresh design */ }
         const v = adDefaults(ad.p); v.theme = theme; v.phone = pzPhone(theme); if (layoutOf(theme) === 'aya') v.lab = false; if (theme === 'wi') v.w_name = 'Leen AL Halabi'; pzLayout(v);
-        ad.v = sv ? Object.assign(v, sv.v, { theme }) : v;
+        ad.v = sv ? keepArrow(Object.assign(v, sv.v, { theme })) : v;
         try { ad.img = await adPictures(ad.p); } catch { /* without pictures */ }
         ad.export = true; drawAd(cv); ad.export = false;
         let cap = ''; try { cap = capOf(); } catch { /* no caption */ }
