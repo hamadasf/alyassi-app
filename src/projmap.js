@@ -132,6 +132,15 @@ export async function planPicture(p, max = 2600) {   // max: the longest side in
   const P = await loadPlan(p.slug, m).catch(() => null);
   if (P && P.V && O && O.length) {   // the plan's drawing (plots, numbers, roads and their widths, gardens, shops, clinics, names) without its picture, cut to the project
     const pts = []; for (const [, , f] of O) for (let i = 0; i < f.length; i += 2) pts.push([f[i], f[i + 1]]);
+    // the plan's badge — a big red ring with the area's letter in it (الصجعة A / B): kept whole, on its white disc
+    const badges = [];
+    { const sz = O.map((o) => { const [w, h] = size(o[2]); return Math.min(w, h); }).sort((x, y) => x - y), unit = sz[sz.length >> 1] || 10, { n, st, bb } = P.V;
+      for (let k = 0; k < n; k++) {
+        const v = P.VS[st[k]]; if (!v || v.t !== 's' || !v.c || !(v.c[0] > 150 && v.c[1] < 80 && v.c[2] < 80)) continue;
+        const b = k * 4, w = bb[b + 2] - bb[b], h = bb[b + 3] - bb[b + 1];
+        if (w > unit * 3 && h > unit * 3 && w / h > 0.8 && w / h < 1.25 && w < Math.max(m.w, m.h) * 0.4) badges.push([bb[b], bb[b + 1], bb[b + 2], bb[b + 3]]);
+      }
+      for (const [a, b, c2, d] of badges) pts.push([a, b], [c2, b], [c2, d], [a, d]); }
     const H0 = hull(pts), cx = H0.reduce((a, q) => a + q[0], 0) / H0.length, cy = H0.reduce((a, q) => a + q[1], 0) / H0.length;
     const pad = Math.max(m.w, m.h) * 0.025, clip = H0.map(([x, y]) => { const d = Math.hypot(x - cx, y - cy) || 1; return [x + (x - cx) / d * pad, y + (y - cy) / d * pad]; });
     // the plan hatches its plots (the solid colour is in the plan picture we leave out): fill each plot solid first, so
@@ -158,6 +167,7 @@ export async function planPicture(p, max = 2600) {   // max: the longest side in
         c.beginPath(); c.moveTo(f[0], f[1]); for (let i = 2; i < f.length; i += 2) c.lineTo(f[i], f[i + 1]); c.closePath();
         c.strokeStyle = `rgb(${Math.round(k[0] * 0.55)},${Math.round(k[1] * 0.55)},${Math.round(k[2] * 0.55)})`; c.stroke();
       } }
+    for (const [a, b, c2, d] of badges) { c.beginPath(); c.ellipse((a + c2) / 2, (b + d) / 2, (c2 - a) / 2, (d - b) / 2, 0, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); }
     c.restore();
     // no hatching over the solid colour — it dulls it. Some plans (made from a PDF) flag every filled shape — names, plot
     // numbers, mosques, gardens — the same way: there the flag means nothing, and only hatched strokes are left out
