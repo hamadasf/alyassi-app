@@ -136,7 +136,7 @@ export async function planPicture(p, max = 2600) {   // max: the longest side in
     const badges = [];
     { const sz = O.map((o) => { const [w, h] = size(o[2]); return Math.min(w, h); }).sort((x, y) => x - y), unit = sz[sz.length >> 1] || 10, { n, st, bb } = P.V;
       for (let k = 0; k < n; k++) {
-        const v = P.VS[st[k]]; if (!v || v.t !== 's' || !v.c || !(v.c[0] > 150 && v.c[1] < 80 && v.c[2] < 80)) continue;
+        const v = P.VS[st[k]]; if (!v || v.t !== 's' || !v.c || !(v.c[0] > 150 && v.c[0] < 215 && v.c[1] > 15 && v.c[1] < 60 && v.c[2] > 15 && v.c[2] < 60)) continue;   // the badge's ring is firebrick, not a road's pure red
         const b = k * 4, w = bb[b + 2] - bb[b], h = bb[b + 3] - bb[b + 1];
         if (w > unit * 3 && h > unit * 3 && w / h > 0.8 && w / h < 1.25 && w < Math.max(m.w, m.h) * 0.4) badges.push([bb[b], bb[b + 1], bb[b + 2], bb[b + 3]]);
       }
