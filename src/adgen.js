@@ -190,17 +190,19 @@ function ayaDraw(c, v, p, at) {
 PZ_THEMES.oy = Object.assign({}, PZ_THEMES.co, { name: 'قالب عمر الياسي', layout: 'oy', bar: '#B535FE' });
 const OY_R = 1468, OY_PC = 1110;
 /** «فلل سكنية استثمارية» → «سكني استثماري» … the red box's short word for the use */
-function oyUse(u) {
-  u = String(u || ''); const inv = /استثمار/.test(u);
+const OY_NO_INV = new Set(['al-mutraq']);   // projects whose plots are not «استثماري»
+function oyUse(u, slug) {
+  u = String(u || ''); const inv = /استثمار/.test(u) && !OY_NO_INV.has(slug);
   if (/تجار|محل/.test(u) && !/سكن|فلل/.test(u)) return 'تجاري' + (inv ? ' استثماري' : '');
   if (/صناع/.test(u)) return 'صناعي'; if (/سكن|فلل|فيلا/.test(u)) return 'سكني' + (inv ? ' استثماري' : ''); return u;
 }
-/** «أرضي + طابقين» → «G+2», «G + 1» → «G+1» */
+/** «أرضي + طابقين» → «G      +      2» */
 function oyFloors(f) {
-  f = String(f || '').trim(); const g = /G\s*\+\s*(\d+)/i.exec(f); if (g) return 'G+' + g[1];
+  const G = (n) => 'G      +      ' + n;   // «G      +      2»: six spaces on each side of the plus
+  f = String(f || '').trim(); const g = /G\s*\+\s*(\d+)/i.exec(f); if (g) return G(g[1]);
   if (!/أرضي/.test(f)) return f;
   const n = /(\d+)/.exec(f) ? +/(\d+)/.exec(f)[1] : /طابقين|اثنين|إثنين/.test(f) ? 2 : /ثلاث/.test(f) ? 3 : /طابق|واحد/.test(f) ? 1 : 0;
-  return n ? 'G+' + n : 'G';
+  return n ? G(n) : 'G';
 }   // the boxes' common right edge; the centre of the two black lines
 const OY = { black: '#0B0B0B', blue: '#4033FC', red: '#FF3535', purple: '#7E2EEB', ring: '#E0040B' };
 const isLatin = (s) => !/[؀-ۿ]/.test(String(s || ''));
@@ -926,7 +928,7 @@ function adDefaults(p) {
   Object.assign(v, { a_kick: 'فرصة إستثمارية مميزة', a_title: 'أرض ' + U + (v.side ? ' ' + v.side : '') + ' في', a_use: T.use, a_fl: code ? code[1] : fl,
     a_loc: PROJECT, a_city: 'الشارقة', a_ps: 'درهم فقط', a_iT: n === 1 ? 'قسط واحد' : n === 2 ? 'قسطان' : n ? n + ' أقساط' : 'أقساط', a_iS: 'شيكات',
     a_cT: 'الدفعات', a_cV: 'كاش', a_cS: 'نقداً',
-    o_proj: PROJECT, o_area: p.ft ? fmt(p.ft) + ' قدم' : '', o_use1: oyUse(T.use), o_use2: oyFloors(code ? code[1] : fl),
+    o_proj: PROJECT, o_area: p.ft ? fmt(p.ft) + ' قدم' : '', o_use1: oyUse(T.use, ad && ad.proj && ad.proj.slug), o_use2: oyFloors(code ? code[1] : fl),
     o_priceC: pr ? fmt(pr.total) + ' Dhs, Cash' : 'للاستفسار', o_priceI: pr ? oyInst(fmt(pr.total), n) : 'للاستفسار',
     o_p1: (ad && ad.pl && ad.pl.p1) || '', o_p2: (ad && ad.pl && ad.pl.p2) || '', o_p3: inst.length ? '' : adFeats(p).slice(0, 2).join(' · '), oFlag: true, oLogo: false, oP1: false, oP2: false,
     w_kick: 'أراضي ' + U + ' للبيع', w_proj: PROJECT, w_rib: (ad && ad.pl && ad.pl.p1) || 'موقع مميز في الشارقة',   // never «جاهزة للبناء» unless the project's own line says so
