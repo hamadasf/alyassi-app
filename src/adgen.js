@@ -190,9 +190,10 @@ function ayaDraw(c, v, p, at) {
 PZ_THEMES.oy = Object.assign({}, PZ_THEMES.co, { name: 'قالب عمر الياسي', layout: 'oy', bar: '#B535FE' });
 const OY_R = 1468, OY_PC = 1110;
 /** «فلل سكنية استثمارية» → «سكني استثماري» … the red box's short word for the use */
-const OY_NO_INV = new Set(['al-mutraq']);   // projects whose plots are not «استثماري»
+const OY_NO_INV = new Set([]);   // projects whose plots are not «استثماري»
+const OY_INV = new Set(['al-mutraq']);   // projects whose homes always read «سكني استثماري»
 function oyUse(u, slug) {
-  u = String(u || ''); const inv = /استثمار/.test(u) && !OY_NO_INV.has(slug);
+  u = String(u || ''); const inv = (/استثمار/.test(u) || OY_INV.has(slug)) && !OY_NO_INV.has(slug);
   if (/تجار|محل/.test(u) && !/سكن|فلل/.test(u)) return 'تجاري' + (inv ? ' استثماري' : '');
   if (/صناع/.test(u)) return 'صناعي'; if (/سكن|فلل|فيلا/.test(u)) return 'سكني' + (inv ? ' استثماري' : ''); return u;
 }
