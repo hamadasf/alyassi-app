@@ -191,7 +191,7 @@ PZ_THEMES.oy = Object.assign({}, PZ_THEMES.co, { name: 'قالب عمر اليا
 const OY_R = 1468, OY_PC = 1110;
 /** «فلل سكنية استثمارية» → «سكني استثماري» … the red box's short word for the use */
 const OY_NO_INV = new Set([]);   // projects whose plots are not «استثماري»
-const OY_INV = new Set(['al-mutraq']);   // projects whose homes always read «سكني استثماري»
+const OY_INV = new Set(['al-mutraq', 'houshi']);   // projects whose homes always read «سكني استثماري»
 function oyUse(u, slug) {
   u = String(u || ''); const inv = (/استثمار/.test(u) || OY_INV.has(slug)) && !OY_NO_INV.has(slug);
   if (/تجار|محل/.test(u) && !/سكن|فلل/.test(u)) return 'تجاري' + (inv ? ' استثماري' : '');
@@ -200,14 +200,52 @@ function oyUse(u, slug) {
 /** «أرضي + طابقين» → «G      +      2» */
 function oyFloors(f) {
   const G = (n) => 'G      +      ' + n;   // «G      +      2»: six spaces on each side of the plus
-  f = String(f || '').trim(); const g = /G\s*\+\s*(\d+)/i.exec(f); if (g) return G(g[1]);
+  f = String(f || '').trim(); const half = /50\s*%|%\s*50|٥٠|نصف/.test(f) ? '      +      50%' : '';   // «أرضي + أول + 50%» → «G + 1 + 50%»
+  const g = /G\s*\+\s*(\d+)/i.exec(f); if (g) return G(g[1]) + half;
   if (!/أرضي/.test(f)) return f;
-  const n = /(\d+)/.exec(f) ? +/(\d+)/.exec(f)[1] : /طابقين|اثنين|إثنين/.test(f) ? 2 : /ثلاث/.test(f) ? 3 : /طابق|واحد/.test(f) ? 1 : 0;
-  return n ? G(n) : 'G';
+  const f2 = f.replace(/50\s*%|%\s*50|٥٠\s*٪?/g, '');
+  const n = /(\d+)/.exec(f2) ? +/(\d+)/.exec(f2)[1] : /طابقين|اثنين|إثنين/.test(f2) ? 2 : /ثلاث/.test(f2) ? 3 : /أول|طابق|واحد/.test(f2) ? 1 : 0;
+  return n ? G(n) + half : 'G' + half;
 }   // the boxes' common right edge; the centre of the two black lines
 const OY = { black: '#0B0B0B', blue: '#4033FC', red: '#FF3535', purple: '#7E2EEB', ring: '#E0040B' };
 const isLatin = (s) => !/[؀-ۿ]/.test(String(s || ''));
 const FO = (w, px) => w + ' ' + px + 'px OYF, ' + FAM;   // the Instagram-like lettering of «قالب عمر الياسي» (and the extra shapes)
+/** the arrow's direction round the ring: the nearest to the preferred one (90 = from above) whose arrow lies on plain plots —
+    not on a mosque, shops, a garden or services (blue, green, red on the plan), not over the boxes, the flag or the price, and inside the picture */
+let oyAngMemo = { key: '', ang: 90 };
+function oyArrowAngle(c, ctr, gap, KA, pref, key) {
+  key = key + '|' + Math.round(ctr.x) + ',' + Math.round(ctr.y) + '|' + Math.round(KA * 100) + '|' + pref;
+  if (oyAngMemo.key === key) return oyAngMemo.ang;
+  // read only the square round the ring, in the canvas's own pixels (the preview and the saved picture are drawn at other scales)
+  const T = c.getTransform ? c.getTransform() : { a: 1, d: 1, e: 0, f: 0 }, Rr = gap + 250 * KA + 60;
+  const bx = Math.max(0, Math.floor((ctr.x - Rr) * T.a + T.e)), by = Math.max(0, Math.floor((ctr.y - Rr) * T.d + T.f));
+  const bw = Math.max(1, Math.min(c.canvas.width - bx, Math.ceil(2 * Rr * T.a))), bh = Math.max(1, Math.min(c.canvas.height - by, Math.ceil(2 * Rr * T.d)));
+  let img; try { img = c.getImageData(bx, by, bw, bh).data; } catch { return pref; }
+  const special = (x, y) => {
+    if (x < 30 || y < 30 || x > AD_W - 30 || y > AD_H - 30) return 3;
+    if (x > OY_R - 600 && x < OY_R + 20 && y > 150 && y < 600) return 3;   // the three boxes
+    if (x < 540 && y > 190 && y < 580) return 2;                            // the flag
+    if (y > AD_H * 0.69 && y < AD_H * 0.8) return 2;                          // the price band
+    const X = Math.floor(x * T.a + T.e) - bx, Y = Math.floor(y * T.d + T.f) - by; if (X < 0 || Y < 0 || X >= bw || Y >= bh) return 0;
+    const i = (Y * bw + X) * 4, r = img[i], g = img[i + 1], b = img[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (mx - mn < 60) return 0;
+    let h; if (mx === r) h = ((g - b) / (mx - mn)) * 60; else if (mx === g) h = (2 + (b - r) / (mx - mn)) * 60; else h = (4 + (r - g) / (mx - mn)) * 60; if (h < 0) h += 360;
+    if (h > 170 && h < 265) return 1;                       // blue / light blue: mosques, services
+    if (h > 85 && h <= 170) return 1;                        // green: gardens
+    if ((h < 10 || h > 350) && r > 150 && g < 90) return 1;  // red: shops
+    return 0;
+  };
+  const L = 250 * KA, hw = 70 * KA;
+  const cost = (a) => {
+    const ux = Math.cos(a * Math.PI / 180), uy = -Math.sin(a * Math.PI / 180), ax = ctr.x + ux * gap, ay = ctr.y + uy * gap; let s = 0;
+    for (let t = 0; t <= L; t += 14) { const w = t < 118 * KA ? hw * (t / (118 * KA)) : 26 * KA; for (let o = -w; o <= w; o += 14) s += special(ax + ux * t - uy * o, ay + uy * t + ux * o); }
+    return s;
+  };
+  const cand = [0]; for (let d = 15; d <= 180; d += 15) cand.push(d, -d);
+  let best = pref, bestS = Infinity;
+  for (const d of cand) { const a = (pref + d + 360) % 360, s = cost(a) + Math.abs(d) / 60; if (s < bestS) { bestS = s; best = a; } if (s < 0.6) break; }
+  oyAngMemo = { key, ang: best }; return best;
+}
 /** the instalments price in Arabic: «359,000 درهم · أقساط» */
 function oyInst(t) { return t + ' درهم · أقساط'; }
 function oyArrow(c, tx, ty, K, ang = 45) {   // the black arrow Omar sends (slim shaft, long head, white outline), its tip at (tx, ty), its tail towards ang° (45 = upper right)
@@ -246,9 +284,11 @@ function oyDraw(c, v, p, at) {
     // the arrow: on the one ring, or above the pair (at the ring furthest up and right)
     const t = rings.reduce((a, r) => (r.x - r.y > a.x - a.y ? r : a), rings[0]);
     // it stands outside the ring at v.arAng° (45 = upper right; «اتجاه السهم» turns it round the ring), pointing at its centre
-    const ang = v.arAng === undefined || v.arAng === '' ? 45 : +v.arAng, ux = Math.cos(ang * Math.PI / 180), uy = -Math.sin(ang * Math.PI / 180);
     const ctr = two ? { x: (rings[0].x + rings[1].x) / 2, y: (rings[0].y + rings[1].y) / 2, R: Math.max(rings[0].R, rings[1].R) + Math.hypot(rings[0].x - rings[1].x, rings[0].y - rings[1].y) / 2 } : t;
-    const gap = ctr.R + Math.max(18, ctr.R * 0.38) * 0.85 + 6, ax = ctr.x + ux * gap, ay = ctr.y + uy * gap, AL = 250 * K * 1.25 + 30;
+    const gap = ctr.R + Math.max(18, ctr.R * 0.38) * 0.85 + 6, KA = K * 1.25 * ((v.sc && v.sc.arrow) || 1);
+    const pref = v.arAng === undefined || v.arAng === '' ? 90 : +v.arAng;   // 90: coming down from above
+    const ang = v.arFix ? pref : oyArrowAngle(c, ctr, gap, KA, pref, [v.o_two, v.zoom, v.mx, v.my, K, p.n].join('|'));
+    const ux = Math.cos(ang * Math.PI / 180), uy = -Math.sin(ang * Math.PI / 180), ax = ctr.x + ux * gap, ay = ctr.y + uy * gap, AL = 250 * K * 1.25 + 30;
     at('arrow', Math.min(ax, ax + ux * AL) - 60, Math.min(ay, ay + uy * AL) - 60, Math.abs(ux * AL) + 120, Math.abs(uy * AL) + 120, () => oyArrow(c, ax, ay, K * 1.25, ang));
   }
   PZS = v.fsT;
@@ -786,7 +826,8 @@ function pzKeep(f) { try { const s = store(); f(s); localStorage.setItem('dnp-ad
 const LAY_KEYS = ['o', 'sc', 'hide', 'ex', 'zoom', 'pinK', 'pin', 'lab', 'fsT', 'fsN', 'fsL', 'fsC', 'oFlag', 'oLogo', 'oP1', 'oP2', 'arAng', 'wCol', 'gSt', 'wLogo', 'wAv', 'rAv', 'rLines'];
 const LAY_DEF = { o: {}, sc: {}, hide: {}, ex: [], zoom: 1, pinK: 1, pin: true, fsT: 1, fsN: 1, fsL: 1, fsC: 1 };
 function pzLayout(v) {
-  const L = (store().lay || {})[v.theme];
+  let L = (store().lay || {})[v.theme];
+  if (L && v.theme === 'oy') L = { arAng: L.arAng, sc: L.sc && L.sc.arrow ? { arrow: L.sc.arrow } : {} };   // Omar's template remembers only its arrow
   if (!L) { Object.keys(LAY_DEF).forEach((k) => { v[k] = JSON.parse(JSON.stringify(LAY_DEF[k])); }); return v; }
   LAY_KEYS.forEach((k) => { if (L[k] !== undefined) v[k] = JSON.parse(JSON.stringify(L[k])); else if (k in LAY_DEF) v[k] = JSON.parse(JSON.stringify(LAY_DEF[k])); });
   return keepArrow(v);
@@ -798,6 +839,7 @@ function pzLaySave() {
     LAY_KEYS.forEach((k) => { if (v[k] !== undefined) L[k] = v[k]; });
     if (L.hide && L.hide.arrow) { L.hide = Object.assign({}, L.hide); delete L.hide.arrow; }
     if (L.o && (L.o.ring || L.o.arrow)) { L.o = Object.assign({}, L.o); delete L.o.ring; delete L.o.arrow; }   // the ring and arrow follow each plot: not where they were moved
+    if (v.theme === 'oy') { const A = { sc: v.sc && v.sc.arrow ? { arrow: v.sc.arrow } : {} }; if (v.arAng !== undefined && v.arAng !== '') A.arAng = v.arAng; pzKeep((st) => { (st.lay = st.lay || {}).oy = A; }); return; }   // only the arrow
     pzKeep((st) => { (st.lay = st.lay || {})[v.theme] = L; }); }, 700);
 }
 /* Omar's black arrow always comes back: removed with ✕ it stays gone in that design only — never in the next one, nor when a design is opened again */
@@ -1822,7 +1864,7 @@ export async function initAdgen2(pg, l, proj) {
     if (t.dataset.cap !== undefined) { ad.cap = t.value; return; }
     if (t.dataset.exk) { const [i, f] = t.dataset.exk.split('|'), e = (ad.v.ex || [])[+i]; if (e) { e[f] = f === 'text' ? t.value : +t.value; adRedraw(); } return; }
     if (!k) return;
-    ad.v[k] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value;
+    ad.v[k] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value; if (k === 'arAng') ad.v.arFix = 1;
     const fv = form.querySelector('[data-fsv="' + k + '"]'); if (fv) fv.textContent = Math.round(+t.value * 100) + '%';
     if (/^(area|o_area|r_area)$/.test(k) && num(ad.v.ppf)) { applyPpf(); ['price', 'o_priceC', 'o_priceI', 'r_priceC', 'r_priceI'].forEach((f) => { const el = form.querySelector(`[data-k="${f}"]`); if (el) el.value = ad.v[f]; }); const h = $('pzTot'); if (h) h.innerHTML = ppfHelp(); }
     if (k === 'o_two' && t.value && !/متجاور|متلاصق/.test(ad.v.o_p3 || '')) { ad.v.o_p3 = 'أرضين متجاورتين'; const el = form.querySelector('[data-k="o_p3"]'); if (el) el.value = ad.v.o_p3; }
