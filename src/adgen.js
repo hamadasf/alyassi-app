@@ -630,7 +630,7 @@ PZ_THEMES.ar = Object.assign({}, PZ_THEMES.co, { name: 'قالب عبد الرح
 /* «قالب نهيان الياسي»: navy and slate — the price on a band at the top, the project on a dark band beside the title,
    the ownership line between rules, the details in two pills, a full-width plan, the three pictures, the feature line and a navy footer */
 PZ_THEMES.bh = Object.assign({}, PZ_THEMES.co, { name: 'قالب نهيان الياسي', layout: 'bh', bg: '#F4F6F8', ink: '#14304A', card: '#DCE3EA', cardLine: '#14304A', icon: '#14304A',
-  price: '#FFFFFF', band: ['#14304A', '#14304A'], bandText: '#FFFFFF', lbox: '#14304A', mapLine: '#14304A', cap: '#14304A', capText: '#FFFFFF', picLine: '#B9C4D0', bar: '#14304A', phone: '0506369114' });
+  price: '#FFFFFF', band: ['#14304A', '#14304A'], bandText: '#FFFFFF', lbox: '#14304A', mapLine: '#14304A', cap: '#14304A', capText: '#FFFFFF', picLine: '#B9C4D0', bar: '#14304A', phone: '0552700099' });
 function bhDraw(c, v, p, at) {
   const NAVY = '#14304A', PALE = '#DCE3EA', W = AD_W, inst = v.mode !== 'cash';
   const g0 = c.createLinearGradient(0, 0, 0, AD_H); g0.addColorStop(0, '#FFFFFF'); g0.addColorStop(0.18, '#FFFFFF'); g0.addColorStop(1, '#EEF1F5'); c.fillStyle = g0; c.fillRect(0, 0, W, AD_H);
@@ -817,7 +817,8 @@ const AYA_FIELDS = [
 const AYK_FIELDS = AYA_FIELDS.flatMap((f) => (f[0] === 'a_loc' ? [['down', 'بطاقة الدفعة الأولى (درهم)', 'inst'], ['a_ds', 'بطاقة الدفعة الأولى · السطر الصغير', 'inst']] : f[0] === 'a_city' ? [] : [f]));
 const AD_KEEP = ['more', 'addr', 'a_tag', 'a_addr', 'a_city'];   // remembered on this phone from one ad to the next
 const store = () => { try { return JSON.parse(localStorage.getItem('dnp-ad') || '{}') || {}; } catch { return {}; } };
-function pzPhone(t) { const s = store(); return (s.phones && s.phones[t]) || PZ_THEMES[t].phone; }
+const OLD_PHONES = { bh: '0506369114' };   // a template's old number kept on a phone gives way to its new one
+function pzPhone(t) { const s = store(), k = s.phones && s.phones[t]; return (k && k !== OLD_PHONES[t] && k) || PZ_THEMES[t].phone; }
 /** open the designer on a template (a team notification «تصميم جديد» → that design, when this account may use the template) */
 export function adgenWant(theme) { pzKeep((s) => { s.theme = theme; }); }
 function pzKeep(f) { try { const s = store(); f(s); localStorage.setItem('dnp-ad', JSON.stringify(s)); } catch { /* private mode */ } }
