@@ -226,8 +226,43 @@ def attach():
     review_detail(vid)
     return 0
 
+def submit():
+    app = find_app()
+    v = editable_version(versions(app))
+    if not v:
+        print('!! no editable version'); return 1
+    vid = v['id']
+    b = current_build(vid)
+    if not b or b['attributes'].get('version') != '159':
+        print('!! build 159 is not attached'); return 1
+    subs = submissions(app)
+    target = None
+    for s in subs:
+        if s['attributes'].get('state') in ('UNRESOLVED_ISSUES', 'READY_FOR_REVIEW'):
+            target = s; break
+    if target:
+        r = api('PATCH', f'/v1/reviewSubmissions/{target["id"]}', {'data': {'type': 'reviewSubmissions', 'id': target['id'],
+                'attributes': {'submitted': True}}})
+        print('resubmit existing:', target['id'], 'ok' if r else 'FAILED')
+        if r:
+            print('--- after submit'); versions(app); submissions(app); return 0
+    d = api('POST', '/v1/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
+            'relationships': {'app': {'data': {'type': 'apps', 'id': app}}}}})
+    if not d:
+        return 1
+    sid = d['data']['id']
+    it = api('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems',
+             'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sid}},
+                               'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': vid}}}}})
+    print('new submission item:', 'ok' if it else 'FAILED')
+    r = api('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid,
+            'attributes': {'submitted': True}}})
+    print('submit new:', sid, 'ok' if r else 'FAILED')
+    print('--- after submit'); versions(app); submissions(app)
+    return 0 if r else 1
+
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit}[mode]()
     sys.exit(rc or 0)
