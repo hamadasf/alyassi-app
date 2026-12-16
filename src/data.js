@@ -1,6 +1,7 @@
 // Data layer: reads projects, plot sizes/types and live availability straight from the website.
 import { SITE, TTL, DEFAULT_TYPES, CHANGES_URL } from './config.js';
 import { addSides } from './side.js';
+import { lsPut } from './store.js';
 
 const NS = 'oay:';
 const now = () => Date.now();
@@ -9,7 +10,7 @@ function cacheGet(key) {
   try { const v = localStorage.getItem(NS + key); return v ? JSON.parse(v) : null; } catch { return null; }
 }
 function cacheSet(key, data) {
-  try { localStorage.setItem(NS + key, JSON.stringify({ t: now(), d: data })); } catch { /* storage full — ignore */ }
+  try { const v = JSON.stringify({ t: now(), d: data }); if (v.length < 1500000) lsPut(NS + key, v); } catch { /* storage full — ignore */ }
 }
 const fresh = (c, ttl) => c && now() - c.t < ttl;
 

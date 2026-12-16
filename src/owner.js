@@ -1,4 +1,5 @@
 // Accounts (email/password or Google) and lands added by users — shown only after the office approves them.
+import { lsPut } from './store.js';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { InAppBrowser, DefaultSystemBrowserOptions } from '@capacitor/inappbrowser';
@@ -7,7 +8,12 @@ import { SITE } from './config.js';
 const native = Capacitor.isNativePlatform();
 const AJAX = SITE + '/wp-admin/admin-ajax.php?action=oay_acc_';
 const NS = 'oay:';
-const ls = { get: (k) => { try { return JSON.parse(localStorage.getItem(NS + k)); } catch { return null; } }, set: (k, v) => { try { if (v == null) localStorage.removeItem(NS + k); else localStorage.setItem(NS + k, JSON.stringify(v)); } catch { /* ignore */ } } };
+/* the account's own keys: written even when the storage is full (room is made by dropping data caches), and kept in memory too */
+const mem = {};
+const ls = {
+  get: (k) => { if (k in mem) return mem[k]; try { return JSON.parse(localStorage.getItem(NS + k)); } catch { return null; } },
+  set: (k, v) => { mem[k] = v == null ? null : v; try { if (v == null) localStorage.removeItem(NS + k); else lsPut(NS + k, JSON.stringify(v)); } catch { /* ignore */ } },
+};
 
 /* ---------- API: JSON sent as text/plain (no CORS preflight) ---------- */
 export async function api(action, body = {}) {
