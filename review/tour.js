@@ -44,7 +44,9 @@
     var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 90);
     dot(x, y); await sleep(0.45);
     var hit = document.elementFromPoint(x, y);
-    (hit && el.contains(hit) ? hit : el).click(); await sleep(pause == null ? 1.6 : pause);
+    var tg = hit && el.contains(hit) ? hit : el;
+    tg.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y }));
+    await sleep(pause == null ? 1.6 : pause);
   }
   async function type(el, text, secret) {
     if (typeof el === 'string') el = await find(el);
