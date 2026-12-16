@@ -283,8 +283,33 @@ def diagnose():
         api('PATCH', f'/v1/reviewSubmissions/{old[0]["id"]}', {'data': {'type': 'reviewSubmissions', 'id': old[0]['id'], 'attributes': {'submitted': True}}})
     return 0
 
+def retry():
+    app = find_app()
+    v = editable_version(versions(app))
+    vid = v['id']
+    ar = api('GET', f'/v1/appStoreVersions/{vid}/ageRatingDeclaration', ok=(200,))
+    if ar and ar.get('data'):
+        a = ar['data']['attributes']
+        print('age rating unanswered:', [k for k, x in a.items() if x is None])
+    loc = api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')
+    for l in (loc or {}).get('data', []):
+        print('localization:', l['attributes'].get('locale'), {k: bool(x) for k, x in l['attributes'].items() if k != 'locale'})
+    for attempt in range(6):
+        subs = submissions(app)
+        old = [s for s in subs if s['attributes'].get('state') == 'UNRESOLVED_ISSUES']
+        if old:
+            r = api('PATCH', f'/v1/reviewSubmissions/{old[0]["id"]}', {'data': {'type': 'reviewSubmissions', 'id': old[0]['id'], 'attributes': {'submitted': True}}})
+            if r:
+                print('RESUBMITTED', old[0]['id']); break
+        else:
+            break
+        print('attempt', attempt + 1, 'not yet; waiting 2 minutes')
+        time.sleep(120)
+    print('--- after'); versions(app); submissions(app)
+    return 0
+
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry}[mode]()
     sys.exit(rc or 0)
