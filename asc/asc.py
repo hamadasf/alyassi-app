@@ -357,8 +357,32 @@ def final():
         return rc
     return attach()
 
+def push():
+    """Push notifications for the App Store app: make sure the App ID has the Push Notifications capability."""
+    d = api('GET', '/v1/bundleIds', params={'filter[identifier]': BUNDLE, 'filter[platform]': 'IOS'})
+    bids = [b for b in (d or {}).get('data', []) if b['attributes'].get('identifier') == BUNDLE]
+    if not bids:
+        print('!! bundle id not found'); return 1
+    bid = bids[0]['id']
+    print('bundle id:', bid, bids[0]['attributes'].get('name'), bids[0]['attributes'].get('seedId'))
+    caps = api('GET', f'/v1/bundleIds/{bid}/bundleIdCapabilities') or {}
+    have = [c['attributes'].get('capabilityType') for c in caps.get('data', [])]
+    print('capabilities before:', have)
+    if 'PUSH_NOTIFICATIONS' not in have:
+        r = api('POST', '/v1/bundleIdCapabilities', {'data': {'type': 'bundleIdCapabilities',
+                'attributes': {'capabilityType': 'PUSH_NOTIFICATIONS'},
+                'relationships': {'bundleId': {'data': {'type': 'bundleIds', 'id': bid}}}}})
+        print('push capability added:', 'ok' if r else 'FAILED')
+        caps = api('GET', f'/v1/bundleIds/{bid}/bundleIdCapabilities') or {}
+        print('capabilities after:', [c['attributes'].get('capabilityType') for c in caps.get('data', [])])
+    pr = api('GET', f'/v1/bundleIds/{bid}/profiles', params={'limit': 20}) or {}
+    for x in pr.get('data', []):
+        a = x['attributes']
+        print('profile:', x['id'], a.get('profileType'), a.get('profileState'), a.get('expirationDate'))
+    return 0
+
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild, 'final': final}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild, 'final': final, 'push': push}[mode]()
     sys.exit(rc or 0)
