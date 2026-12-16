@@ -15,7 +15,8 @@ export async function api(action, body = {}) {
   const r = await fetch(AJAX + action, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(tok ? { token: tok, ...body } : body), cache: 'no-store' });
   let j = null; try { j = await r.json(); } catch { /* not JSON */ }
   if (!j) throw new Error('تعذّر الاتصال — تحقق من الإنترنت');
-  if (r.status === 401 && tok) session.clear();
+  // «session ended»: signs out — but never in the first minute after signing in (a request racing the new token must not undo it)
+  if (r.status === 401 && tok && tok === session.token() && Date.now() - (+ls.get('acc_at') || 0) > 60000) session.clear();
   if (!j.ok) throw new Error(j.error || 'حدث خطأ');
   return j;
 }
@@ -45,7 +46,7 @@ async function codeStep(ticket, to) {
 export const session = {
   token: () => ls.get('acc_token'),
   user: () => ls.get('acc_user'),
-  set(token, user) { ls.set('acc_token', token); ls.set('acc_user', user); session.emit(); },
+  set(token, user) { ls.set('acc_token', token); ls.set('acc_user', user); ls.set('acc_at', Date.now()); session.emit(); },
   clear() { ls.set('acc_token', null); ls.set('acc_user', null); session.emit(); },
   subs: new Set(),
   emit() { session.subs.forEach((f) => { try { f(session.user()); } catch { /* ignore */ } }); },

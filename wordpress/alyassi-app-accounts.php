@@ -74,6 +74,11 @@ function oay_acc_user_from_token( $token ) {
 	$h    = hash( 'sha256', $m[2] );
 	if ( get_user_meta( (int) $m[1], 'oay_banned', true ) ) { return null; }
 	foreach ( $list as $e ) { if ( is_array( $e ) && isset( $e['h'] ) && hash_equals( $e['h'], $h ) ) { return get_userdata( (int) $m[1] ); } }
+	// not found: read the tokens again past the object cache (a sign-in a second ago may not have reached this worker's cache yet)
+	wp_cache_delete( (int) $m[1], 'user_meta' );
+	global $wpdb;
+	$raw = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = 'oay_app_tokens' LIMIT 1", (int) $m[1] ) );
+	foreach ( (array) maybe_unserialize( $raw ) as $e ) { if ( is_array( $e ) && isset( $e['h'] ) && hash_equals( $e['h'], $h ) ) { return get_userdata( (int) $m[1] ); } }
 	return null;
 }
 function oay_acc_need_user() {
