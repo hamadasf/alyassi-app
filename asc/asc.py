@@ -23,6 +23,10 @@ def api(method, path, body=None, params=None, ok=(200, 201, 204)):
         errs = []
         try:
             errs = [(e.get('code'), e.get('title'), e.get('detail')) for e in r.json().get('errors', [])]
+            for e in r.json().get('errors', []):
+                for k, lst in ((e.get('meta') or {}).get('associatedErrors') or {}).items():
+                    for ae in lst:
+                        print('   associated:', k.split('/')[-2:] if '/' in k else k, ae.get('code'), '|', ae.get('detail'))
         except Exception:
             pass
         print(f'!! {method} {path.split("?")[0]} -> {r.status_code} {errs}')
@@ -261,8 +265,26 @@ def submit():
     print('--- after submit'); versions(app); submissions(app)
     return 0 if r else 1
 
+def diagnose():
+    app = find_app()
+    v = editable_version(versions(app))
+    vid = v['id']
+    b = current_build(vid)
+    ba = api('GET', f'/v1/builds/{b["id"]}')['data']['attributes']
+    print('build 159 usesNonExemptEncryption:', ba.get('usesNonExemptEncryption'), 'processing', ba.get('processingState'))
+    for s in submissions(app):
+        if s['attributes'].get('state') == 'READY_FOR_REVIEW' and not s['attributes'].get('submittedDate'):
+            items = api('GET', f'/v1/reviewSubmissions/{s["id"]}/items')
+            if not (items or {}).get('data'):
+                r = api('PATCH', f'/v1/reviewSubmissions/{s["id"]}', {'data': {'type': 'reviewSubmissions', 'id': s['id'], 'attributes': {'canceled': True}}})
+                print('canceled empty submission', s['id'], 'ok' if r else 'FAILED')
+    old = [s for s in submissions(app) if s['attributes'].get('state') == 'UNRESOLVED_ISSUES']
+    if old:
+        api('PATCH', f'/v1/reviewSubmissions/{old[0]["id"]}', {'data': {'type': 'reviewSubmissions', 'id': old[0]['id'], 'attributes': {'submitted': True}}})
+    return 0
+
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose}[mode]()
     sys.exit(rc or 0)
