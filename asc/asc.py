@@ -326,8 +326,33 @@ def check():
     print('version fields:', {k: va.get(k) for k in ('copyright', 'releaseType', 'usesIdfa', 'downloadable')})
     return 0
 
+def setbuild():
+    cfg = json.loads(pathlib.Path('asc/plan.json').read_text())
+    app = find_app()
+    v = editable_version(versions(app))
+    if not v:
+        print('!! no editable version'); return 1
+    vid = v['id']
+    bl = [x for x in builds(app) if x[0]['attributes'].get('version') == cfg['build']]
+    if not bl:
+        print('!! build not found'); return 1
+    b, short = bl[0]
+    if b['attributes'].get('processingState') != 'VALID':
+        print('!! build not VALID yet'); return 1
+    if v['attributes']['versionString'] != short:
+        r = api('PATCH', f'/v1/appStoreVersions/{vid}', {'data': {'type': 'appStoreVersions', 'id': vid,
+                'attributes': {'versionString': short}}})
+        print('version string ->', short, 'ok' if r else 'FAILED')
+    r = api('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b['id']}})
+    print('build attached:', cfg['build'], 'ok' if r is not None else 'FAILED')
+    print('--- after setbuild')
+    versions(app)
+    current_build(vid)
+    review_detail(vid)
+    return 0
+
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild}[mode]()
     sys.exit(rc or 0)
