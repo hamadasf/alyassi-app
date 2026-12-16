@@ -1,0 +1,119 @@
+name: iPhone review video
+
+# Records the App Review walkthrough (review/tour.js) on an iPhone simulator.
+# Runs only on the review-video branch; it never touches main, TestFlight or the App Store build.
+# The video and screenshots are pushed to the review-video-output branch.
+on:
+  push:
+    branches: [review-video]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: review-video
+  cancel-in-progress: true
+
+jobs:
+  video:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install packages
+        run: npm ci
+      - name: Company logo
+        run: |
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
+          get() { [ -f "$2" ] || curl -fsSL --connect-timeout 15 --max-time 40 --retry 2 -A "$UA" -o "$2" "$1" || true; }
+          mkdir -p brand
+          get "https://omaralyassirealestate.com/wp-content/plugins/alyassi-dabdaba-plan/assets/logo.png" brand/logo.png
+          get "https://omaralyassirealestate.com/wp-content/uploads/2026/07/logo-2.png" brand/emblem.png
+          test -s brand/logo.png && test -s brand/emblem.png
+          python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
+          python3 scripts/make_resources.py brand/logo.png brand/emblem.png
+      - name: Build web app with the walkthrough
+        env:
+          APP_VERSION: 1.0.review
+          DEMO_EMAIL: ${{ secrets.DEMO_EMAIL }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: |
+          npm run build
+          cp review/tour.js www/review-tour.js
+          node -e 'require("fs").writeFileSync("www/review-cfg.js", "window.__RV=" + JSON.stringify({ email: process.env.DEMO_EMAIL || "", pass: process.env.DEMO_PASSWORD || "" }) + ";")'
+          perl -0pi -e 's#</body>#<script src="review-cfg.js"></script><script src="review-tour.js"></script></body>#' www/index.html
+          grep -c review-tour www/index.html
+      - name: Create iPhone project
+        run: |
+          npx cap add ios --packagemanager CocoaPods
+          npx @capacitor/assets generate --ios --iconBackgroundColor '#0e1c36' --splashBackgroundColor '#0e1c36' --splashBackgroundColorDark '#0e1c36'
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDevelopmentRegion ar" $P
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string لاختيار صور الأرض أو صورتك الشخصية وشعار شركتك" $P
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string لتصوير الأرض عند إضافة إعلان" $P
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string لحفظ صور البوستات والمخططات في الصور" $P
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string لعرض موقعك على الخريطة وإظهار الأراضي القريبة منك" $P
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string لتسجيل صوتك على فيديوهات المشاريع في استوديو الفيديو" $P
+          # recording build only: lets the walkthrough report its steps to the runner on 127.0.0.1
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" $P
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" $P
+          npx cap sync ios
+      - name: Build (simulator)
+        working-directory: ios/App
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphonesimulator \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build > "$GITHUB_WORKSPACE/out/xcodebuild.log" 2>&1 \
+            || { tail -60 "$GITHUB_WORKSPACE/out/xcodebuild.log"; exit 1; }
+      - name: Boot a simulator
+        run: |
+          xcrun simctl list devices available > out/devices.txt
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]; c=[]
+          for rt,devs in d.items():
+              if "iOS" not in rt: continue
+              for x in devs:
+                  n=x["name"]
+                  if n.startswith("iPhone") and "Pro" in n and "Max" not in n: c.append((rt,n,x["udid"]))
+          c.sort(); print(c[-1][2]); print(c[-1], file=sys.stderr)')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          xcrun simctl install "$UDID" ios/App/build/Build/Products/Release-iphonesimulator/App.app
+          for s in location photos; do xcrun simctl privacy "$UDID" grant $s com.omaralyassi.realestate || true; done
+          sleep 5
+      - name: Record the walkthrough
+        run: |
+          python3 review/server.py "$GITHUB_WORKSPACE/out" &
+          sleep 1
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force out/review.mp4 &
+          REC=$!
+          sleep 3
+          xcrun simctl launch "$UDID" com.omaralyassi.realestate
+          for i in $(seq 1 300); do [ -f out/done ] && break; sleep 1; done
+          sleep 2
+          kill -INT $REC; wait $REC || true
+          ls -la out; cat out/tour.log || true
+      - name: Publish the video to the review-video-output branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          rm -f out/done
+          mkdir pub && cp -R out/. pub/ && cd pub
+          [ -f xcodebuild.log ] && tail -200 xcodebuild.log > xcodebuild-tail.log && rm xcodebuild.log
+          git init -q -b review-video-output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Review video from ${GITHUB_SHA::7} (run ${{ github.run_number }})"
+          git push -fq "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" review-video-output
