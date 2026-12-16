@@ -287,14 +287,14 @@ def retry():
     app = find_app()
     v = editable_version(versions(app))
     vid = v['id']
-    ar = api('GET', f'/v1/appStoreVersions/{vid}/ageRatingDeclaration', ok=(200,))
-    if ar and ar.get('data'):
-        a = ar['data']['attributes']
-        print('age rating unanswered:', [k for k, x in a.items() if x is None])
+    for i in (api('GET', f'/v1/apps/{app}/appInfos') or {}).get('data', []):
+        ar = api('GET', f'/v1/appInfos/{i["id"]}/ageRatingDeclaration', ok=(200,))
+        if ar and ar.get('data'):
+            print('age rating unanswered:', [k for k, x in ar['data']['attributes'].items() if x is None], 'rating', i['attributes'].get('appStoreAgeRating'))
     loc = api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')
     for l in (loc or {}).get('data', []):
         print('localization:', l['attributes'].get('locale'), {k: bool(x) for k, x in l['attributes'].items() if k != 'locale'})
-    for attempt in range(6):
+    for attempt in range(3):
         subs = submissions(app)
         old = [s for s in subs if s['attributes'].get('state') == 'UNRESOLVED_ISSUES']
         if old:
