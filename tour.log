@@ -1,0 +1,36 @@
+ok: welcome
+step: home
+caption: Home
+step: welcome
+caption: Omar Al Yassi Real Estate
+tour start, demo e-mail set: yes, demo password set: yes
+ok: home
+step: project
+caption: Projects
+caption: Interactive plot plan
+step: signup-form
+ok: project
+caption: Sign up
+caption: Sign up
+caption: Sign up
+ok: signup-form
+step: login
+caption: Sign in
+ok: login
+step: group-report-block
+caption: Member group chat
+caption: Report a message
+caption: Block a member
+ok: group-report-block
+step: unblock
+caption: Blocked members
+step: delete-account
+caption: Delete account
+ok: unblock
+caption: Delete account
+caption: Delete account
+ok: delete-account
+step: logout
+caption: Sign out
+ok: logout
+caption: End of walkthrough

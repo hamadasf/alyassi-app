@@ -1,0 +1,200 @@
+24 |         token = NotificationCenter.default.addObserver(forName: .capacitorViewDidAppear, object: nil, queue: .main) { _ in
+   |               |                                                                                                     `- note: variable captured by sendable closure
+   |               `- warning: 'token' mutated after capture by sendable closure
+25 |             if let token {
+   |             `- note: capturing use
+26 |                 NotificationCenter.default.removeObserver(token)
+27 |             }
+/Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.m:123:25: warning: null passed to a callee that requires a non-null argument [-Wnonnull]
+  123 |   [OneSignal initialize:nil withLaunchOptions:launchOptions];
+      |                         ^~~
+In module 'Foundation' imported from /Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.h:30:
+In module 'CoreFoundation' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/Foundation.framework/Headers/Foundation.h:6:
+In module 'Darwin' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/System/Library/Frameworks/CoreFoundation.framework/Headers/CFBase.h:75:
+/Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/usr/include/MacTypes.h:96:19: note: expanded from macro 'nil'
+   96 |       #define nil __DARWIN_NULL
+      |                   ^~~~~~~~~~~~~
+In module 'Foundation' imported from /Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.h:30:
+In module 'CoreFoundation' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/Foundation.framework/Headers/Foundation.h:6:
+In module '_DarwinFoundation2' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/CoreFoundation.framework/Headers/CoreFoundation.h:18:
+/Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/usr/include/sys/_types.h:52:23: note: expanded from macro '__DARWIN_NULL'
+   52 | #define __DARWIN_NULL NULL
+      |                       ^~~~
+In module 'Foundation' imported from /Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.h:30:
+In module 'CoreFoundation' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/Foundation.framework/Headers/Foundation.h:6:
+In module '_DarwinFoundation2' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/CoreFoundation.framework/Headers/CoreFoundation.h:18:
+In module '_Builtin_stddef' imported from /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/stddef.h:93:
+/Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/__stddef_null.h:26:14: note: expanded from macro 'NULL'
+   26 | #define NULL ((void*)0)
+      |              ^~~~~~~~~~
+/Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.m:132:12: warning: incompatible pointer types returning 'NSNull * _Nonnull' from a function with result type 'NSString *' [-Wincompatible-pointer-types]
+  132 |     return [NSNull null];
+      |            ^~~~~~~~~~~~~
+/Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.m:457:48: warning: implicit conversion loses integer precision: 'OSNotificationPermission' (aka 'enum OSNotificationPermission') to 'int' [-Wshorten-64-to-32]
+  457 |   successCallbackNSInteger(command.callbackId, permissionNative);
+      |   ~~~~~~~~~~~~~~~~~~~~~~~~                     ^~~~~~~~~~~~~~~~
+/Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.m:774:15: warning: comparison of distinct pointer types ('NSDictionary *' and 'NSNull * _Nonnull') [-Wcompare-distinct-pointer-types]
+  774 |   if (options != [NSNull null]) {
+      |       ~~~~~~~ ^  ~~~~~~~~~~~~~
+4 warnings generated.
+/Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.m:123:25: warning: null passed to a callee that requires a non-null argument [-Wnonnull]
+  123 |   [OneSignal initialize:nil withLaunchOptions:launchOptions];
+      |                         ^~~
+In module 'Foundation' imported from /Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.h:30:
+In module 'CoreFoundation' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/Foundation.framework/Headers/Foundation.h:6:
+In module 'Darwin' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/System/Library/Frameworks/CoreFoundation.framework/Headers/CFBase.h:75:
+/Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/usr/include/MacTypes.h:96:19: note: expanded from macro 'nil'
+   96 |       #define nil __DARWIN_NULL
+      |                   ^~~~~~~~~~~~~
+In module 'Foundation' imported from /Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.h:30:
+In module 'CoreFoundation' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/Foundation.framework/Headers/Foundation.h:6:
+In module '_DarwinFoundation2' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/CoreFoundation.framework/Headers/CoreFoundation.h:18:
+/Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/usr/include/sys/_types.h:52:23: note: expanded from macro '__DARWIN_NULL'
+   52 | #define __DARWIN_NULL NULL
+      |                       ^~~~
+In module 'Foundation' imported from /Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.h:30:
+In module 'CoreFoundation' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/Foundation.framework/Headers/Foundation.h:6:
+In module '_DarwinFoundation2' imported from /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/CoreFoundation.framework/Headers/CoreFoundation.h:18:
+In module '_Builtin_stddef' imported from /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/stddef.h:93:
+/Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/__stddef_null.h:26:14: note: expanded from macro 'NULL'
+   26 | #define NULL ((void*)0)
+      |              ^~~~~~~~~~
+/Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.m:132:12: warning: incompatible pointer types returning 'NSNull * _Nonnull' from a function with result type 'NSString *' [-Wincompatible-pointer-types]
+  132 |     return [NSNull null];
+      |            ^~~~~~~~~~~~~
+/Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.m:457:48: warning: implicit conversion loses integer precision: 'OSNotificationPermission' (aka 'enum OSNotificationPermission') to 'int' [-Wshorten-64-to-32]
+  457 |   successCallbackNSInteger(command.callbackId, permissionNative);
+      |   ~~~~~~~~~~~~~~~~~~~~~~~~                     ^~~~~~~~~~~~~~~~
+/Users/runner/work/alyassi-app/alyassi-app/ios/capacitor-cordova-ios-plugins/sourcesstatic/OnesignalCordovaPlugin/OneSignalPush.m:774:15: warning: comparison of distinct pointer types ('NSDictionary *' and 'NSNull * _Nonnull') [-Wcompare-distinct-pointer-types]
+  774 |   if (options != [NSNull null]) {
+      |       ~~~~~~~ ^  ~~~~~~~~~~~~~
+4 warnings generated.
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: Capacitor: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: Capacitor: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+error: the following command failed with exit code 0 but produced no further output
+SwiftCompile normal arm64 (in target 'CapacitorInappbrowser' from project 'Pods')
+/Users/runner/work/alyassi-app/alyassi-app/node_modules/@capacitor/inappbrowser/ios/Sources/InAppBrowserPlugin/LibraryModels+Decodable.swift:3:1: warning: extension declares a conformance of imported type 'OSIABDismissStyle' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+ 1 | import OSInAppBrowserLib
+ 2 | 
+ 3 | extension OSIABDismissStyle: Decodable {
+   | |- warning: extension declares a conformance of imported type 'OSIABDismissStyle' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+   | `- note: add '@retroactive' to silence this warning
+ 4 |     init(_ value: Int) {
+ 5 |         switch value {
+
+/Users/runner/work/alyassi-app/alyassi-app/node_modules/@capacitor/inappbrowser/ios/Sources/InAppBrowserPlugin/LibraryModels+Decodable.swift:14:1: warning: extension declares a conformance of imported type 'OSIABViewStyle' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+12 | }
+13 | 
+14 | extension OSIABViewStyle: Decodable {
+   | |- warning: extension declares a conformance of imported type 'OSIABViewStyle' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+   | `- note: add '@retroactive' to silence this warning
+15 |     init(_ value: Int) {
+16 |         switch value {
+
+/Users/runner/work/alyassi-app/alyassi-app/node_modules/@capacitor/inappbrowser/ios/Sources/InAppBrowserPlugin/LibraryModels+Decodable.swift:25:1: warning: extension declares a conformance of imported type 'OSIABAnimationEffect' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+23 | }
+24 | 
+25 | extension OSIABAnimationEffect: Decodable {
+   | |- warning: extension declares a conformance of imported type 'OSIABAnimationEffect' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+   | `- note: add '@retroactive' to silence this warning
+26 |     init(_ value: Int) {
+27 |         switch value {
+
+/Users/runner/work/alyassi-app/alyassi-app/node_modules/@capacitor/inappbrowser/ios/Sources/InAppBrowserPlugin/LibraryModels+Decodable.swift:36:1: warning: extension declares a conformance of imported type 'OSIABToolbarPosition' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+34 | }
+35 | 
+36 | extension OSIABToolbarPosition: Decodable {
+   | |- warning: extension declares a conformance of imported type 'OSIABToolbarPosition' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+   | `- note: add '@retroactive' to silence this warning
+37 |     init(_ value: Int) {
+38 |         switch value {
+
+[#ImplicitStrongCapture]: <https://docs.swift.org/compiler/documentation/diagnostics/implicit-strong-capture>
+error: the following command failed with exit code 0 but produced no further output
+SwiftCompile normal x86_64 (in target 'CapacitorInappbrowser' from project 'Pods')
+/Users/runner/work/alyassi-app/alyassi-app/node_modules/@capacitor/inappbrowser/ios/Sources/InAppBrowserPlugin/LibraryModels+Decodable.swift:14:1: warning: extension declares a conformance of imported type 'OSIABViewStyle' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+12 | }
+13 | 
+14 | extension OSIABViewStyle: Decodable {
+   | |- warning: extension declares a conformance of imported type 'OSIABViewStyle' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+   | `- note: add '@retroactive' to silence this warning
+15 |     init(_ value: Int) {
+16 |         switch value {
+
+/Users/runner/work/alyassi-app/alyassi-app/node_modules/@capacitor/inappbrowser/ios/Sources/InAppBrowserPlugin/LibraryModels+Decodable.swift:25:1: warning: extension declares a conformance of imported type 'OSIABAnimationEffect' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+23 | }
+24 | 
+25 | extension OSIABAnimationEffect: Decodable {
+   | |- warning: extension declares a conformance of imported type 'OSIABAnimationEffect' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+   | `- note: add '@retroactive' to silence this warning
+26 |     init(_ value: Int) {
+27 |         switch value {
+
+/Users/runner/work/alyassi-app/alyassi-app/node_modules/@capacitor/inappbrowser/ios/Sources/InAppBrowserPlugin/LibraryModels+Decodable.swift:36:1: warning: extension declares a conformance of imported type 'OSIABToolbarPosition' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+34 | }
+35 | 
+36 | extension OSIABToolbarPosition: Decodable {
+   | |- warning: extension declares a conformance of imported type 'OSIABToolbarPosition' to imported protocol 'Decodable'; this will not behave correctly if the owners of 'OSInAppBrowserLib' introduce this conformance in the future
+   | `- note: add '@retroactive' to silence this warning
+37 |     init(_ value: Int) {
+38 |         switch value {
+
+[#ImplicitStrongCapture]: <https://docs.swift.org/compiler/documentation/diagnostics/implicit-strong-capture>
+error: the following command failed with exit code 0 but produced no further output
+SwiftCompile normal arm64 (in target 'CapacitorFilesystem' from project 'Pods')
+/Users/runner/work/alyassi-app/alyassi-app/node_modules/@capacitor/filesystem/ios/Sources/FilesystemPlugin/LegacyFilesystemImplementation.swift:77:13: warning: initialization of immutable value 'responseType' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+ 75 |         let headers = (call.getObject("headers") ?? [:]) as [String: Any]
+ 76 |         let params = (call.getObject("params") ?? [:]) as [String: Any]
+ 77 |         let responseType = call.getString("responseType", "text")
+    |             `- warning: initialization of immutable value 'responseType' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+ 78 |         let connectTimeout = call.getDouble("connectTimeout")
+ 79 |         let readTimeout = call.getDouble("readTimeout")
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+error: the following command failed with exit code 0 but produced no further output
+SwiftCompile normal x86_64 (in target 'CapacitorFilesystem' from project 'Pods')
+/Users/runner/work/alyassi-app/alyassi-app/node_modules/@capacitor/filesystem/ios/Sources/FilesystemPlugin/LegacyFilesystemImplementation.swift:77:13: warning: initialization of immutable value 'responseType' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+ 75 |         let headers = (call.getObject("headers") ?? [:]) as [String: Any]
+ 76 |         let params = (call.getObject("params") ?? [:]) as [String: Any]
+ 77 |         let responseType = call.getString("responseType", "text")
+    |             `- warning: initialization of immutable value 'responseType' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+ 78 |         let connectTimeout = call.getDouble("connectTimeout")
+ 79 |         let readTimeout = call.getDouble("readTimeout")
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorSplashScreen: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorSplashScreen: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorShare: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorShare: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorScreenOrientation: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorScreenOrientation: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorInappbrowser: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorInappbrowser: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorFilesystem: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorFilesystem: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorApp: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/Pods/Pods.xcodeproj: CapacitorApp: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/* com.apple.actool.document.warnings */
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/* com.apple.actool.compilation-results */
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/build/Build/Intermediates.noindex/App.build/Release-iphonesimulator/App.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/build/Build/Intermediates.noindex/App.build/Release-iphonesimulator/App.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/build/Build/Intermediates.noindex/App.build/Release-iphonesimulator/App.build/DerivedSources/GeneratedAssetSymbols.swift
+
+/* com.apple.actool.document.warnings */
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/App/Assets.xcassets:./Splash.imageset/(null)[2d][splash-2732x2732-1.png]: warning: The image set "Splash" has 3 unassigned children.
+/* com.apple.actool.compilation-results */
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/build/Build/Intermediates.noindex/App.build/Release-iphonesimulator/App.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/build/Build/Intermediates.noindex/App.build/Release-iphonesimulator/App.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/build/Build/Intermediates.noindex/App.build/Release-iphonesimulator/App.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/build/Build/Intermediates.noindex/App.build/Release-iphonesimulator/App.build/assetcatalog_output/thinned/Assets.car
+
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/App.xcodeproj: App: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+/Users/runner/work/alyassi-app/alyassi-app/ios/App/App.xcodeproj: App: ld: warning: search path '/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.JLeTZL/Metal.xctoolchain/usr/lib/swift/iphonesimulator' not found
+warning: Run script build phase '[CP] Copy XCFrameworks' will be run during every build because it does not specify any outputs. To address this issue, either add output dependencies to the script phase, or configure it to run in every build by unchecking "Based on dependency analysis" in the script phase. (in target 'OneSignalXCFramework' from project 'Pods')
+warning: Run script build phase '[CP] Copy XCFrameworks' will be run during every build because it does not specify any outputs. To address this issue, either add output dependencies to the script phase, or configure it to run in every build by unchecking "Based on dependency analysis" in the script phase. (in target 'OSInAppBrowserLib' from project 'Pods')
+warning: Run script build phase '[CP] Copy XCFrameworks' will be run during every build because it does not specify any outputs. To address this issue, either add output dependencies to the script phase, or configure it to run in every build by unchecking "Based on dependency analysis" in the script phase. (in target 'IONFilesystemLib' from project 'Pods')
+warning: Run script build phase '[CP] Embed Pods Frameworks' will be run during every build because it does not specify any outputs. To address this issue, either add output dependencies to the script phase, or configure it to run in every build by unchecking "Based on dependency analysis" in the script phase. (in target 'App' from project 'App')

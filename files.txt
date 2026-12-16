@@ -1,0 +1,24 @@
+total 337152
+drwxr-xr-x  24 runner  staff       768 Dec 16 06:59 .
+drwxr-xr-x  21 runner  staff       672 Dec 16 06:48 ..
+-rw-r--r--@  1 runner  staff   1168928 Dec 16 06:57 01-home.png
+-rw-r--r--@  1 runner  staff   1166707 Dec 16 06:57 02-project.png
+-rw-r--r--@  1 runner  staff   1166707 Dec 16 06:57 03-plan.png
+-rw-r--r--@  1 runner  staff   1165957 Dec 16 06:57 04-signup.png
+-rw-r--r--@  1 runner  staff    790742 Dec 16 06:57 05-signed-in.png
+-rw-r--r--@  1 runner  staff    424923 Dec 16 06:58 06-group.png
+-rw-r--r--@  1 runner  staff    429547 Dec 16 06:58 07-report.png
+-rw-r--r--@  1 runner  staff    457570 Dec 16 06:58 08-block-ask.png
+-rw-r--r--@  1 runner  staff    330159 Dec 16 06:58 09-blocked.png
+-rw-r--r--@  1 runner  staff    249660 Dec 16 06:58 10-blocked-list.png
+-rw-r--r--@  1 runner  staff    354915 Dec 16 06:58 11-unblocked.png
+-rw-r--r--@  1 runner  staff    355173 Dec 16 06:58 12-delete-1.png
+-rw-r--r--@  1 runner  staff    349002 Dec 16 06:58 13-delete-2.png
+-rw-r--r--@  1 runner  staff    394237 Dec 16 06:59 14-signed-out.png
+-rw-r--r--   1 runner  staff        92 Dec 16 06:59 convert.log
+-rw-r--r--   1 runner  staff      2850 Dec 16 06:50 devices.txt
+-rw-r--r--   1 runner  staff         1 Dec 16 06:59 done
+-rw-r--r--   1 runner  staff  62982925 Dec 16 06:59 review-1080p.mp4
+-rw-r--r--@  1 runner  staff  95797166 Dec 16 06:59 review.mp4
+-rw-r--r--   1 runner  staff       709 Dec 16 06:58 tour.log
+-rw-r--r--   1 runner  staff     51636 Dec 16 06:50 xcodebuild.log
