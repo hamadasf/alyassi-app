@@ -308,8 +308,26 @@ def retry():
     print('--- after'); versions(app); submissions(app)
     return 0
 
+def check():
+    app = find_app()
+    a = api('GET', f'/v1/apps/{app}')['data']['attributes']
+    print('app fields:', {k: a.get(k) for k in ('contentRightsDeclaration', 'primaryLocale', 'isOrEverWasMadeForKids')})
+    infos = api('GET', f'/v1/apps/{app}/appInfos')
+    for i in (infos or {}).get('data', []):
+        ia = i['attributes']
+        print('appInfo:', i['id'], ia.get('appStoreState'), ia.get('state'), 'ageRating', ia.get('appStoreAgeRating'))
+        ar = api('GET', f'/v1/appInfos/{i["id"]}/ageRatingDeclaration', ok=(200,))
+        if ar and ar.get('data'):
+            print('   age rating unanswered:', [k for k, x in ar['data']['attributes'].items() if x is None])
+        pc = api('GET', f'/v1/appInfos/{i["id"]}/primaryCategory', ok=(200,))
+        print('   primary category:', ((pc or {}).get('data') or {}).get('id'))
+    v = editable_version(versions(app))
+    va = api('GET', f'/v1/appStoreVersions/{v["id"]}')['data']['attributes']
+    print('version fields:', {k: va.get(k) for k in ('copyright', 'releaseType', 'usesIdfa', 'downloadable')})
+    return 0
+
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check}[mode]()
     sys.exit(rc or 0)
