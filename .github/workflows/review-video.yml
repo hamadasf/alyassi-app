@@ -103,7 +103,11 @@ jobs:
           for i in $(seq 1 300); do [ -f out/done ] && break; sleep 1; done
           sleep 2
           kill -INT $REC; wait $REC || true
-          ls -la out; cat out/tour.log || true
+          sleep 3
+          # smaller copy for sharing (GitHub refuses files over 100 MB)
+          avconvert --preset Preset1920x1080 --source out/review.mp4 --output out/review-1080p.mp4 --replace > out/convert.log 2>&1 \
+            || (command -v ffmpeg && ffmpeg -y -i out/review.mp4 -vf scale=-2:1920 -c:v libx264 -crf 26 -preset veryfast out/review-1080p.mp4) >> out/convert.log 2>&1 || true
+          ls -la out | tee out/files.txt; cat out/tour.log || true
       - name: Publish the video to the review-video-output branch
         if: always()
         env:
@@ -111,7 +115,9 @@ jobs:
         run: |
           rm -f out/done
           mkdir pub && cp -R out/. pub/ && cd pub
-          [ -f xcodebuild.log ] && tail -200 xcodebuild.log > xcodebuild-tail.log && rm xcodebuild.log
+          if [ -f xcodebuild.log ]; then tail -200 xcodebuild.log > xcodebuild-tail.log; rm xcodebuild.log; fi
+          for f in *.mp4 *.mov; do [ -f "$f" ] || continue; if [ $(stat -f%z "$f") -gt 95000000 ]; then echo "$f too big for git: $(stat -f%z "$f") bytes" >> publish.log; rm "$f"; fi; done
+          ls -la >> publish.log
           git init -q -b review-video-output
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
