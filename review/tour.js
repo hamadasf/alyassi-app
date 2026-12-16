@@ -35,11 +35,16 @@
     for (var i = 0; i < (secs || 12) * 4; i++) { var a = all(sel, text); if (a.length) return a[a.length - 1]; await sleep(0.25); }
     throw new Error('not found: ' + sel + (text ? ' «' + text + '»' : ''));
   }
-  async function tap(el, pause) {
-    if (typeof el === 'string') el = await find(el);
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(0.6);
-    var r = el.getBoundingClientRect(); dot(r.left + r.width / 2, r.top + r.height / 2); await sleep(0.45);
-    el.click(); await sleep(pause == null ? 1.6 : pause);
+  // a tap like a finger's: the element under the point gets the click, found again right before it (lists re-render)
+  async function tap(el, pause, text) {
+    var sel = typeof el === 'string' ? el : null;
+    if (sel) el = await find(sel, text);
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(0.8);
+    if (sel && !el.isConnected) el = await find(sel, text);
+    var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 90);
+    dot(x, y); await sleep(0.45);
+    var hit = document.elementFromPoint(x, y);
+    (hit && el.contains(hit) ? hit : el).click(); await sleep(pause == null ? 1.6 : pause);
   }
   async function type(el, text, secret) {
     if (typeof el === 'string') el = await find(el);
@@ -57,8 +62,9 @@
   function tab(t) { return '.nav [data-tab="' + t + '"]'; }
 
   async function run() {
-    log('tour start, signed-in demo: ' + (CFG.email ? 'yes' : 'no'));
-    await sleep(2.5); document.body.appendChild(cap);
+    log('tour start, demo e-mail set: ' + (CFG.email ? 'yes' : 'no') + ', demo password set: ' + (CFG.pass ? 'yes' : 'no'));
+    for (var i = 0; i < 60 && !all('#home [data-project], #home .card').length; i++) await sleep(0.5);   // the first launch downloads the projects
+    await sleep(1.5); document.body.appendChild(cap);
     caption('Omar Al Yassi Real Estate', 'App Review walkthrough · recorded on the iPhone simulator');
     await sleep(2.5);
     await step('welcome', async function () { var w = all('[data-wgo]'); if (w.length) { await sleep(2); await tap(w[0]); } });
@@ -68,14 +74,14 @@
     });
     await step('project', async function () {
       caption('Projects', 'Each project has photos, prices and an interactive plot plan');
-      await tap(tab('projects')); await sleep(1); await tap(await find('#projects [data-project]'), 3); shot('02-project');
+      await tap(tab('projects')); await sleep(2.5); await tap('#projects [data-project] .ph', 3); shot('02-project');
       caption('Interactive plot plan', 'Tap a plot to see its status and price');
-      await tap(await find('button[data-plan]', '', 8), 6); shot('03-plan');
+      await tap('.btn[data-plan]', 7); shot('03-plan');
       await back(); await back();
     });
     await step('signup-form', async function () {
       caption('Sign up', 'More → Sign in / New account');
-      await tap(tab('contact')); await tap('.mprof[data-account]', 2);
+      await tap(tab('contact')); await tap('.mprof[data-account]', 2.5);
       await tap('[data-accmode="register"]');
       caption('Sign up', 'Name, e-mail, mobile and password. A 6-digit code is then e-mailed to confirm the address.');
       var f = await find('#accForm');
@@ -103,30 +109,30 @@
     var blockedSomeone = false;
     await step('group-report-block', async function () {
       caption('Member group chat', 'Every message from another member has Report and Block');
-      await tap(tab('chats'), 2); await tap(await find('[data-group]'), 3);
+      await tap(tab('chats'), 2); await tap('[data-group]', 3);
       var rep = await find('[data-grep]', '', 15); rep.scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(2); shot('06-group');
       await tap(rep, 2);
       caption('Report a message', 'The report goes to the moderators and is reviewed within 24 hours; the message is hidden at once');
       await sleep(4); shot('07-report');
-      await tap(await find('.odlg-card [data-no]'), 1.5);   // cancelled in this recording, so no real report is filed
+      await tap('.odlg-card [data-no]', 1.5);   // cancelled in this recording, so no real report is filed
       caption('Block a member', 'Hides all of that member’s messages and listings');
-      await tap(await find('[data-gblock]'), 2); shot('08-block-ask');
-      await tap(await find('.odlg-card [data-ok]'), 2.5); blockedSomeone = true; shot('09-blocked');
+      await tap('[data-gblock]', 2); shot('08-block-ask');
+      await tap('.odlg-card [data-ok]', 2.5); blockedSomeone = true; shot('09-blocked');
       await back();
     });
     await step('unblock', async function () {
       caption('Blocked members', 'More → Settings → Blocked users, with Unblock');
       await tap(tab('contact')); await tap('[data-settings]', 2); await tap('[data-blocked]', 3); shot('10-blocked-list');
-      if (blockedSomeone) { await tap(await find('[data-unblock]'), 2.5); shot('11-unblocked'); }
+      if (blockedSomeone) { await tap('[data-unblock]', 2.5); shot('11-unblocked'); }
       await back();
     });
     await step('delete-account', async function () {
       caption('Delete account', 'More → Settings → Delete account');
       await tap('[data-delacc]', 2); shot('12-delete-1');
       caption('Delete account', 'Two confirmations, then the account and all its listings are deleted');
-      await tap(await find('.odlg-card [data-ok]'), 2.5); shot('13-delete-2');
+      await tap('.odlg-card [data-ok]', 2.5); shot('13-delete-2');
       caption('Delete account', 'Cancelled here only so the demo account stays available for your review');
-      await sleep(3); await tap(await find('.odlg-card [data-no]'), 1.5);
+      await sleep(3); await tap('.odlg-card [data-no]', 1.5);
       await back();
     });
     await step('logout', async function () {

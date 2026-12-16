@@ -50,6 +50,8 @@ jobs:
           cp review/tour.js www/review-tour.js
           node -e 'require("fs").writeFileSync("www/review-cfg.js", "window.__RV=" + JSON.stringify({ email: process.env.DEMO_EMAIL || "", pass: process.env.DEMO_PASSWORD || "" }) + ";")'
           perl -0pi -e 's#</body>#<script src="review-cfg.js"></script><script src="review-tour.js"></script></body>#' www/index.html
+          # recording only: skip the first-launch notification question (a system alert that nothing can tap in CI)
+          perl -0pi -e 's#<script src="app.js">#<script>try{localStorage.setItem("oay:askedPush","1")}catch(e){}</script><script src="app.js">#' www/index.html
           grep -c review-tour www/index.html
       - name: Create iPhone project
         run: |
