@@ -1486,7 +1486,7 @@ body.guest #sheet .memf { display: none; }
 .prof-cover { height: 92px; margin: 0 -16px; background: radial-gradient(circle at 85% 0%, rgba(201,161,74,.45), transparent 55%), linear-gradient(135deg, #0e1c36, #24407a); }
 .prof-av { position: relative; width: 104px; height: 104px; margin: -52px auto 10px; border-radius: 50%; background: linear-gradient(135deg, #e6c77f, #c9a14a); color: #0e1c36; display: grid; place-items: center; font: 800 40px AJ, Tajawal, sans-serif; border: 4px solid var(--card); box-shadow: 0 6px 18px rgba(14,28,54,.25); }
 .prof-av.img { background: #eef1f6; }
-.prof-av > img:first-child { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center 18%; display: block; background: #fff; }
+.prof-av > img:first-child { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: 50%; object-fit: cover; object-position: center 18%; display: block; background: #fff; }   /* pinned to the circle: Safari stretched a tall photo inside the grid */
 .prof-vf { position: absolute; bottom: 4px; inset-inline-end: 2px; width: 28px; height: 28px; border-radius: 50%; background: #1d9bf0; color: #fff; display: grid; place-items: center; border: 3px solid var(--card); font-style: normal; }
 .prof-vf svg { width: 14px; height: 14px; }
 .prof-logo { position: absolute; bottom: 0; inset-inline-start: -6px; width: 38px; height: 38px; border-radius: 10px; object-fit: contain; background: #fff; border: 2px solid var(--card); box-shadow: 0 2px 8px rgba(0,0,0,.15); }
@@ -1897,3 +1897,7 @@ body.cast .tab, body.cast .page { padding-bottom: 0 !important; }
 /* «بواسطة: …» in the latest updates: a link to that member's profile (the management) */
 button.chby.link { background: none; border: 0; padding: 0; font: inherit; color: var(--blue, #2563eb); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 .identbox .srch { margin: 4px 0 10px; } .identbox .lbl { font-size: 13px; color: #64748b; font-weight: 700; }
+/* round avatars: the photo pinned to the circle and cropped to it (Safari could stretch a tall photo inside grid/flex) */
+.acc-av.img > img, .mav.img > img, .bav.img > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; border-radius: 50%; }
+.mav, .bav { position: relative; }
+.tm-av > img { position: absolute; inset: 0; max-width: none; }

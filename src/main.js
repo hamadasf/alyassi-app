@@ -1094,6 +1094,7 @@ function showTab(name, opts = {}) {
 }
 
 function pushPage(kind, id) {
+  if (backPending) { afterBack.push(() => pushPage(kind, id)); return; }
   const d = DATA();
   let html = '', p, l;
   if (kind === 'project') { p = d.projects.find((x) => x.slug === id); if (!p) return; html = projectPage(p); }
@@ -1250,7 +1251,7 @@ function popPage() {
   setTimeout(() => pg.remove(), 260);
   return true;
 }
-window.addEventListener('popstate', () => { if (stack.length) popPage(); });
+window.addEventListener('popstate', () => { if (stack.length) popPage(); if (backPending) backDone(); });
 
 /* the phone's back button: closes what is open on top, then goes back one page, then to the home tab;
    on the home tab it asks «خروج / إلغاء» before leaving the app */
@@ -1484,7 +1485,11 @@ document.addEventListener('click', (e) => {
   if (ds.land) return pushPage('land', ds.land);
   if (ds.project) return pushPage('project', ds.project);
 });
-function closeTop() { if (stack.length) history.back(); }
+/* history.back() is answered later (on iPhone it can take longer than our page animations): a page opened in the
+   meantime waits for it — or the late «back» closed the new page instead of the old one (signing in stayed on the form) */
+let backPending = 0, backT = 0; const afterBack = [];
+function backDone() { backPending = Math.max(0, backPending - 1); if (!backPending) { clearTimeout(backT); afterBack.splice(0).forEach((f) => f()); } }
+function closeTop() { if (stack.length) { backPending++; clearTimeout(backT); backT = setTimeout(() => { backPending = 1; backDone(); }, 1500); history.back(); } }
 function closeAll() { const n = stack.length; if (n) { stack.splice(0).forEach((p) => p.remove()); if (native) SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => {}); history.go(-n); } }
 
 let qT;
