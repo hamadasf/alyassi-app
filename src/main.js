@@ -170,7 +170,11 @@ function updateBell() {
 async function fillChangesBy(pg) {
   if (!(session.user() || {}).admin) return;
   let by = {}; try { by = (await accApi('changes_by', {})).by || {}; } catch { return; }
-  pg.querySelectorAll('[data-chby]').forEach((el) => { const n = by[el.dataset.chby]; if (n && !el.querySelector('.chby')) el.insertAdjacentHTML('beforeend', `<em class="chby">${I.user || ''} بواسطة: ${esc(n)}</em>`); });
+  pg.querySelectorAll('[data-chby]').forEach((el) => {
+    const x = by[el.dataset.chby], n = x && typeof x === 'object' ? x.n : x, u = x && typeof x === 'object' ? x.u : 0;
+    // the name opens that member's profile (the management only): who added, changed or designed it
+    if (n && !el.querySelector('.chby')) el.insertAdjacentHTML('beforeend', u ? `<button type="button" class="chby link" data-auser="${+u}">${I.user || ''} بواسطة: ${esc(n)} ‹</button>` : `<em class="chby">${I.user || ''} بواسطة: ${esc(n)}</em>`);
+  });
 }
 function changesPage() {
   const items = getChanges();

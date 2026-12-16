@@ -537,6 +537,10 @@ export async function initAdmUser(pg, id) {
       ${me.admin && u.verify ? `<div class="vreq"><b>طلب التوثيق: ${u.verify.status === 'approved' ? 'موثّق ✓' : u.verify.status === 'pending' ? 'قيد المراجعة' : 'مرفوض'}</b>
         <span>${esc(u.verify.company)} · ${esc(u.verify.city)} · ${esc(u.verify.name)} · <a href="tel:${esc(u.verify.phone)}" dir="ltr">${esc(u.verify.phone)}</a></span>
         ${u.verify.status === 'pending' ? `<div class="admact"><button class="btn wa" data-vok2="1">✓ توثيق (+500 نقطة)</button><button class="btn ghost" data-vno2="1">✕ رفض</button></div>` : u.verify.status === 'approved' ? `<button class="btn ghost danger" data-vno2="1">إلغاء التوثيق</button>` : ''}</div>` : ''}
+      ${me.admin ? `<div class="ccard identbox"><h4 class="lh">✏️ الاسم والتوثيق</h4>
+        <label class="lbl">الاسم الظاهر</label><input class="srch" data-iname value="${esc(u.name || '')}" maxlength="80">
+        <label class="nrow"><span>حساب موثّق ✓</span><input type="checkbox" class="nchk" data-iver ${u.verified ? 'checked' : ''}></label>
+        <button class="btn primary block" data-isave>حفظ الاسم والتوثيق</button></div>` : ''}
       ${me.admin ? `<div class="admact">
         <button class="btn gold" data-pts="70">＋ 70 نقطة (تمييز إعلان)</button>
         <button class="btn ghost" data-pts="custom">± نقاط بعدد آخر</button>
@@ -572,6 +576,12 @@ export async function initAdmUser(pg, id) {
       const tpl = [...box.querySelectorAll('[data-tpl]')].filter((c) => c.checked).map((c) => c.dataset.tpl);
       if (perms.includes('design') && !tpl.length) { toast('اختر قالباً واحداً على الأقل لتصميم البوستات'); return; }
       try { await api('adm_staff', { id, perms, tpl, role: (box.querySelector('[data-role].on') || {}).dataset?.role || 'staff' }); toast(perms.length ? 'تم حفظ صلاحيات الموظف ✓' : 'تمت إزالة صلاحيات الموظف'); load(); } catch (ex) { toast(ex.message); }
+      return;
+    }
+    if (e.target.closest('[data-isave]')) {
+      const name = (box.querySelector('[data-iname]') || {}).value || '', ver = !!(box.querySelector('[data-iver]') || {}).checked;
+      if (name.trim().length < 2) { toast('اكتب الاسم'); return; }
+      try { await api('adm_ident', { id, name: name.trim(), verified: ver ? '1' : '0' }); toast('تم حفظ الاسم والتوثيق ✓'); load(); } catch (ex) { toast(ex.message); }
       return;
     }
     const vk = e.target.closest('[data-vok2]'), vn = e.target.closest('[data-vno2]');

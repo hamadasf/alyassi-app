@@ -620,7 +620,7 @@ function oay_acc_changes_by() {
 		if ( ! $uid ) {   // older items: the app's save of the same plot at the same moment
 			foreach ( $plog as $e ) { if ( ( $e['id'] ?? '' ) === ( $c['id'] ?? '' ) && abs( (int) $e['t'] - (int) $c['t'] ) < 120000 ) { $uid = (int) $e['uid']; break; } }
 		}
-		if ( $uid && ( $n = $who( $uid ) ) ) { $out[ $c['t'] . '|' . $c['id'] . '|' . $c['kind'] ] = $n; }
+		if ( $uid && ( $n = $who( $uid ) ) ) { $out[ $c['t'] . '|' . $c['id'] . '|' . $c['kind'] ] = array( 'n' => $n, 'u' => $uid ); }   // the name, and who it is (the management opens their profile)
 	}
 	oay_acc_ok( array( 'by' => (object) $out ) );
 }

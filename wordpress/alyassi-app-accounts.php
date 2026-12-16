@@ -155,7 +155,7 @@ function oay_acc_new_user( $email, $name, $pass ) {
 /* ---------------- account API ---------------- */
 $oay_acc_actions = array( 'register', 'reg_code', 'login', 'google', 'me', 'profile', 'email_code', 'email_change', 'logout', 'meta', 'upload', 'submit', 'mine', 'public', 'delete', 'plotcheck', 'feature',
 	'forgot', 'delete_account', 'avatar', 'verify_request', 'adm_verifs', 'adm_verify', 'chat_get', 'chat_send', 'chat_unread', 'adm_chats', 'adm_chat', 'adm_chat_send', 'notif_get', 'notif_save', 'group_get', 'group_send', 'group_delete', 'chat_file', 'user_get', 'news', 'rate_send', 'rate_delete', 'track', 'adm_report', 'adm_staff', 'adm_staff_list', 'adm_news_add', 'adm_news_delete', 'adm_news_move', 'adm_news_edit', 'adm_news_speed',
-	'adm_ads', 'adm_review', 'adm_save', 'adm_delete', 'adm_feature', 'adm_users', 'adm_user', 'adm_points', 'adm_ban', 'report', 'block', 'blocked', 'adm_reports', 'adm_report_done' );
+	'adm_ads', 'adm_review', 'adm_save', 'adm_delete', 'adm_feature', 'adm_users', 'adm_user', 'adm_ident', 'adm_points', 'adm_ban', 'report', 'block', 'blocked', 'adm_reports', 'adm_report_done' );
 foreach ( $oay_acc_actions as $a ) {
 	add_action( 'wp_ajax_oay_acc_' . $a, 'oay_acc_' . $a );
 	add_action( 'wp_ajax_nopriv_oay_acc_' . $a, 'oay_acc_' . $a );
@@ -651,6 +651,20 @@ function oay_acc_adm_user() {
 	$me = oay_acc_need_office(); $u = oay_acc_adm_target();
 	$ads = get_posts( array( 'post_type' => 'lands', 'author' => $u->ID, 'post_status' => array( 'publish', 'pending', 'draft' ), 'numberposts' => 100, 'meta_key' => '_oay_from_app' ) );
 	oay_acc_ok( array( 'user' => oay_acc_staff_view( oay_acc_adm_userrow( $u ), $me ), 'ads' => array_map( function ( $p ) { return oay_acc_card( $p, 'admin' ); }, $ads ) ) );
+}
+/** The management only: a member's shown name, and the «موثّق ✓» badge given or taken back without a request */
+function oay_acc_adm_ident() {
+	$me = oay_acc_need_admin(); $u = oay_acc_adm_target(); $did = array();
+	$name = trim( sanitize_text_field( oay_acc_arg( 'name', 80 ) ) );
+	if ( '' !== $name && $name !== $u->display_name ) {
+		if ( mb_strlen( $name ) < 2 ) { oay_acc_err( 'الاسم قصير جداً' ); }
+		wp_update_user( array( 'ID' => $u->ID, 'display_name' => $name, 'first_name' => $name, 'nickname' => $name ) ); $did[] = 'الاسم: ' . $name;
+	}
+	$v = oay_acc_arg( 'verified', 2 );
+	if ( '1' === $v && ! get_user_meta( $u->ID, 'oay_verified', true ) ) { update_user_meta( $u->ID, 'oay_verified', 1 ); $did[] = 'توثيق الحساب'; }
+	if ( '0' === $v && get_user_meta( $u->ID, 'oay_verified', true ) ) { delete_user_meta( $u->ID, 'oay_verified' ); $did[] = 'إلغاء التوثيق'; }
+	if ( $did && function_exists( 'oay_audit' ) ) { oay_audit( $me->ID, 'user', oay_shown_name( get_userdata( $u->ID ) ) . ': ' . implode( '، ', $did ), 'user:' . $u->ID ); }
+	oay_acc_ok( array( 'user' => oay_acc_adm_userrow( get_userdata( $u->ID ) ) ) );
 }
 function oay_acc_adm_points() {
 	$me = oay_acc_need_admin(); $u = oay_acc_adm_target();

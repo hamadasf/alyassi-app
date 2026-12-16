@@ -1893,3 +1893,7 @@ body.cast .tab, body.cast .page { padding-bottom: 0 !important; }
 .st3 .stperms i { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 6px 8px; border-radius: 10px; background: #F4F6FB; color: #1e3a8a; border: 1px solid #E3E8F4; text-align: center; line-height: 1.45; display: flex; align-items: center; justify-content: center; }
 .st3 .sttpl { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 7px 10px; border-radius: 10px; background: #FBF5E6; font-size: 12px; color: #6b5a2e; }
 .st3 .sttpl span { white-space: nowrap; font-weight: 700; } .st3 .sttpl b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* «بواسطة: …» in the latest updates: a link to that member's profile (the management) */
+button.chby.link { background: none; border: 0; padding: 0; font: inherit; color: var(--blue, #2563eb); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.identbox .srch { margin: 4px 0 10px; } .identbox .lbl { font-size: 13px; color: #64748b; font-weight: 700; }
