@@ -145,7 +145,7 @@ def fetch_licence():
     k = pathlib.Path(os.environ['RUNNER_TEMP']) / 'aes'
     subprocess.run(['openssl', 'pkeyutl', '-decrypt', '-inkey', str(key), '-pkeyopt', 'rsa_padding_mode:oaep',
                     '-in', str(inbox / 'licence.key.enc'), '-out', str(k)], check=True)
-    pdf = pathlib.Path(os.environ['RUNNER_TEMP']) / 'licence.pdf'
+    pdf = pathlib.Path(os.environ['RUNNER_TEMP']) / 'received.bin'
     subprocess.run(['openssl', 'enc', '-d', '-aes-256-cbc', '-pbkdf2', '-in', str(inbox / 'licence.enc'),
                     '-out', str(pdf), '-pass', f'file:{k}'], check=True)
     pathlib.Path('out/waiting').unlink()
@@ -205,8 +205,29 @@ def prepare():
     review_detail(vid)
     return 0
 
+def attach():
+    app = find_app()
+    v = editable_version(versions(app))
+    vid = v['id']
+    rd = review_detail(vid)
+    r = api('PATCH', f'/v1/appStoreReviewDetails/{rd["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'],
+            'attributes': {'notes': pathlib.Path('asc/notes.txt').read_text().strip()}}})
+    print('notes saved:', 'ok' if r else 'FAILED')
+    f = fetch_licence()
+    if not f:
+        return 1
+    att = api('GET', f'/v1/appStoreReviewDetails/{rd["id"]}/appStoreReviewAttachments')
+    for x in (att or {}).get('data', []):
+        d = api('DELETE', f'/v1/appStoreReviewAttachments/{x["id"]}')
+        print('removed attachment:', x['attributes'].get('fileName'), 'ok' if d is not None else 'FAILED')
+    upload_attachment(rd['id'], f, 'OmarAlYassi-App-Review-Video-and-License.mp4')
+    print('--- after attach')
+    current_build(vid)
+    review_detail(vid)
+    return 0
+
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach}[mode]()
     sys.exit(rc or 0)

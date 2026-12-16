@@ -1,7 +1,7 @@
 Thank you for the review. Below is the information requested under Guideline 2.1.
 
 1) SCREEN RECORDING
-Attached to this App Review Information: OmarAlYassi-App-Review-iPhone.mp4, recorded on build 1.0.159 in the iPhone simulator.
+Attached to this App Review Information: OmarAlYassi-App-Review-Video-and-License.mp4, recorded on build 1.0.159 in the iPhone simulator. The last 23 seconds show our trade license (see 7).
 It shows: browsing a project and its interactive plot plan, the sign-up form, signing in with the demo account, reporting and blocking a member in the group chat, unblocking in More > Settings > Blocked, the account deletion flow in More > Settings > Delete account (stopped at the final confirmation so the demo account stays available for you), and signing out.
 
 2) APP PURPOSE AND AUDIENCE
@@ -24,4 +24,4 @@ The app works the same in all regions. All land shown is in the UAE.
 Member listings are reviewed by the company before publishing. Users can report any group message or listing and block any member. Reports reach the company immediately and are reviewed within 24 hours; offending content is removed and the account suspended. The terms of use state zero tolerance for objectionable content.
 
 7) REGULATED INDUSTRY
-Our real-estate brokerage trade license from the Sharjah Economic Development Department (License No. 917801) is attached as OmarAlYassi-Trade-License.pdf. The owner's ID number is hidden in the attached copy.
+Our real-estate brokerage trade license from the Sharjah Economic Development Department (License No. 917801) is shown at the end of the attached video, because only one attachment is allowed. The owner's ID number is hidden in that copy. We can send the license as a PDF on request.
