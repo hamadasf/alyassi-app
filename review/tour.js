@@ -11,7 +11,7 @@
 
   // ---- overlay: caption bar + tap marker ----
   var css = document.createElement('style');
-  css.textContent = '#rvcap{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 74px);z-index:2147483647;' +
+  css.textContent = '#rvcap{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 60px);z-index:2147483647;' +
     'background:rgba(15,23,42,.88);color:#fff;font:600 15px/1.35 -apple-system,system-ui,sans-serif;padding:10px 14px;border-radius:12px;' +
     'direction:ltr;text-align:left;pointer-events:none;transition:opacity .3s}#rvcap small{display:block;font-weight:400;opacity:.8;font-size:12px;margin-top:2px}' +
     '.rvdot{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(239,68,68,.45);border:3px solid #ef4444;' +
@@ -114,6 +114,7 @@
       await tap(tab('chats'), 2); await tap('[data-group]', 3);
       var rep = await find('[data-grep]', '', 15); rep.scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(2); shot('06-group');
       await tap(rep, 2);
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // keep the keyboard from covering the dialog
       caption('Report a message', 'The report goes to the moderators and is reviewed within 24 hours; the message is hidden at once');
       await sleep(4); shot('07-report');
       await tap('.odlg-card [data-no]', 1.5);   // cancelled in this recording, so no real report is filed
