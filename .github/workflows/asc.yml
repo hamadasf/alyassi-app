@@ -1,0 +1,40 @@
+# App Store Connect helper for the App Review resubmission (runs on this branch only, never on main).
+# Mode comes from asc/mode: inspect | prepare | submit. Results go to branch asc-output (public, no secrets).
+name: asc-review
+on:
+  push:
+    branches: [asc-submit]
+permissions:
+  contents: write
+concurrency:
+  group: asc-review
+  cancel-in-progress: false
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q "pyjwt[crypto]" requests
+      - name: App Store Connect
+        env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          DEMO_EMAIL: ${{ secrets.DEMO_EMAIL }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p out
+          python asc/asc.py "$(cat asc/mode)" 2>&1 | tee out/asc.log
+          exit ${PIPESTATUS[0]}
+      - name: Publish result
+        if: always()
+        run: |
+          cd out && git init -q -b asc-output && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "asc result ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" asc-output

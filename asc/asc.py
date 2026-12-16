@@ -1,0 +1,212 @@
+"""App Store Connect API helper for the App Review resubmission.
+Prints only non-secret facts: states, versions, ids, which fields are set (never their values)."""
+import os, sys, json, time, hashlib, subprocess, pathlib
+import jwt, requests
+
+BUNDLE = 'com.omaralyassi.realestate'
+API = 'https://api.appstoreconnect.apple.com'
+KID, ISS, P8 = os.environ['KID'], os.environ['ISS'], os.environ['P8']
+OUT = pathlib.Path('out')
+EDITABLE = {'PREPARE_FOR_SUBMISSION', 'REJECTED', 'METADATA_REJECTED', 'DEVELOPER_REJECTED',
+            'INVALID_BINARY', 'WAITING_FOR_REVIEW'}
+
+def token():
+    now = int(time.time())
+    return jwt.encode({'iss': ISS, 'iat': now, 'exp': now + 1000, 'aud': 'appstoreconnect-v1'},
+                      P8.strip() + '\n', algorithm='ES256', headers={'kid': KID, 'typ': 'JWT'})
+
+def api(method, path, body=None, params=None, ok=(200, 201, 204)):
+    r = requests.request(method, path if path.startswith('http') else API + path, params=params,
+                         headers={'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json'},
+                         data=json.dumps(body) if body is not None else None, timeout=60)
+    if r.status_code not in ok:
+        errs = []
+        try:
+            errs = [(e.get('code'), e.get('title'), e.get('detail')) for e in r.json().get('errors', [])]
+        except Exception:
+            pass
+        print(f'!! {method} {path.split("?")[0]} -> {r.status_code} {errs}')
+        return None
+    return r.json() if r.content else {}
+
+def find_app():
+    d = api('GET', '/v1/apps', params={'filter[bundleId]': BUNDLE})
+    app = d['data'][0]
+    print('app:', app['id'], app['attributes'].get('name'))
+    return app['id']
+
+def versions(app):
+    d = api('GET', f'/v1/apps/{app}/appStoreVersions',
+            params={'filter[platform]': 'IOS', 'limit': 10})
+    vs = d['data']
+    for v in vs:
+        a = v['attributes']
+        print('version:', v['id'], a.get('versionString'), a.get('appStoreState'), a.get('appVersionState'), a.get('createdDate'))
+    return vs
+
+def editable_version(vs):
+    for v in vs:
+        a = v['attributes']
+        if a.get('appVersionState') in EDITABLE or a.get('appStoreState') in EDITABLE:
+            return v
+    return None
+
+def review_detail(vid):
+    d = api('GET', f'/v1/appStoreVersions/{vid}/appStoreReviewDetail', ok=(200,))
+    if not d or not d.get('data'):
+        print('review detail: none')
+        return None
+    rd = d['data']
+    a = rd['attributes']
+    print('review detail:', rd['id'], {k: (bool(v) if k != 'demoAccountRequired' else v) for k, v in a.items()})
+    att = api('GET', f'/v1/appStoreReviewDetails/{rd["id"]}/appStoreReviewAttachments')
+    for x in (att or {}).get('data', []):
+        xa = x['attributes']
+        print('  attachment:', x['id'], xa.get('fileName'), xa.get('fileSize'), (xa.get('assetDeliveryState') or {}).get('state'))
+    return rd
+
+def builds(app):
+    d = api('GET', '/v1/builds', params={'filter[app]': app, 'sort': '-uploadedDate', 'limit': 5,
+                                          'include': 'preReleaseVersion', 'filter[preReleaseVersion.platform]': 'IOS'})
+    pre = {x['id']: x['attributes'].get('version') for x in d.get('included', [])}
+    out = []
+    for b in d['data']:
+        a = b['attributes']
+        pv = pre.get(((b.get('relationships') or {}).get('preReleaseVersion') or {}).get('data', {}).get('id'))
+        print('build:', b['id'], 'short', pv, 'build', a.get('version'), a.get('processingState'),
+              'expired' if a.get('expired') else '', a.get('uploadedDate'))
+        out.append((b, pv))
+    return out
+
+def submissions(app):
+    d = api('GET', '/v1/reviewSubmissions', params={'filter[app]': app, 'filter[platform]': 'IOS', 'limit': 10,
+                                                    'include': 'items'})
+    for s in (d or {}).get('data', []):
+        a = s['attributes']
+        print('submission:', s['id'], a.get('state'), a.get('submittedDate'))
+        items = api('GET', f'/v1/reviewSubmissions/{s["id"]}/items', params={'include': 'appStoreVersion'})
+        for it in (items or {}).get('data', []):
+            rel = (it.get('relationships') or {}).get('appStoreVersion', {}).get('data') or {}
+            print('   item:', it['id'], it['attributes'].get('state'), 'version', rel.get('id'))
+    return (d or {}).get('data', [])
+
+def current_build(vid):
+    d = api('GET', f'/v1/appStoreVersions/{vid}/build', ok=(200,))
+    b = (d or {}).get('data')
+    print('version build:', b['id'] if b else None, b['attributes'].get('version') if b else '')
+    return b
+
+def upload_attachment(rd_id, path, name):
+    data = pathlib.Path(path).read_bytes()
+    d = api('POST', '/v1/appStoreReviewAttachments', {'data': {'type': 'appStoreReviewAttachments',
+            'attributes': {'fileName': name, 'fileSize': len(data)},
+            'relationships': {'appStoreReviewDetail': {'data': {'type': 'appStoreReviewDetails', 'id': rd_id}}}}})
+    if not d:
+        return False
+    aid = d['data']['id']
+    for op in d['data']['attributes']['uploadOperations']:
+        h = {x['name']: x['value'] for x in op.get('requestHeaders', [])}
+        chunk = data[op['offset']: op['offset'] + op['length']]
+        r = requests.request(op['method'], op['url'], headers=h, data=chunk, timeout=120)
+        if r.status_code >= 300:
+            print('!! chunk upload failed', r.status_code)
+            return False
+    api('PATCH', f'/v1/appStoreReviewAttachments/{aid}', {'data': {'type': 'appStoreReviewAttachments', 'id': aid,
+        'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()}}})
+    for _ in range(30):
+        g = api('GET', f'/v1/appStoreReviewAttachments/{aid}')
+        st = ((g or {}).get('data', {}).get('attributes', {}).get('assetDeliveryState') or {}).get('state')
+        if st in ('COMPLETE', 'FAILED'):
+            break
+        time.sleep(5)
+    print('attachment uploaded:', name, len(data), st)
+    return st == 'COMPLETE'
+
+def fetch_licence():
+    """Get the encrypted licence from branch asc-inbox: publish a fresh public key, wait for the file, decrypt."""
+    key = pathlib.Path(os.environ['RUNNER_TEMP']) / 'k.pem'
+    subprocess.run(['openssl', 'genrsa', '-out', str(key), '3072'], check=True, capture_output=True)
+    subprocess.run(['openssl', 'rsa', '-in', str(key), '-pubout', '-out', 'out/pubkey.pem'], check=True, capture_output=True)
+    run_id = os.environ.get('GITHUB_RUN_ID', '')
+    pathlib.Path('out/waiting').write_text(run_id)
+    url = f'https://x-access-token:{os.environ["GH_TOKEN"]}@github.com/{os.environ["REPO"]}.git'
+    subprocess.run(f'cd out && git init -q -b asc-output && git add -A && git -c user.name=gh -c user.email=gh@x commit -qm key '
+                   f'&& git push -qf {url} asc-output && rm -rf .git', shell=True, check=True)
+    print('public key published, waiting for the licence')
+    inbox = pathlib.Path(os.environ['RUNNER_TEMP']) / 'inbox'
+    for _ in range(100):
+        time.sleep(15)
+        subprocess.run(f'rm -rf {inbox} && git clone -q --depth 1 -b asc-inbox {url} {inbox}', shell=True, capture_output=True)
+        if (inbox / 'licence.enc').exists() and (inbox / 'for-run').exists() and (inbox / 'for-run').read_text().strip() == run_id:
+            break
+    else:
+        print('!! licence never arrived')
+        return None
+    k = pathlib.Path(os.environ['RUNNER_TEMP']) / 'aes'
+    subprocess.run(['openssl', 'pkeyutl', '-decrypt', '-inkey', str(key), '-pkeyopt', 'rsa_padding_mode:oaep',
+                    '-in', str(inbox / 'licence.key.enc'), '-out', str(k)], check=True)
+    pdf = pathlib.Path(os.environ['RUNNER_TEMP']) / 'licence.pdf'
+    subprocess.run(['openssl', 'enc', '-d', '-aes-256-cbc', '-pbkdf2', '-in', str(inbox / 'licence.enc'),
+                    '-out', str(pdf), '-pass', f'file:{k}'], check=True)
+    pathlib.Path('out/waiting').unlink()
+    print('licence received:', pdf.stat().st_size, 'bytes, sha256', hashlib.sha256(pdf.read_bytes()).hexdigest()[:16])
+    return pdf
+
+def inspect():
+    app = find_app()
+    vs = versions(app)
+    v = editable_version(vs)
+    print('editable version:', v['id'] if v else None)
+    if v:
+        current_build(v['id'])
+        review_detail(v['id'])
+    builds(app)
+    submissions(app)
+
+def prepare():
+    cfg = json.loads(pathlib.Path('asc/plan.json').read_text())
+    app = find_app()
+    v = editable_version(versions(app))
+    if not v:
+        print('!! no editable version'); return 1
+    vid = v['id']
+    bl = [x for x in builds(app) if x[0]['attributes'].get('version') == cfg['build']]
+    if not bl:
+        print('!! build not found'); return 1
+    b, short = bl[0]
+    if v['attributes']['versionString'] != short:
+        r = api('PATCH', f'/v1/appStoreVersions/{vid}', {'data': {'type': 'appStoreVersions', 'id': vid,
+                'attributes': {'versionString': short}}})
+        print('version string ->', short, 'ok' if r else 'FAILED')
+    r = api('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b['id']}})
+    print('build attached:', cfg['build'], 'ok' if r is not None else 'FAILED')
+    rd = review_detail(vid)
+    attrs = {'demoAccountName': os.environ['DEMO_EMAIL'].strip(), 'demoAccountPassword': os.environ['DEMO_PASSWORD'],
+             'demoAccountRequired': True, 'notes': pathlib.Path('asc/notes.txt').read_text().strip()}
+    if rd:
+        r = api('PATCH', f'/v1/appStoreReviewDetails/{rd["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'], 'attributes': attrs}})
+    else:
+        r = api('POST', '/v1/appStoreReviewDetails', {'data': {'type': 'appStoreReviewDetails', 'attributes': attrs,
+                'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': vid}}}}})
+    print('review detail saved:', 'ok' if r else 'FAILED')
+    rd = review_detail(vid)
+    have = set()
+    att = api('GET', f'/v1/appStoreReviewDetails/{rd["id"]}/appStoreReviewAttachments')
+    for x in (att or {}).get('data', []):
+        have.add(x['attributes'].get('fileName'))
+    if 'OmarAlYassi-App-Review-iPhone.mp4' not in have:
+        upload_attachment(rd['id'], 'asc/OmarAlYassi-App-Review-iPhone.mp4', 'OmarAlYassi-App-Review-iPhone.mp4')
+    if 'OmarAlYassi-Trade-License.pdf' not in have:
+        pdf = fetch_licence()
+        if pdf:
+            upload_attachment(rd['id'], pdf, 'OmarAlYassi-Trade-License.pdf')
+    print('--- after prepare')
+    current_build(vid)
+    review_detail(vid)
+    return 0
+
+if __name__ == '__main__':
+    mode = sys.argv[1].strip()
+    print('mode:', mode)
+    rc = {'inspect': inspect, 'prepare': prepare}[mode]()
+    sys.exit(rc or 0)
