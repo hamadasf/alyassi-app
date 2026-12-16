@@ -224,7 +224,7 @@ def attach():
     for x in (att or {}).get('data', []):
         d = api('DELETE', f'/v1/appStoreReviewAttachments/{x["id"]}')
         print('removed attachment:', x['attributes'].get('fileName'), 'ok' if d is not None else 'FAILED')
-    upload_attachment(rd['id'], f, 'OmarAlYassi-App-Review-Video-and-License.mp4')
+    upload_attachment(rd['id'], f, json.loads(pathlib.Path('asc/plan.json').read_text()).get('video', 'OmarAlYassi-App-Review-Video-and-License.mp4'))
     print('--- after attach')
     current_build(vid)
     review_detail(vid)
@@ -351,8 +351,14 @@ def setbuild():
     review_detail(vid)
     return 0
 
+def final():
+    rc = setbuild()
+    if rc:
+        return rc
+    return attach()
+
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild, 'final': final}[mode]()
     sys.exit(rc or 0)

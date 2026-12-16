@@ -1,8 +1,8 @@
 Thank you for the review. Below is the information requested under Guideline 2.1.
 
 1) SCREEN RECORDING
-Attached to this App Review Information: OmarAlYassi-App-Review-Video-and-License.mp4, recorded on build 1.0.159 in the iPhone simulator. The last 23 seconds show our trade license (see 7).
-It shows: browsing a project and its interactive plot plan, the sign-up form, signing in with the demo account, reporting and blocking a member in the group chat, unblocking in More > Settings > Blocked, the account deletion flow in More > Settings > Delete account (stopped at the final confirmation so the demo account stays available for you), and signing out.
+Attached to this App Review Information: OmarAlYassi-App-Review-iPhone-1.0.163.mp4, a screen recording made on a physical iPhone running build 1.0.163 from TestFlight. It starts by launching the app. The last 23 seconds show our trade license (see 7), because only one attachment is allowed.
+It shows: the home screen, a project with its interactive plot plan and plot details, account registration with the e-mailed verification code, the Report and Block buttons on each member's message in the members' group chat, unblocking in More > Settings > Blocked, deleting that new account in More > Settings > Delete account, and signing in with the demo account.
 
 2) APP PURPOSE AND AUDIENCE
 Omar Al Yassi Real Estate is a licensed land brokerage in Sharjah, UAE. The app lets buyers and investors browse the company's land projects, view interactive plot plans with prices, availability and payment plans, share plot details and contact the office. Registered members and brokerage offices can also submit their own land listings, which the company reviews before they are published.
