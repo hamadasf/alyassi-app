@@ -196,3 +196,25 @@ function oay_acc_adm_mail_now() {
 add_filter( 'wp_mail_from_name', function ( $name ) { return ( '' === trim( (string) $name ) || 'wordpress' === strtolower( trim( (string) $name ) ) ) ? 'عمر الياسي للعقارات' : $name; }, 99 );
 /* …and the address: the company's own mailbox instead of WordPress's default «wordpress@…» (same domain, so its SPF/DKIM still apply) */
 add_filter( 'wp_mail_from', function ( $from ) { return 0 === stripos( (string) $from, 'wordpress@' ) ? 'info@omaralyassirealestate.com' : $from; }, 99 );
+
+/* ---------- a log of the site's e-mails (sign-up codes, offers, notices): the last 40, sent or failed, with the error —
+   so a code that "never arrives" can be traced. Addresses are kept half-hidden. Read by a signed-in site admin only. ---------- */
+function oay_mail_log_add( $ok, $to, $subject, $err = '' ) {
+	$l = get_option( 'oay_mail_log', array() ); if ( ! is_array( $l ) ) { $l = array(); }
+	$to = is_array( $to ) ? implode( ',', $to ) : (string) $to;
+	$to = preg_replace_callback( '/([^@,\s]{1,2})[^@,\s]*@/', function ( $m ) { return $m[1] . '***@'; }, $to );
+	array_unshift( $l, array( 't' => time(), 'ok' => $ok ? 1 : 0, 'to' => $to, 's' => mb_substr( preg_replace( '/\d{6}/', '******', (string) $subject ), 0, 80 ), 'e' => mb_substr( (string) $err, 0, 300 ) ) );
+	update_option( 'oay_mail_log', array_slice( $l, 0, 40 ), false );
+}
+add_action( 'wp_mail_failed', function ( $e ) {
+	$d = is_wp_error( $e ) ? (array) $e->get_error_data() : array();
+	oay_mail_log_add( false, $d['to'] ?? '', $d['subject'] ?? '', is_wp_error( $e ) ? $e->get_error_message() : '' );
+} );
+add_action( 'wp_mail_succeeded', function ( $d ) { oay_mail_log_add( true, $d['to'] ?? '', $d['subject'] ?? '' ); } );
+add_action( 'wp_ajax_oay_mail_diag', function () {
+	if ( ! current_user_can( 'manage_options' ) ) { wp_send_json_error( 'forbidden', 403 ); }
+	$smtp = array();
+	foreach ( (array) get_option( 'active_plugins', array() ) as $p ) { if ( preg_match( '/smtp|mail/i', $p ) ) { $smtp[] = $p; } }
+	wp_send_json_success( array( 'log' => get_option( 'oay_mail_log', array() ), 'weekly' => function_exists( 'oay_mail_state' ) ? oay_mail_state() : null,
+		'plugins' => $smtp, 'admin_email' => get_option( 'admin_email' ), 'php_mail' => function_exists( 'mail' ), 'sendmail' => ini_get( 'sendmail_path' ) ) );
+} );
