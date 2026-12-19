@@ -1,0 +1,16 @@
+mode: inspect
+app: 6832879677 عمر الياسي للعقارات
+version: bef64f83-f538-4c91-90e6-3522eef25203 1.0.164 WAITING_FOR_REVIEW WAITING_FOR_REVIEW 2026-12-19T03:34:43-08:00
+version: cfd8d056-ba7f-4169-99cd-9d8c16aefc29 1.0.163 READY_FOR_SALE READY_FOR_DISTRIBUTION 2026-11-09T22:58:36-08:00
+editable version: bef64f83-f538-4c91-90e6-3522eef25203
+version build: 148d95d5-58b3-4234-9467-3a13bb579a09 164
+review detail: 8d4d4942-da91-4855-83c8-38485fb01aeb {'contactFirstName': True, 'contactLastName': True, 'contactPhone': True, 'contactEmail': True, 'demoAccountName': True, 'demoAccountPassword': True, 'demoAccountRequired': True, 'notes': True}
+build: 148d95d5-58b3-4234-9467-3a13bb579a09 short 1.0.164 build 164 VALID  2026-12-16T04:58:39-08:00
+build: cdf18838-aec1-4fab-b3a9-cb62c81da415 short 1.0.163 build 163 VALID  2026-12-16T01:33:25-08:00
+build: 7da75c6f-9c1f-4096-a106-bd33edc3def2 short 1.0.162 build 162 VALID  2026-12-16T01:07:38-08:00
+build: 3b281727-7013-47a5-9ba7-dd1af9758153 short 1.0.161 build 161 VALID  2026-12-16T00:47:31-08:00
+build: 1cfb4e6e-b91d-4daf-b850-06dd60e8697f short 1.0.160 build 160 VALID  2026-12-15T23:59:57-08:00
+submission: dec28664-2279-4ee3-aa8c-8de5f9d36af8 WAITING_FOR_REVIEW 2026-12-19T11:34:59.935Z
+   item: ZGVjMjg2NjQtMjI3OS00ZWUzLWFhOGMtOGRlNWY5ZDM2YWY4fDZ8ODk4MjQxNDY1 READY_FOR_REVIEW version bef64f83-f538-4c91-90e6-3522eef25203
+submission: 252c471b-8a3c-4003-bde2-d040c0b05415 COMPLETE 2026-12-16T09:56:42.627Z
+   item: MjUyYzQ3MWItOGEzYy00MDAzLWJkZTItZDA0MGMwYjA1NDE1fDZ8ODk0OTQ1MjQy APPROVED version cfd8d056-ba7f-4169-99cd-9d8c16aefc29
