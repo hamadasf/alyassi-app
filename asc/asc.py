@@ -381,8 +381,26 @@ def push():
         print('profile:', x['id'], a.get('profileType'), a.get('profileState'), a.get('expirationDate'))
     return 0
 
+def look164():
+    """Read-only: state of the live version, build 164, and what an update version needs."""
+    app = find_app()
+    vs = versions(app)
+    for v in vs:
+        a = v['attributes']
+        print('  release:', a.get('versionString'), a.get('releaseType'), a.get('earliestReleaseDate'))
+    for b, short in builds(app):
+        if b['attributes'].get('version') == '164':
+            ba = b['attributes']
+            print('build 164 usesNonExemptEncryption:', ba.get('usesNonExemptEncryption'), 'processing', ba.get('processingState'), 'expired', ba.get('expired'))
+    if vs:
+        loc = api('GET', f'/v1/appStoreVersions/{vs[0]["id"]}/appStoreVersionLocalizations')
+        for l in (loc or {}).get('data', []):
+            print('localization:', l['attributes'].get('locale'), {k: bool(x) for k, x in l['attributes'].items() if k != 'locale'})
+    submissions(app)
+    return 0
+
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild, 'final': final, 'push': push}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild, 'final': final, 'push': push, 'look164': look164}[mode]()
     sys.exit(rc or 0)
