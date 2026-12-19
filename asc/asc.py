@@ -399,8 +399,69 @@ def look164():
     submissions(app)
     return 0
 
+def update164():
+    """Make version 1.0.164 (push notifications), attach build 164, fill What's New and review info, submit."""
+    app = find_app()
+    vs = versions(app)
+    v = editable_version(vs)
+    if v and v['attributes'].get('versionString') != '1.0.164':
+        print('!! another editable version exists:', v['attributes'].get('versionString')); return 1
+    if not v:
+        d = api('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions',
+                'attributes': {'platform': 'IOS', 'versionString': '1.0.164', 'releaseType': 'AFTER_APPROVAL'},
+                'relationships': {'app': {'data': {'type': 'apps', 'id': app}}}}})
+        if not d:
+            print('!! could not create 1.0.164'); return 1
+        v = d['data']
+        print('created version 1.0.164:', v['id'])
+    vid = v['id']
+    bl = [b for b, short in builds(app) if b['attributes'].get('version') == '164']
+    if not bl or bl[0]['attributes'].get('usesNonExemptEncryption') is not False:
+        print('!! build 164 missing or encryption answer not set'); return 1
+    r = api('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': bl[0]['id']}})
+    print('build 164 attached:', 'ok' if r is not None else 'FAILED')
+    if r is None:
+        return 1
+    loc = api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations') or {}
+    if not loc.get('data'):
+        print('!! no localizations on the new version'); return 1
+    for l in loc['data']:
+        wn = ('تحديث جديد: إشعارات على الآيفون، يوصلك تنبيه لما سعر قطعة أو حالتها تتغير.' if l['attributes'].get('locale', '').startswith('ar')
+              else 'New: push notifications on iPhone when a plot price or availability changes.')
+        r = api('PATCH', f'/v1/appStoreVersionLocalizations/{l["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id'],
+                'attributes': {'whatsNew': wn}}})
+        print('whats new', l['attributes'].get('locale'), 'ok' if r else 'FAILED')
+        if not r:
+            return 1
+    attrs = {'demoAccountName': os.environ['DEMO_EMAIL'].strip(), 'demoAccountPassword': os.environ['DEMO_PASSWORD'],
+             'demoAccountRequired': True, 'notes': pathlib.Path('asc/notes-164.txt').read_text().strip()}
+    rd = review_detail(vid)
+    if rd:
+        r = api('PATCH', f'/v1/appStoreReviewDetails/{rd["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'], 'attributes': attrs}})
+    else:
+        r = api('POST', '/v1/appStoreReviewDetails', {'data': {'type': 'appStoreReviewDetails', 'attributes': attrs,
+                'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': vid}}}}})
+    print('review detail saved:', 'ok' if r else 'FAILED')
+    if not r:
+        return 1
+    d = api('POST', '/v1/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
+            'relationships': {'app': {'data': {'type': 'apps', 'id': app}}}}})
+    if not d:
+        return 1
+    sid = d['data']['id']
+    it = api('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems',
+             'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sid}},
+                               'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': vid}}}}})
+    print('submission item:', 'ok' if it else 'FAILED')
+    if not it:
+        return 1
+    r = api('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'submitted': True}}})
+    print('submitted:', sid, 'ok' if r else 'FAILED')
+    print('--- after'); versions(app); current_build(vid); submissions(app)
+    return 0 if r else 1
+
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild, 'final': final, 'push': push, 'look164': look164}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild, 'final': final, 'push': push, 'look164': look164, 'update164': update164}[mode]()
     sys.exit(rc or 0)

@@ -1,0 +1,5 @@
+This update (1.0.164) adds push notifications through OneSignal: members get an alert when a plot's price or availability changes. The app asks for notification permission on first launch, and the user can decline.
+
+Nothing else changed from version 1.0.163, which was approved on Dec 19, 2026. The screen recording, trade license and the rest of the review information sent with 1.0.163 still apply, and we can send them again on request.
+
+Demo account (standard user): see Sign-In Information.
