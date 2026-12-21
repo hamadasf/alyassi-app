@@ -94,6 +94,9 @@ jobs:
         run: |
           KEY="$RUNNER_TEMP/AuthKey_$KID.p8"
           printf '%s\n' "$P8" > "$KEY"
+          # «Sign in with Apple» switched on for the app's identifier (once; the signing profile then carries it)
+          (cd ../.. && KID="$KID" ISS="$ISS" P8="$(cat "$KEY")" node scripts/asc-capability.mjs) || echo "::warning::could not switch on Sign in with Apple"
+
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS")
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
@@ -107,6 +110,7 @@ jobs:
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>aps-environment</key><string>production</string>
+            <key>com.apple.developer.applesignin</key><array><string>Default</string></array>
             <key>application-identifier</key><string>$TEAM.com.omaralyassi.realestate</string>
             <key>com.apple.developer.team-identifier</key><string>$TEAM</string>
           </dict></plist>
@@ -133,6 +137,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa" && unzip -q "$RUNNER_TEMP"/check/*.ipa -d "$RUNNER_TEMP/ipa"
           echo "Signed entitlements:"; codesign -d --entitlements - "$RUNNER_TEMP"/ipa/Payload/*.app 2>/dev/null | tee "$RUNNER_TEMP/ent.txt"
           grep -q aps-environment "$RUNNER_TEMP/ent.txt" || { echo "::error::push entitlement (aps-environment) missing from the App Store build"; exit 1; }
+          grep -q applesignin "$RUNNER_TEMP/ent.txt" || echo "::warning::Sign in with Apple entitlement missing from the App Store build"
           # 2) upload to App Store Connect (TestFlight)
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"

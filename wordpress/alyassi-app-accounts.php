@@ -158,7 +158,7 @@ function oay_acc_new_user( $email, $name, $pass ) {
 }
 
 /* ---------------- account API ---------------- */
-$oay_acc_actions = array( 'register', 'reg_code', 'login', 'google', 'me', 'profile', 'email_code', 'email_change', 'logout', 'meta', 'upload', 'submit', 'mine', 'public', 'delete', 'plotcheck', 'feature',
+$oay_acc_actions = array( 'register', 'reg_code', 'login', 'google', 'apple', 'me', 'profile', 'email_code', 'email_change', 'logout', 'meta', 'upload', 'submit', 'mine', 'public', 'delete', 'plotcheck', 'feature',
 	'forgot', 'delete_account', 'avatar', 'verify_request', 'adm_verifs', 'adm_verify', 'chat_get', 'chat_send', 'chat_unread', 'adm_chats', 'adm_chat', 'adm_chat_send', 'notif_get', 'notif_save', 'group_get', 'group_send', 'group_delete', 'chat_file', 'user_get', 'news', 'rate_send', 'rate_delete', 'track', 'adm_report', 'adm_staff', 'adm_staff_list', 'adm_news_add', 'adm_news_delete', 'adm_news_move', 'adm_news_edit', 'adm_news_speed',
 	'adm_ads', 'adm_review', 'adm_save', 'adm_delete', 'adm_feature', 'adm_users', 'adm_user', 'adm_ident', 'adm_points', 'adm_ban', 'report', 'block', 'blocked', 'adm_reports', 'adm_report_done' );
 foreach ( $oay_acc_actions as $a ) {
@@ -251,6 +251,58 @@ function oay_acc_google() {
 	if ( function_exists( 'oay_2fa_gate' ) ) { oay_2fa_gate( $u ); }   // the management and the managers: a new phone asks for an e-mailed code
 	oay_acc_ok( array( 'token' => oay_acc_issue_token( $u->ID ), 'user' => oay_acc_userdata( $u ) ) );
 }
+/** Sign in with Apple (iPhone app): Apple's signed identity token, checked against Apple's own public keys. */
+const OAY_APPLE_AUDS = array( 'com.omaralyassi.realestate' );
+function oay_b64u( $s ) { return base64_decode( strtr( $s, '-_', '+/' ) . str_repeat( '=', ( 4 - strlen( $s ) % 4 ) % 4 ) ); }
+function oay_der_len( $n ) { if ( $n < 128 ) { return chr( $n ); } $b = ''; while ( $n > 0 ) { $b = chr( $n & 255 ) . $b; $n >>= 8; } return chr( 128 | strlen( $b ) ) . $b; }
+function oay_der_int( $x ) { if ( ord( $x[0] ) > 127 ) { $x = "\0" . $x; } return "\x02" . oay_der_len( strlen( $x ) ) . $x; }
+function oay_jwk_pem( $k ) {
+	$seq  = "\x30" . oay_der_len( strlen( $i = oay_der_int( oay_b64u( $k['n'] ) ) . oay_der_int( oay_b64u( $k['e'] ) ) ) ) . $i;
+	$bit  = "\x03" . oay_der_len( strlen( $seq ) + 1 ) . "\0" . $seq;
+	$alg  = "\x30\x0d\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01\x05\x00";
+	$spki = "\x30" . oay_der_len( strlen( $alg . $bit ) ) . $alg . $bit;
+	return "-----BEGIN PUBLIC KEY-----\n" . chunk_split( base64_encode( $spki ), 64, "\n" ) . "-----END PUBLIC KEY-----\n";
+}
+function oay_apple_keys( $fresh = false ) {
+	$k = $fresh ? false : get_transient( 'oay_apple_jwks' );
+	if ( ! is_array( $k ) ) {
+		$r = wp_remote_get( 'https://appleid.apple.com/auth/keys', array( 'timeout' => 10 ) );
+		$j = json_decode( wp_remote_retrieve_body( $r ), true ); $k = is_array( $j ) && ! empty( $j['keys'] ) ? $j['keys'] : array();
+		if ( $k ) { set_transient( 'oay_apple_jwks', $k, 12 * HOUR_IN_SECONDS ); }
+	}
+	return $k;
+}
+function oay_acc_apple_user( $token, $name ) {
+	$p = explode( '.', (string) $token ); if ( 3 !== count( $p ) ) { return new WP_Error( 'bad', 'تعذّر التحقق من حساب Apple' ); }
+	$h = json_decode( oay_b64u( $p[0] ), true ); $c = json_decode( oay_b64u( $p[1] ), true );
+	if ( ! is_array( $h ) || ! is_array( $c ) || 'RS256' !== ( $h['alg'] ?? '' ) ) { return new WP_Error( 'bad', 'تعذّر التحقق من حساب Apple' ); }
+	$key = null;
+	foreach ( array( false, true ) as $fresh ) { foreach ( oay_apple_keys( $fresh ) as $k ) { if ( ( $k['kid'] ?? '' ) === ( $h['kid'] ?? '-' ) ) { $key = $k; break 2; } } }
+	if ( ! $key || 1 !== openssl_verify( $p[0] . '.' . $p[1], oay_b64u( $p[2] ), oay_jwk_pem( $key ), OPENSSL_ALGO_SHA256 ) ) { return new WP_Error( 'bad', 'تعذّر التحقق من حساب Apple' ); }
+	$aud = is_array( $c['aud'] ?? null ) ? $c['aud'] : array( $c['aud'] ?? '' );
+	if ( 'https://appleid.apple.com' !== ( $c['iss'] ?? '' ) || ! array_intersect( $aud, OAY_APPLE_AUDS ) || (int) ( $c['exp'] ?? 0 ) < time() || empty( $c['sub'] ) ) {
+		return new WP_Error( 'bad', 'تعذّر التحقق من حساب Apple' );
+	}
+	$sub = sanitize_text_field( $c['sub'] ); $email = strtolower( sanitize_email( (string) ( $c['email'] ?? '' ) ) );
+	$u = get_users( array( 'meta_key' => 'oay_apple_sub', 'meta_value' => $sub, 'number' => 1 ) ); $u = $u ? $u[0] : null;
+	if ( ! $u && $email && is_email( $email ) ) { $u = get_user_by( 'email', $email ); }
+	if ( ! $u ) {
+		if ( ! $email || ! is_email( $email ) ) { return new WP_Error( 'mail', 'لم يصلنا بريدك من Apple — من إعدادات الآيفون: Apple ID ← تسجيل الدخول باستخدام Apple، احذف التطبيق ثم حاول مرة أخرى' ); }
+		$nm = trim( sanitize_text_field( (string) $name ) ); if ( '' === $nm ) { $nm = false !== strpos( $email, 'privaterelay.appleid.com' ) ? 'مستخدم Apple' : current( explode( '@', $email ) ); }
+		$uid = oay_acc_new_user( $email, $nm, wp_generate_password( 24 ) ); if ( is_wp_error( $uid ) ) { return $uid; } $u = get_userdata( $uid );
+	}
+	update_user_meta( $u->ID, 'oay_apple_sub', $sub );
+	if ( $email ) { update_user_meta( $u->ID, 'oay_email_verified', 1 ); }
+	return $u;
+}
+function oay_acc_apple() {
+	oay_acc_limit( 'apple', 20 );
+	$u = oay_acc_apple_user( oay_acc_arg( 'credential', 4000 ), oay_acc_arg( 'name', 80 ) );
+	if ( is_wp_error( $u ) ) { oay_acc_err( $u->get_error_message() ); }
+	if ( get_user_meta( $u->ID, 'oay_banned', true ) ) { oay_acc_err( 'هذا الحساب موقوف — تواصل مع الإدارة', 403 ); }
+	if ( function_exists( 'oay_2fa_gate' ) ) { oay_2fa_gate( $u ); }
+	oay_acc_ok( array( 'token' => oay_acc_issue_token( $u->ID ), 'user' => oay_acc_userdata( $u ) ) );
+}
 function oay_acc_me() { $u = oay_acc_need_user(); oay_acc_ok( array( 'user' => oay_acc_userdata( $u ) ) ); }
 function oay_acc_profile() {
 	$u = oay_acc_need_user();
@@ -268,7 +320,7 @@ function oay_acc_email_code() {
 	if ( ! is_email( $new ) ) { oay_acc_err( 'البريد الإلكتروني غير صحيح' ); }
 	if ( strtolower( $u->user_email ) === $new ) { oay_acc_err( 'هذا هو بريدك الحالي' ); }
 	if ( email_exists( $new ) ) { oay_acc_err( 'هذا البريد مسجّل لحساب آخر' ); }
-	if ( ! get_user_meta( $u->ID, 'oay_google_sub', true ) && ! wp_check_password( oay_acc_arg( 'password', 200 ), $u->user_pass, $u->ID ) ) { oay_acc_err( 'كلمة المرور الحالية غير صحيحة' ); }
+	if ( ! get_user_meta( $u->ID, 'oay_google_sub', true ) && ! get_user_meta( $u->ID, 'oay_apple_sub', true ) && ! wp_check_password( oay_acc_arg( 'password', 200 ), $u->user_pass, $u->ID ) ) { oay_acc_err( 'كلمة المرور الحالية غير صحيحة' ); }
 	$key = 'oay_emc_' . $u->ID; $old = get_transient( $key );
 	if ( is_array( $old ) && time() - (int) $old['t'] < 55 ) { oay_acc_err( 'انتظر دقيقة قبل طلب كود جديد' ); }
 	$code = (string) wp_rand( 100000, 999999 );

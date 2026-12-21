@@ -107,6 +107,20 @@ export function googleNative() {
     InAppBrowser.openInSystemBrowser({ url: SITE + '/?oay_app_google=1&dev=' + deviceId(), options: DefaultSystemBrowserOptions }).catch(() => { googleWait = null; ok(null); });
   });
 }
+// iPhone app: «Sign in with Apple» (Apple's own sheet — Face ID, no password, no e-mailed code). The website checks
+// Apple's signed token before it opens or creates the account.
+export async function appleNative() {
+  const { SignInWithApple } = await import('@capacitor-community/apple-sign-in');
+  let r;
+  try { r = await SignInWithApple.authorize({ clientId: 'com.omaralyassi.realestate', redirectURI: SITE + '/', scopes: 'email name' }); }
+  catch (e) { if (/cancel|1001/i.test(String(e && (e.message || e.code)))) return null; throw new Error('تعذّر تسجيل الدخول بـ Apple'); }
+  const x = (r && r.response) || {};
+  if (!x.identityToken) return null;
+  const name = [x.givenName, x.familyName].filter(Boolean).join(' ');
+  const j = await signIn('apple', { credential: x.identityToken, name });
+  session.set(j.token, j.user);
+  return j.user;
+}
 // Web / iPhone: Google's own button, shown inside the page.
 let gsiP = null;
 function loadGsi() {

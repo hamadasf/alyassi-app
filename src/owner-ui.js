@@ -4,7 +4,7 @@ import { phoneField } from './phone.js';
 import { advStrip } from './adv.js';
 import { pickersHTML, bindPickers, pickersError, submitAdv, advMissing, renderAdvReqs, advReqClick } from './advui.js';
 import { Capacitor } from '@capacitor/core';
-import { api, signIn, session, refreshMe, logout, meta, googleNative, googleWebButton, resizePhoto, ownerLands, loadOwnerLands, can, isBroker, shownName } from './owner.js';
+import { api, signIn, session, refreshMe, logout, meta, googleNative, appleNative, googleWebButton, resizePhoto, ownerLands, loadOwnerLands, can, isBroker, shownName } from './owner.js';
 import { contactBar, refLine } from './contact.js';
 import { APP_URL } from './config.js';
 import { renderDealReqs, dealReqClick } from './wallet.js';
@@ -74,7 +74,7 @@ export function accountPage() {
   return `<div class="pad acc">
     <div class="acc-hero2"><img src="assets/mark.png" alt="" onerror="this.remove()"><b>عمر الياسي للعقارات</b><small>OMAR AL YASSI REAL ESTATE</small></div>
     <div class="acc-ttl"><h2 id="accT">تسجيل الدخول</h2><p id="accS">أهلاً بعودتك — تابع أراضيك ومفضلتك وإعلاناتك</p></div>
-    <div id="gwrap" class="gwrap" hidden><div id="gbtn"></div><div class="or"><span>أو بالبريد الإلكتروني</span></div></div>
+    <div id="gwrap" class="gwrap" hidden><div id="abtn"></div><div id="gbtn"></div><div class="or"><span>أو بالبريد الإلكتروني</span></div></div>
     <div class="seg"><button class="on" data-accmode="login">تسجيل الدخول</button><button data-accmode="register">حساب جديد</button></div>
     <form class="accf" id="accForm" novalidate>
       <label data-only="register">الاسم<input name="name" autocomplete="name" maxlength="80"></label>
@@ -206,7 +206,17 @@ export async function initAccount(pg, next) {
   };
   // Google (shown once the office has switched it on)
   try {
-    const m = await meta(); if (!m.google || Capacitor.getPlatform() === 'ios') return;   // App Store: Google sign-in would also need «Sign in with Apple»
+    // iPhone app: «Sign in with Apple» first (the App Store asks for it next to any other account sign-in)
+    if (Capacitor.getPlatform() === 'ios') {
+      pg.querySelector('#gwrap').hidden = false;
+      pg.querySelector('#abtn').innerHTML = '<button class="btn abtn block" type="button"><svg viewBox="0 0 814 1000" width="18" height="20" fill="currentColor"><path d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 201-1 3-21 72-69 142-43 62-88 123-156 123s-85-39-163-39c-76 0-103 41-165 41s-106-58-156-128C47 790 0 663 0 543c0-194 126-297 250-297 66 0 121 43 162 43 39 0 101-46 176-46 28 0 131 3 200 98zM554 159c31-37 53-88 53-139 0-7-1-14-2-20-50 2-110 34-146 76-28 32-55 83-55 135 0 8 1 16 2 18 3 1 9 2 14 2 45 0 102-30 134-72z"/></svg> المتابعة باستخدام Apple</button>';
+      pg.querySelector('#abtn button').onclick = async (e) => {
+        const b = e.currentTarget; b.disabled = true; err.hidden = true;
+        try { const u = await appleNative(); if (u) done(u); } catch (ex) { err.textContent = ex.message; err.hidden = false; }
+        b.disabled = false;
+      };
+    }
+    const m = await meta(); if (!m.google) return;
     const wrap = pg.querySelector('#gwrap'); wrap.hidden = false;
     if (native) {
       pg.querySelector('#gbtn').innerHTML = '<button class="btn gbtn block" type="button"><svg viewBox="0 0 48 48" width="22" height="22"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.8 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg> المتابعة بحساب جوجل</button>';
