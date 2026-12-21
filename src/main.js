@@ -698,40 +698,58 @@ function landCard(l) {
    the pictures the projects map already uses; until they are known the card shows the website's picture */
 const COVER_BASE = (/github\.io$/.test(location.hostname) ? '' : 'https://hamadasf.github.io/alyassi-app/') + 'mapimg/';
 const NO_COVER = new Set(['houshi-marwan']);   // its plan picture holds only a few plots — the website's picture reads better
-let COVERS = (() => { try { return JSON.parse(localStorage.getItem('oay:covers')) || {}; } catch { return {}; } })();
-const coverOf = (slug) => COVERS[slug] && !NO_COVER.has(slug) ? COVER_BASE + COVERS[slug] : '';
+let COVERS = (() => { try { return JSON.parse(localStorage.getItem('oay:covers2')) || {}; } catch { return {}; } })();
+const coverOf = (slug) => COVERS[slug] && !NO_COVER.has(slug) ? COVER_BASE + COVERS[slug].file : '';
 (async () => {
   try {
     const j = await (await fetch(COVER_BASE + 'index.json', { cache: 'no-cache' })).json(); const m = {};
-    for (const [k, v] of Object.entries(j || {})) if (v && v.file && v.cut && !NO_COVER.has(k)) m[k] = v.file;
+    for (const [k, v] of Object.entries(j || {})) if (v && v.file && v.cut && !NO_COVER.has(k)) m[k] = { file: v.file, w: v.w, h: v.h, mpp: v.mpp || 0, ppu: v.ppu || 0, ctr: v.ctr || null };
     if (JSON.stringify(m) === JSON.stringify(COVERS)) return;
-    COVERS = m; try { localStorage.setItem('oay:covers', JSON.stringify(m)); } catch { /* full */ }
-    document.querySelectorAll('[data-cover]').forEach((el) => { const u = coverOf(el.dataset.cover), im = el.querySelector('img'); if (u && im) { im.src = u; el.classList.add('cover'); } });
+    COVERS = m; try { localStorage.removeItem('oay:covers'); localStorage.setItem('oay:covers2', JSON.stringify(m)); } catch { /* full */ }
+    document.querySelectorAll('[data-cover]').forEach((el) => { const u = coverOf(el.dataset.cover), im = el.querySelector('img:not(.cv-mark)'); if (u && im) { im.src = u; el.classList.add('cover'); } });
+    placeMaps(true);
   } catch { /* offline: the website's pictures */ }
 })();
-/* a faint street map of the project's own place behind its cover (Esri tiles, as on the projects map) */
+
+/* the street map of the project's own place behind its cover, laid exactly under the plan: same middle, same turn and
+   same scale as the projects map places it (Esri tiles, as on that map), faint */
 let GEO = (() => { try { return JSON.parse(localStorage.getItem('oay:cvgeo')) || {}; } catch { return {}; } })();
-function cvMap(slug) {
-  const c = GEO[slug]; if (!c) return '';
-  const z = 15, n = Math.pow(2, z), s = Math.sin(c[0] * Math.PI / 180);
-  const fx = (c[1] + 180) / 360 * n, fy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n, x0 = Math.floor(fx) - 2, y0 = Math.floor(fy) - 1;
+const TILE = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/';
+function placeMap(ph) {
+  const slug = ph.dataset.cover, cv = COVERS[slug], g = GEO[slug], old = ph.querySelector('.cv-map');
+  if (!cv || !cv.mpp || !cv.ppu || !cv.ctr || !g || !ph.classList.contains('cover')) { if (old) old.remove(); return; }
+  const W = ph.clientWidth, Hh = ph.clientHeight; if (!W || !Hh) return;
+  const cw = W - 32, ch = Hh - 40, d = Math.min(cw / cv.w, ch / cv.h);   // the plan picture: contained in the padded box
+  const X = 16 + (cw - cv.w * d) / 2 + cv.ctr[0] * d, Y = 18 + (ch - cv.h * d) / 2 + cv.ctr[1] * d;
+  const [lat, lng] = g, rot = +g[2] || 0, k = +g[3] || 1, sx = +g[4] || 1, sy = +g[5] || 1;
+  const mPerPx = cv.mpp * k / (d * cv.ppu), eq = 40075016.686 * Math.cos(lat * Math.PI / 180) / 256;
+  const z = Math.max(10, Math.min(18, Math.floor(Math.log2(eq / mPerPx)))), S = eq / Math.pow(2, z) / mPerPx;   // S: 1–2
+  const n = Math.pow(2, z), sn = Math.sin(lat * Math.PI / 180), fx = (lng + 180) / 360 * n, fy = (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * n;
+  const R = Math.hypot(Math.max(X, W - X), Math.max(Y, Hh - Y)) / (256 * S) / Math.min(Math.abs(sx), Math.abs(sy), 1) + 0.2;
+  const x0 = Math.floor(fx - R), x1 = Math.floor(fx + R), y0 = Math.max(0, Math.floor(fy - R)), y1 = Math.min(n - 1, Math.floor(fy + R));
   const img = [], pos = [];
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { img.push(`url(https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y0 + j}/${x0 + i})`); pos.push(`${i * 256}px ${j * 256}px`); }
-  const dx = Math.round((fx - x0) * 256), dy = Math.round((fy - y0) * 256);
-  return `<i class="cv-map" style="background-image:${img.join(',')};background-position:${pos.join(',')};margin-left:-${dx}px;margin-top:-${dy}px"></i>`;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { img.push(`url(${TILE}${z}/${y}/${((x % n) + n) % n})`); pos.push(`${(x - x0) * 256}px ${(y - y0) * 256}px`); }
+  const ox = (fx - x0) * 256, oy = (fy - y0) * 256;
+  const el = old || document.createElement('i'); el.className = 'cv-map';
+  el.style.cssText = `width:${(x1 - x0 + 1) * 256}px;height:${(y1 - y0 + 1) * 256}px;left:${X - ox}px;top:${Y - oy}px;transform-origin:${ox}px ${oy}px;` +
+    `transform:scale(${1 / sx},${1 / sy}) rotate(${-rot}deg) scale(${S});background-image:${img.join(',')};background-position:${pos.join(',')}`;
+  if (!old) ph.prepend(el);
 }
+function placeMaps(all) { document.querySelectorAll('.ph.cover[data-cover]').forEach((ph) => { if (all || !ph.querySelector('.cv-map')) placeMap(ph); }); }
 let geoAsked = false;
 function fillCvMaps() {
+  requestAnimationFrame(() => placeMaps(false));
   if (geoAsked) return; geoAsked = true;
   projGeo(DATA().projects || []).then((g) => {
     GEO = g; try { localStorage.setItem('oay:cvgeo', JSON.stringify(g)); } catch { /* full */ }
-    document.querySelectorAll('.ph.cover[data-cover]').forEach((el) => { if (!el.querySelector('.cv-map')) el.insertAdjacentHTML('afterbegin', cvMap(el.dataset.cover)); });
+    placeMaps(true);
   }).catch(() => { geoAsked = false; });
 }
+addEventListener('resize', () => placeMaps(true));
 function projectCard(p, wide) {
   setTimeout(fillCvMaps, 0);
   return `<article class="card proj${wide ? ' wide' : ''}" data-project="${esc(p.slug)}">
-    <div class="ph ${coverOf(p.slug) ? 'cover' : ''}" data-cover="${esc(p.slug)}">${cvMap(p.slug)}<img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
+    <div class="ph ${coverOf(p.slug) ? 'cover' : ''}" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
       <img class="cv-mark" src="${EMBLEM}" alt="">
       <span class="badge ${/متاحة/.test(availText(p)) ? 'av' : 'sold'}">${availText(p)}</span></div>
     <div class="body"><h3>${esc(p.name)}</h3>${p.sub ? `<div class="meta">${I.pin}<span>${esc(p.sub)}</span></div>` : ''}${ownPills(p.slug)}

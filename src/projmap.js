@@ -41,7 +41,7 @@ export async function projGeo(projects) {
 }
 
 /* ---- the project's own plan laid on the map at its real size (from the plots' areas), turned as the admin set it ---- */
-function planMpp(p) {   // metres per plan unit, from the plots whose area is known
+export function planMpp(p) {   // metres per plan unit, from the plots whose area is known
   const r = [];
   for (const l of p.all || p.lands || []) {   // a part: the whole project's plots (both parts at one scale)
     if (!l.poly || l.poly.length < 3 || !(+l.ft > 0)) continue;
@@ -51,6 +51,7 @@ function planMpp(p) {   // metres per plan unit, from the plots whose area is kn
   if (!r.length) {   // no plot listed yet (الصجعة): the unlisted plots' areas, on their outlines once loaded
     const O = OUTL[p.slug];
     if (O) { const ft = {}; for (const q of p.na || []) if (+q[2] > 0) ft[String(q[0])] = +q[2];
+      for (const l of p.all || p.lands || []) if (+l.ft > 0) ft[String(l.n)] = +l.ft;   // listed plots with no outline of their own here
       for (const o of O) { const f = ft[o[0]]; if (!f) continue; const c = o[2]; let a = 0;
         for (let i = 0, j = c.length - 2; i < c.length; j = i, i += 2) a += (c[j] + c[i]) * (c[j + 1] - c[i + 1]);
         a = Math.abs(a / 2); if (a > 4) r.push(Math.sqrt(f * 0.09290304 / a)); if (r.length > 400) break; } }

@@ -18,7 +18,7 @@ const sha = (x) => createHash('sha1').update(x).digest('hex').slice(0, 12);
 // the drawing code itself is part of the key: a change to it redraws every picture
 const code = sha(readFileSync('src/projmap.js') + readFileSync('src/planloc.js') + readFileSync('src/data.js'));
 
-await build({ stdin: { contents: "import { planPicture, mapItems } from './src/projmap.js'; window.MP = { planPicture, mapItems };", resolveDir: process.cwd() },
+await build({ stdin: { contents: "import { planPicture, mapItems, planMpp } from './src/projmap.js'; window.MP = { planPicture, mapItems, planMpp };", resolveDir: process.cwd() },
   bundle: true, format: 'iife', outfile: '.mapimg/bundle.js', logLevel: 'error', define: { __VERSION__: '"ci"', __SNAPSHOT__: 'false' } });
 const page = '<!doctype html><meta charset="utf-8"><style>@font-face { font-family: Tajawal; font-weight: 700; src: url(fonts/tajawal-arabic-700.woff2); }</style><body><script src="mp-bundle.js"></script></body>';
 
@@ -55,7 +55,10 @@ for (const { p, base } of items) {
           const c = await new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = r.src; });
           const cv = document.createElement('canvas'); cv.width = c.naturalWidth; cv.height = c.naturalHeight; cv.getContext('2d').drawImage(c, 0, 0);
           const transparent = r.src.startsWith('data:image/png');
-          res[it.key] = { b64: cv.toDataURL(transparent ? 'image/webp' : 'image/jpeg', 0.86).split(',')[1], ext: transparent ? 'webp' : 'jpg', cut: r.cut, box: r.box || null, w: cv.width, h: cv.height };
+          const bx = r.box || [0, 0, it.map.w, it.map.h], ppu = cv.width / Math.max(1, bx[2] - bx[0]);   // the plan's middle on the picture, and its scale: the cover lays the real street map under it
+          const mpp = window.MP.planMpp(it) || 0, r4 = (v) => Math.round(v * 1e4) / 1e4;
+          res[it.key] = { b64: cv.toDataURL(transparent ? 'image/webp' : 'image/jpeg', 0.86).split(',')[1], ext: transparent ? 'webp' : 'jpg', cut: r.cut, box: r.box || null, w: cv.width, h: cv.height,
+            mpp: r4(mpp), ppu: r4(ppu), ctr: [Math.round((it.map.w / 2 - bx[0]) * ppu), Math.round((it.map.h / 2 - bx[1]) * ppu)] };
         }
         return res;
       }, p);
@@ -63,7 +66,7 @@ for (const { p, base } of items) {
       const meta = {};
       for (const [key, x] of Object.entries(out)) {
         const buf = Buffer.from(x.b64, 'base64'), file = `${key}.${sha(buf)}.${x.ext}`;
-        writeFileSync(`${cached}/${file}`, buf); meta[key] = { file, cut: x.cut, box: x.box, w: x.w, h: x.h };
+        writeFileSync(`${cached}/${file}`, buf); meta[key] = { file, cut: x.cut, box: x.box, w: x.w, h: x.h, mpp: x.mpp, ppu: x.ppu, ctr: x.ctr };
         console.log(`${key}: ${x.w}×${x.h} ${Math.round(buf.length / 1024)} KB`);
       }
       writeFileSync(`${cached}/index.json`, JSON.stringify(meta));
