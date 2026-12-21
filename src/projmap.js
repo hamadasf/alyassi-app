@@ -41,8 +41,16 @@ function planMpp(p) {   // metres per plan unit, from the plots whose area is kn
     let a = 0; for (let i = 0, j = l.poly.length - 1; i < l.poly.length; j = i++) a += (l.poly[j][0] + l.poly[i][0]) * (l.poly[j][1] - l.poly[i][1]);
     a = Math.abs(a / 2); if (a > 4) r.push(Math.sqrt(l.ft * 0.09290304 / a));
   }
+  if (!r.length) {   // no plot listed yet (الصجعة): the unlisted plots' areas, on their outlines once loaded
+    const O = OUTL[p.slug];
+    if (O) { const ft = {}; for (const q of p.na || []) if (+q[2] > 0) ft[String(q[0])] = +q[2];
+      for (const o of O) { const f = ft[o[0]]; if (!f) continue; const c = o[2]; let a = 0;
+        for (let i = 0, j = c.length - 2; i < c.length; j = i, i += 2) a += (c[j] + c[i]) * (c[j + 1] - c[i + 1]);
+        a = Math.abs(a / 2); if (a > 4) r.push(Math.sqrt(f * 0.09290304 / a)); if (r.length > 400) break; } }
+  }
   if (!r.length) return 0; r.sort((a, b) => a - b); return r[r.length >> 1];
 }
+const OUTL = {};   // the plots' outlines by project, kept once loaded (the scale of a project with no listed plot comes from them)
 /* the project on the map: its plots alone (no plan picture, no rectangle) — each in its kind's colour, the listed ones in
    their status colour, on a see-through picture */
 const SCOL = { av: [22, 163, 74], res: [217, 119, 6], sold: [220, 38, 38] };
@@ -70,6 +78,7 @@ async function plotOutlines(p) {
   const raw = rawPlots(p.slug); let O;
   if (raw && raw.length) O = raw.filter((q) => Array.isArray(q[6]) && q[6].length > 2).map((q) => [String(q[0]), q[1], q[6].flat()]);
   else { const r = await fetch(`outlines/${encodeURIComponent(p.slug)}.json`, { cache: 'no-cache' }); if (!r.ok) throw new Error('outlines'); O = await r.json(); }
+  OUTL[p.slug] = O;
   return p.part ? O.filter((o) => p.part.kinds.includes(o[1])) : O;   // a project sold in parts: this part's plots only
 }
 /** the map items: one per project, or one per part of a project sold in parts (مزيرعة A / B — each placed on its own) */
@@ -252,6 +261,15 @@ export async function initMapPage(pg) {
   const loadEl = pg.querySelector('.pmap-load'), card = pg.querySelector('.pmap-card');
   let L, have;
   try { [L, have] = await Promise.all([loadLeaflet(), coords(projects)]); } catch { loadEl.innerHTML = `${I.wifi}<span>تعذّر تحميل الخريطة — تأكد من الاتصال بالإنترنت</span>`; return; }
+  // a project with no listed plot: its outlines first, for the size of its plan on the map
+  await Promise.all(projects.filter((p) => p.map && !planMpp(p)).map((p) => plotOutlines(p).catch(() => null)));
+  // a project not placed yet (no map link, no pin): beside its sister project (الصجعة A by الصجعة B) until the management pins it
+  const fam = (k) => k.replace(/-(a|b|p\d|part\d)$/i, '');
+  for (const p of projects) {
+    if (have[p.key] && have[p.key].c) continue;
+    const sis = projects.find((q) => q.key !== p.key && fam(q.key) === fam(p.key) && have[q.key] && have[q.key].c) || projects.find((q) => q.key !== p.key && have[q.key] && have[q.key].c && (q.key.startsWith(fam(p.key)) || p.key.startsWith(fam(q.key))));
+    if (sis) { const v = have[sis.key].c; have[p.key] = { loc: p.loc || '', c: [v[0] - 0.004, v[1] + 0.004, v[2] || 0, v[3] || 1] }; }
+  }
   const pins = projects.map((p) => { const v = have[p.key] && have[p.key].c; return v ? { p, c: [v[0], v[1]], g: { c: [v[0], v[1]], rot: +v[2] || 0, k: +v[3] || 1, sx: +v[4] || 1, sy: +v[5] || 1 } } : null; }).filter(Boolean);
   if (!pins.length && !admin) { loadEl.innerHTML = `${I.map}<span>مواقع المشاريع غير متوفرة بعد — حاول لاحقاً</span>`; return; }
   loadEl.remove();

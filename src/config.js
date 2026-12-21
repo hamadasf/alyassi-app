@@ -12,6 +12,7 @@ export const CONTACT = {
   address: 'الشارقة، شارع مليحة، مكتب رقم 2',
   instagram: 'https://www.instagram.com/omaralyassi.uae3',
   facebook: 'https://www.facebook.com/profile.php?id=61590477670523',
+  map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('عمر الياسي للعقارات، شارع مليحة، الشارقة'),   // the office on the map
 };
 
 export const APP_URL = 'https://hamadasf.github.io/alyassi-app/';

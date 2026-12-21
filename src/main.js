@@ -155,8 +155,9 @@ document.addEventListener('click', (e) => {
 }, true);
 /** a project's count on its card: the available plots, or — when none is offered — the sold ones / the plot count */
 function availText(p) {
-  if (p.available) return `${p.available} متاحة`;
-  if (p.sold) return `${p.sold} مباعة`;
+  const L = p.lands || [], av = p.available || L.filter((l) => l.status === 'av').length, sold = p.sold || L.filter((l) => l.status === 'sold').length;
+  if (av) return `${av} متاحة`;
+  if (sold) return `${sold} مباعة`;
   const n = (p.lands || []).length + (p.na || []).length; return n ? `${n} قطعة` : 'تواصل للتفاصيل';
 }
 /** the projects filter: a project («slug») or one part of a project sold in parts («slug~B») */
@@ -693,10 +694,25 @@ function landCard(l) {
   </article>`;
 }
 
+/* the projects' covers, one look for all: each project's own plan (its plots in colour, cut to its edge) on the brand's navy with a gold frame —
+   the pictures the projects map already uses; until they are known the card shows the website's picture */
+const COVER_BASE = (/github\.io$/.test(location.hostname) ? '' : 'https://hamadasf.github.io/alyassi-app/') + 'mapimg/';
+let COVERS = (() => { try { return JSON.parse(localStorage.getItem('oay:covers')) || {}; } catch { return {}; } })();
+const coverOf = (slug) => COVERS[slug] ? COVER_BASE + COVERS[slug] : '';
+(async () => {
+  try {
+    const j = await (await fetch(COVER_BASE + 'index.json', { cache: 'no-cache' })).json(); const m = {};
+    for (const [k, v] of Object.entries(j || {})) if (v && v.file && v.cut) m[k] = v.file;
+    if (JSON.stringify(m) === JSON.stringify(COVERS)) return;
+    COVERS = m; try { localStorage.setItem('oay:covers', JSON.stringify(m)); } catch { /* full */ }
+    document.querySelectorAll('[data-cover]').forEach((el) => { const u = coverOf(el.dataset.cover), im = el.querySelector('img'); if (u && im) { im.src = u; el.classList.add('cover'); } });
+  } catch { /* offline: the website's pictures */ }
+})();
 function projectCard(p, wide) {
   return `<article class="card proj${wide ? ' wide' : ''}" data-project="${esc(p.slug)}">
-    <div class="ph"><img loading="lazy" decoding="async" src="${esc(p.poster)}" alt="" onerror="this.style.opacity=0">
-      <span class="badge ${p.available ? 'av' : 'sold'}">${availText(p)}</span></div>
+    <div class="ph ${coverOf(p.slug) ? 'cover' : ''}" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
+      <img class="cv-mark" src="${EMBLEM}" alt="">
+      <span class="badge ${/متاحة/.test(availText(p)) ? 'av' : 'sold'}">${availText(p)}</span></div>
     <div class="body"><h3>${esc(p.name)}</h3>${p.sub ? `<div class="meta">${I.pin}<span>${esc(p.sub)}</span></div>` : ''}${ownPills(p.slug)}
       ${wide ? `<button class="btn wa block pshare" data-pshare="${esc(p.slug)}">${I.wa} مشاركة المشروع PDF</button>` : ''}</div>
   </article>`;
@@ -774,7 +790,7 @@ function oMiniCard(x) {
     <span class="mc-b"><span class="mc-top"><b>${esc(x.title || 'أرض للبيع')}</b></span><small>${esc(x.seller || '')}</small><span class="mc-sp">${I.area}${x.area ? money(x.area) + ' قدم²' : '—'}</span><em>${x.price ? money(x.price) + ' د.إ' : 'السعر عند الاستفسار'}</em></span></button>`;
 }
 function projMini(p) {
-  return `<button class="pmc" data-project="${esc(p.slug)}"><img loading="lazy" src="${esc(p.poster)}" alt="" onerror="this.style.opacity=0"><span><b>${esc(p.name)}</b><small>${availText(p)}</small></span></button>`;
+  return `<button class="pmc${coverOf(p.slug) ? ' cover' : ''}" data-project="${esc(p.slug)}" data-cover="${esc(p.slug)}"><img loading="lazy" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0"><span><b>${esc(p.name)}</b><small>${availText(p)}</small></span></button>`;
 }
 function homeLandsHTML(av, fresh, featured, best) {
   const own = ownerLands();

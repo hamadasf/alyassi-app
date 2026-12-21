@@ -147,16 +147,28 @@ export async function doLogout() { await logout(); H.toast('تم تسجيل ال
 
 /* ================= «من نحن» — inside the app; the text under «عن الشركة» comes from the website's About page ================= */
 const ABOUT_DEF = '<p>عمر الياسي للعقارات شركة عقارية في الشارقة، نساعد عملاءنا في اختيار الأرض المناسبة للسكن أو التطوير أو الاستثمار في الشارقة، بخيارات تنافسية وخطط سداد مرنة، مع متابعة كاملة من أول استفسار حتى تسجيل الأرض.</p>';
+/** the website's contact lines made tappable: each mobile number opens WhatsApp, the e-mail the mail app, Instagram its page,
+    the address the office on the map, and «تصفح الأراضي المتاحة» the lands */
+function aboutLinks(html) {
+  const { CONTACT } = H, wa = (n) => 'https://wa.me/971' + n.replace(/\D/g, '').replace(/^0/, '');
+  return String(html)
+    .replace(/(?<![\d>])(05\d[\s-]?\d{3}[\s-]?\d{4})(?!\d)/g, (m) => `<a class="ab-link" href="${wa(m)}" data-ext dir="ltr">${m}</a>`)
+    .replace(/([\w.+-]+@[\w-]+\.[\w.]+)/g, '<a class="ab-link" href="mailto:$1" dir="ltr">$1</a>')
+    .replace(/(إنستقرام|إنستغرام|انستقرام|انستغرام|Instagram)\s*[:：]?\s*@?([\w.]{3,40})/gi, (m, a, h) => `${a} <a class="ab-link" href="https://www.instagram.com/${h.replace(/\.$/, '')}" data-ext dir="ltr">@${h}</a>`)
+    .replace(/(<p[^>]*>)([^<]*(?:العنوان)[^<]*)(<\/p>)/g, (m, a, t, b) => `${a}<a class="ab-link" href="${CONTACT.map}" data-ext>${t}</a>${b}`)
+    .replace(/(<p[^>]*>)([^<]*تصف[ّ]?ح الأراضي المتاحة[^<]*)(<\/p>)/g, '$1<button class="ab-link ab-btn" data-tab="lands">$2 ‹</button>$3')
+    .replace(/((?:>|<a[^>]*>)\s*)(الهاتف|البريد الإلكتروني|البريد|إنستقرام|إنستغرام|انستقرام|العنوان)\s*[:：]?\s*/g, '$1<b>$2:</b> ');
+}
 const aboutGet = () => { try { return JSON.parse(localStorage.getItem('oay:about')) || null; } catch { return null; } };
 export function aboutPage() {
-  const { I, CONTACT, waLink, LOGO, DATA } = H; const d = DATA();
+  const { I, CONTACT, waLink, DATA } = H; const d = DATA();
   const sold = d.lands.filter((l) => l.status === 'sold').length, av = d.lands.filter((l) => l.status === 'av').length;
   const c = aboutGet();
   return `<div class="aboutpg">
-    <section class="ab-hero"><div class="ab-logo"><img src="${LOGO}" alt="عمر الياسي للعقارات"></div>
+    <section class="ab-hero"><div class="ab-logo"><img src="${H.EMBLEM}" alt=""><div class="ab-word"><b>عمر الياسي للعقارات</b><span dir="ltr">Omar Al Yassi Real Estate</span></div></div>
       <p>شريكك الموثوق في أراضي الشارقة</p></section>
     <div class="ab-stats"><div><b>${d.projects.length || '—'}</b><span>مشروع</span></div><div><b>${av || '—'}</b><span>أرض متاحة</span></div><div><b>${sold || '—'}</b><span>تم بيعها</span></div></div>
-    <section class="ab-sec"><h3>${I.building} عن الشركة</h3><div class="ab-body" id="abBody">${c && c.html ? c.html : ABOUT_DEF}</div></section>
+    <section class="ab-sec"><h3>${I.building} عن الشركة</h3><div class="ab-body" id="abBody">${aboutLinks(c && c.html ? c.html : ABOUT_DEF)}</div></section>
     <section class="ab-sec"><h3>${I.star} لماذا عمر الياسي؟</h3><div class="ab-why">
       <div>${I.map}<b>مخططات تفاعلية</b><span>شاهد موقع كل أرض ومساحتها وحالتها على المخطط مباشرة</span></div>
       <div>${I.calc}<b>خطط سداد مرنة</b><span>دفعات وأقساط واضحة لكل أرض قبل أن تقرر</span></div>
@@ -164,7 +176,7 @@ export function aboutPage() {
       <div>${I.chat}<b>متابعة حتى التسجيل</b><span>فريقنا معك من أول استفسار حتى نقل الملكية</span></div></div></section>
     <section class="ab-sec"><h3>${I.phone} تواصل معنا</h3>
       <div class="ab-cta"><a class="btn primary" href="tel:${CONTACT.phone}">${I.phone} اتصل بنا</a><a class="btn wa" href="${waLink('مرحباً، أرغب بالاستفسار عن الأراضي المتاحة')}" data-ext>${I.wa} واتساب</a></div>
-      <div class="ab-lines"><span>${I.pin}${CONTACT.address}</span><span dir="ltr">${I.phone}${CONTACT.phoneLabel}</span><a href="${CONTACT.instagram}" data-ext>${I.ig}<span dir="ltr">@omaralyassi.uae3</span></a></div></section>
+      <div class="ab-lines"><a href="${CONTACT.map}" data-ext>${I.pin}${CONTACT.address}</a><a href="tel:${CONTACT.phone}"><span dir="ltr">${I.phone}${CONTACT.phoneLabel}</span></a><a href="${CONTACT.instagram}" data-ext>${I.ig}<span dir="ltr">@omaralyassi.uae3</span></a></div></section>
   </div>`;
 }
 /** the About page text from the website (WordPress REST), cleaned to plain headings / paragraphs / lists; kept on the phone */
@@ -182,7 +194,7 @@ export async function initAbout(pg) {
     });
     const html = out.join(''); if (html.length < 80) return;
     try { localStorage.setItem('oay:about', JSON.stringify({ t: Date.now(), html })); } catch { /* private mode */ }
-    if (box && box.isConnected) box.innerHTML = html;
+    if (box && box.isConnected) box.innerHTML = aboutLinks(html);
   } catch { /* offline: keep what we have */ }
 }
 
@@ -196,7 +208,7 @@ export function contactPage() {
       <a class="citem" href="${waLink('مرحباً، أرغب بالاستفسار عن الأراضي المتاحة')}" data-ext>${I.wa}<div><b>واتساب</b><span dir="ltr">${CONTACT.whatsappLabel}</span></div></a>
       <a class="citem" href="tel:${CONTACT.office}">${I.office}<div><b>هاتف المكتب</b><span dir="ltr">${CONTACT.officeLabel}</span></div></a>
       <a class="citem" href="mailto:${CONTACT.email}">${I.mail}<div><b>البريد الإلكتروني</b><span>${CONTACT.email}</span></div></a>
-      <div class="citem">${I.pin}<div><b>العنوان</b><span>${CONTACT.address}</span></div></div>
+      <a class="citem" href="${CONTACT.map}" data-ext>${I.pin}<div><b>العنوان</b><span>${CONTACT.address}</span></div></a>
     </div>
     <div class="social"><a href="${CONTACT.instagram}" data-ext>${I.ig} إنستغرام</a><a href="${CONTACT.facebook}" data-ext>${I.fb} فيسبوك</a></div>
     <div class="clist"><button class="citem" data-web="${SITE}">${I.globe}<div><b>الموقع الإلكتروني</b><span>omaralyassirealestate.com</span></div></button></div>

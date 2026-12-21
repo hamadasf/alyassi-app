@@ -70,8 +70,10 @@ function oay_proj_lines_seed() {   // from the office: who may own in each proje
 	);
 }
 /** the projects still in the infrastructure works (Asas's announcement, 24 Sep 2026): never «جاهزة للبناء» on a post or a badge */
-const OAY_INFRA_SLUGS = array( 'dabdaba-north', 'basateen-al-zubair', 'houshi', 'blaida-1', 'blaida-2', 'blaida-3', 'al-ruwaidat', 'al-mutraq', 'industrial4', 'muhathab', 'al-sajaa', 'sajaa' );
+const OAY_INFRA_SLUGS = array( 'dabdaba-north', 'houshi', 'blaida-1', 'blaida-2', 'blaida-3', 'al-ruwaidat', 'al-mutraq', 'industrial4', 'muhathab', 'al-sajaa', 'sajaa' );
 const OAY_INFRA_LINE  = 'البنية التحتية قيد التنفيذ';
+/** ready to build (the management's word): the «جاهزة للبناء» filter and badge whatever their post lines say */
+const OAY_READY_SLUGS = array( 'al-falah', 'al-sahma', 'basateen-al-zubair', 'rawdat-al-qurt', 'muzaira' );
 function oay_proj_infra( $slug ) { return in_array( $slug, OAY_INFRA_SLUGS, true ); }
 function oay_proj_lines_all() {
 	$m = get_option( 'oay_proj_lines', null ); $m = is_array( $m ) ? $m + oay_proj_lines_seed() : oay_proj_lines_seed();
@@ -102,10 +104,11 @@ function oay_acc_proj_lines_save() {
 /** for everyone (the app's filter «التملّك» / «جاهزة للبناء» and the badges): who may own in each project, and whether it is ready to build */
 function oay_acc_proj_public() {
 	$out = array();
-	foreach ( oay_proj_lines_all() as $slug => $l ) {
+	$all = oay_proj_lines_all(); foreach ( OAY_READY_SLUGS as $r ) { if ( ! isset( $all[ $r ] ) ) { $all[ $r ] = array(); } }
+	foreach ( $all as $slug => $l ) {
 		$txt = ( $l['p1'] ?? '' ) . ' ' . ( $l['p2'] ?? '' ) . ' ' . ( $l['sub'] ?? '' );
 		$own = false !== mb_strpos( $txt, 'جميع الجنسيات' ) || false !== mb_strpos( $txt, 'لكل الجنسيات' ) ? 'all' : ( false !== mb_strpos( $txt, 'للعرب' ) || false !== mb_strpos( $txt, 'جميع العرب' ) ? 'arab' : '' );
-		$out[ $slug ] = array( 'own' => $own, 'ready' => empty( $l['infra'] ) && false !== mb_strpos( $txt, 'جاهز' ), 'infra' => ! empty( $l['infra'] ), 'note' => mb_substr( (string) ( $l['p1'] ?? '' ), 0, 60 ) );
+		$out[ $slug ] = array( 'own' => $own, 'ready' => empty( $l['infra'] ) && ( in_array( $slug, OAY_READY_SLUGS, true ) || false !== mb_strpos( $txt, 'جاهز' ) ), 'infra' => ! empty( $l['infra'] ), 'note' => mb_substr( (string) ( $l['p1'] ?? '' ), 0, 60 ) );
 	}
 	header( 'Cache-Control: public, max-age=600' );
 	oay_acc_ok( array( 'items' => (object) $out ) );
