@@ -735,7 +735,9 @@ function placeMap(ph) {
     `transform:scale(${1 / sx},${1 / sy}) rotate(${-rot}deg) scale(${S});background-image:${img.join(',')};background-position:${pos.join(',')}`;
   if (!old) ph.prepend(el);
 }
-function placeMaps(all) { document.querySelectorAll('.ph.cover[data-cover]').forEach((ph) => { if (all || !ph.querySelector('.cv-map')) placeMap(ph); }); }
+// a card on a page not shown yet has no size: its map is laid when it comes into view
+const cvSeen = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && e.target.clientWidth) { cvSeen.unobserve(e.target); placeMap(e.target); } }), { rootMargin: '300px' }) : null;
+function placeMaps(all) { document.querySelectorAll('.ph.cover[data-cover]').forEach((ph) => { if (!all && ph.querySelector('.cv-map')) return; if (ph.clientWidth) placeMap(ph); else if (cvSeen) cvSeen.observe(ph); }); }
 let geoAsked = false;
 function fillCvMaps() {
   requestAnimationFrame(() => placeMaps(false));
