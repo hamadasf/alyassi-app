@@ -33,6 +33,13 @@ async function coords(projects, force) {
   return have;
 }
 
+/** each project's place ([slug] → [lat, lng]) for the faint map behind its card's cover */
+export async function projGeo(projects) {
+  const h = await coords(projects.map((p) => ({ ...p, key: p.slug }))); const o = {};
+  for (const [k, v] of Object.entries(h || {})) if (v && Array.isArray(v.c)) o[k] = v.c;
+  return o;
+}
+
 /* ---- the project's own plan laid on the map at its real size (from the plots' areas), turned as the admin set it ---- */
 function planMpp(p) {   // metres per plan unit, from the plots whose area is known
   const r = [];
@@ -57,6 +64,8 @@ const SCOL = { av: [22, 163, 74], res: [217, 119, 6], sold: [220, 38, 38] };
 /* one set of colours for the same kind of place in every project: gardens green, mosques and services light blue,
    shops red; homes yellow — a plan that marks its homes in a dark or blue colour (مزيرعة) gets the same yellow as the others */
 const GREEN = [112, 186, 88], BLUE = [150, 205, 236], SHOP = [200, 30, 40], HOME = [255, 215, 0], HOME2 = [218, 165, 32];
+/** plans whose places are hatched only: [slug] → the plot colours (their hatching is still left out) */
+const HATCH_KEEP = { 'al-sahma': ['255,215,0', '255,182,193', '255,20,147'] };
 const FILL_AS = { muzaira: { '178,178,177': GREEN } };
 const NAMED = { green: GREEN, park: GREEN, garden: GREEN, blue: BLUE, mosque: BLUE, svc: BLUE };
 const darkHome = (c) => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 < 0.5 || c[2] > c[0] + 30;
@@ -185,7 +194,10 @@ export async function planPicture(p, max = 2600) {   // max: the longest side in
     const white = (v) => v.t === 's' && v.c && Math.min(...v.c) >= 185 && Math.max(...v.c) - Math.min(...v.c) <= 25;
     // white fills too: some plans (مزيرعة) paint every plot white over the colour
     const whiteFill = (v) => v.t === 'f' && v.c && Math.min(...v.c) >= 230 && Math.max(...v.c) - Math.min(...v.c) <= 25;
-    const VS = P.VS.map((v) => (v && ((v.h && (!allFlag || v.t === 's')) || white(v) || whiteFill(v) || (v.t === 'f' && v.c && re[v.c.join(',')])) ? null : v));
+    // a plan that marks its gardens, mosques, shops and clinics with coloured hatching only (السحمة): that hatching stays —
+    // without it those places are empty boxes. The plots' own hatching still goes (their colour is filled solid above)
+    const hk = HATCH_KEEP[p.slug], keepH = (v) => hk && v.t === 's' && v.c && Math.min(...v.c) < 200 && !hk.includes(v.c.join(','));
+    const VS = P.VS.map((v) => (v && ((v.h && (!allFlag || v.t === 's') && !keepH(v)) || white(v) || whiteFill(v) || (v.t === 'f' && v.c && re[v.c.join(',')])) ? null : v));
     drawPlanView(c, { V: P.V, VS }, p.lands || [], m, { w: cv.width, h: cv.height, ppu: s, x0: 0, y0: 0, labels: false, bg: false, clip });
     if (!vecHasNumbers(P.V, O)) plotNumbers(c, O, s);   // some plans keep the plot numbers in their picture only: write them
     return crop(cv, s, p.part && clip, m);

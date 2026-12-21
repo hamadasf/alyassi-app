@@ -47,7 +47,7 @@ import { SITE, CONTACT, LOGO, EMBLEM, ONESIGNAL_APP_ID, APP_URL } from './config
 import { loadAll, loadFromCache, cached, favs, STATUS, getChanges, loadChanges, seen, offerFor, patchPlot, nameFor, projectParts } from './data.js';
 import { I } from './icons.js';
 import { mountRange } from './range.js';
-import { initProjMap, mapPage, initMapPage } from './projmap.js';
+import { initProjMap, mapPage, initMapPage, projGeo } from './projmap.js';
 import { initExtras, noteContact, maybeAskRating, ratesPage, initRatesPage, preregPage, initPreregPage } from './extras.js';
 import { uiConfirm, uiPrompt } from './dialog.js';
 import { initHold, holdSlot, fillHold, holdFor } from './hold.js';
@@ -709,9 +709,29 @@ const coverOf = (slug) => COVERS[slug] && !NO_COVER.has(slug) ? COVER_BASE + COV
     document.querySelectorAll('[data-cover]').forEach((el) => { const u = coverOf(el.dataset.cover), im = el.querySelector('img'); if (u && im) { im.src = u; el.classList.add('cover'); } });
   } catch { /* offline: the website's pictures */ }
 })();
+/* a faint street map of the project's own place behind its cover (Esri tiles, as on the projects map) */
+let GEO = (() => { try { return JSON.parse(localStorage.getItem('oay:cvgeo')) || {}; } catch { return {}; } })();
+function cvMap(slug) {
+  const c = GEO[slug]; if (!c) return '';
+  const z = 15, n = Math.pow(2, z), s = Math.sin(c[0] * Math.PI / 180);
+  const fx = (c[1] + 180) / 360 * n, fy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n, x0 = Math.floor(fx) - 2, y0 = Math.floor(fy) - 1;
+  const img = [], pos = [];
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { img.push(`url(https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y0 + j}/${x0 + i})`); pos.push(`${i * 256}px ${j * 256}px`); }
+  const dx = Math.round((fx - x0) * 256), dy = Math.round((fy - y0) * 256);
+  return `<i class="cv-map" style="background-image:${img.join(',')};background-position:${pos.join(',')};margin-left:-${dx}px;margin-top:-${dy}px"></i>`;
+}
+let geoAsked = false;
+function fillCvMaps() {
+  if (geoAsked) return; geoAsked = true;
+  projGeo(DATA().projects || []).then((g) => {
+    GEO = g; try { localStorage.setItem('oay:cvgeo', JSON.stringify(g)); } catch { /* full */ }
+    document.querySelectorAll('.ph.cover[data-cover]').forEach((el) => { if (!el.querySelector('.cv-map')) el.insertAdjacentHTML('afterbegin', cvMap(el.dataset.cover)); });
+  }).catch(() => { geoAsked = false; });
+}
 function projectCard(p, wide) {
+  setTimeout(fillCvMaps, 0);
   return `<article class="card proj${wide ? ' wide' : ''}" data-project="${esc(p.slug)}">
-    <div class="ph ${coverOf(p.slug) ? 'cover' : ''}" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
+    <div class="ph ${coverOf(p.slug) ? 'cover' : ''}" data-cover="${esc(p.slug)}">${cvMap(p.slug)}<img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
       <img class="cv-mark" src="${EMBLEM}" alt="">
       <span class="badge ${/متاحة/.test(availText(p)) ? 'av' : 'sold'}">${availText(p)}</span></div>
     <div class="body"><h3>${esc(p.name)}</h3>${p.sub ? `<div class="meta">${I.pin}<span>${esc(p.sub)}</span></div>` : ''}${ownPills(p.slug)}
@@ -896,11 +916,11 @@ function startBanner() {
 }
 
 /* ---- each project's ownership (all nationalities / Arabs) and «ready to build», set by the office ---- */
-let PINFO = (() => { try { return JSON.parse(localStorage.getItem('oay:pinfo')) || {}; } catch { return {}; } })();
+let PINFO = (() => { try { return JSON.parse(localStorage.getItem('oay:pinfo3')) || {}; } catch { return {}; } })();
 const pinfo = (slug) => (PINFO.items || {})[slug] || {};
 async function loadPinfo() {
-  if (Date.now() - (PINFO.t || 0) < 6 * 3600e3 && PINFO.items) return;
-  try { const j = await accApi('proj_public'); PINFO = { t: Date.now(), items: j.items || {} }; try { localStorage.setItem('oay:pinfo', JSON.stringify(PINFO)); } catch { /* ignore */ } renderLands(); } catch { /* offline */ }
+  if (Date.now() - (PINFO.t || 0) < 1800e3 && PINFO.items) return;
+  try { const j = await accApi('proj_public'); PINFO = { t: Date.now(), items: j.items || {} }; try { localStorage.removeItem('oay:pinfo'); localStorage.setItem('oay:pinfo3', JSON.stringify(PINFO)); } catch { /* ignore */ } renderLands(); } catch { /* offline */ }
 }
 const OWN = { all: 'تملّك حر لجميع الجنسيات', arab: 'تملّك حر للعرب' };
 function ownPills(slug) {

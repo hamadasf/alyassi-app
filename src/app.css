@@ -1914,7 +1914,11 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 .card .ph.cover, .pmc.cover { background: radial-gradient(120% 95% at 50% 45%, #ffffff 0%, #fbf7ee 55%, #f1e7d1 100%) !important; animation: none !important; }
 .card .ph.cover::after { content: ''; position: absolute; inset: 8px; border: 1.5px solid rgba(184,146,74,.55); border-radius: 12px; pointer-events: none; }
 .card .ph.cover::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(90deg, #0e1c36, #1d2f57); }
-.card .ph.cover > img:first-child { object-fit: contain; padding: 18px 16px 22px; filter: drop-shadow(0 5px 10px rgba(14,28,54,.22)); }
+.card .ph.cover > img:first-of-type { position: relative; z-index: 1; object-fit: contain; padding: 18px 16px 22px; filter: drop-shadow(0 5px 10px rgba(14,28,54,.22)); }
 .card .ph .cv-mark { display: none; }
 .card .ph.cover .cv-mark { display: block; position: absolute; left: 14px; bottom: 12px; width: 30px; height: auto; object-fit: contain; padding: 0; opacity: .9; }
 .pmc.cover img { object-fit: contain; padding: 6px; background: none; }
+/* the faint street map of the project's place behind its cover */
+.card .ph .cv-map { display: none; }
+.card .ph.cover .cv-map { display: block; position: absolute; left: 50%; top: 50%; width: 1280px; height: 768px; background-repeat: no-repeat; background-size: 256px 256px; opacity: .17; filter: grayscale(.35) sepia(.25); pointer-events: none; z-index: 0; }
+.card .ph.cover .cv-mark, .card .ph.cover .badge { z-index: 2; }
