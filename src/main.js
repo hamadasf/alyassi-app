@@ -697,12 +697,13 @@ function landCard(l) {
 /* the projects' covers, one look for all: each project's own plan (its plots in colour, cut to its edge) on the brand's navy with a gold frame —
    the pictures the projects map already uses; until they are known the card shows the website's picture */
 const COVER_BASE = (/github\.io$/.test(location.hostname) ? '' : 'https://hamadasf.github.io/alyassi-app/') + 'mapimg/';
+const NO_COVER = new Set(['houshi-marwan']);   // its plan picture holds only a few plots — the website's picture reads better
 let COVERS = (() => { try { return JSON.parse(localStorage.getItem('oay:covers')) || {}; } catch { return {}; } })();
-const coverOf = (slug) => COVERS[slug] ? COVER_BASE + COVERS[slug] : '';
+const coverOf = (slug) => COVERS[slug] && !NO_COVER.has(slug) ? COVER_BASE + COVERS[slug] : '';
 (async () => {
   try {
     const j = await (await fetch(COVER_BASE + 'index.json', { cache: 'no-cache' })).json(); const m = {};
-    for (const [k, v] of Object.entries(j || {})) if (v && v.file && v.cut) m[k] = v.file;
+    for (const [k, v] of Object.entries(j || {})) if (v && v.file && v.cut && !NO_COVER.has(k)) m[k] = v.file;
     if (JSON.stringify(m) === JSON.stringify(COVERS)) return;
     COVERS = m; try { localStorage.setItem('oay:covers', JSON.stringify(m)); } catch { /* full */ }
     document.querySelectorAll('[data-cover]').forEach((el) => { const u = coverOf(el.dataset.cover), im = el.querySelector('img'); if (u && im) { im.src = u; el.classList.add('cover'); } });

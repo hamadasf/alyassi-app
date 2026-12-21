@@ -659,7 +659,7 @@ const EN = {
   'المبلغ (د.إ)': 'Amount (AED)',
   'ملاحظة تظهر للعميل': 'Note shown to the client',
   'تم حفظ الرسوم ✓': 'Fees saved ✓',
-  'الدبدبة شمال ضاحية الرحمانية على حدود الشارقة وعجمان': 'Al Dabdaba North, Al Rahmaniya suburb on the Sharjah–Ajman border',
+  'الدبدبة شمال، ضاحية الرحمانية، الشارقة': 'Al Dabdaba North, Al Rahmaniya suburb, Sharjah',
   'الدبدبة شمال': 'Al Dabdaba North',
   'كيف كانت تجربتك مع عمر الياسي للعقارات؟': 'How was your experience with Omar Al Yassi Real Estate?',
   'رأيك يساعدنا نخدمك أحسن': 'Your feedback helps us serve you better',

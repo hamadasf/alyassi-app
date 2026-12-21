@@ -62,7 +62,7 @@ export async function getIndex(force = false) {
 }
 
 // location line for projects whose plan page has none yet (the plan's own «sub» wins once it's filled on the website)
-const DABDABA_SUB = 'الدبدبة شمال ضاحية الرحمانية على حدود الشارقة وعجمان';
+const DABDABA_SUB = 'الدبدبة شمال، ضاحية الرحمانية، الشارقة';
 const SUB_FALLBACK = { 'dabdaba-north': DABDABA_SUB, 'الدبدبة شمال': DABDABA_SUB };
 
 /* ---------- 2. plan meta: plot numbers, types, sizes (from the plan page) ---------- */

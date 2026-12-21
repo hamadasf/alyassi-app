@@ -1,3 +1,4 @@
+import { LOGO_FULL } from './logofull.js';
 import { canCheckUpdate } from './update.js';
 import { phoneField } from './phone.js';
 import { LEGAL, LEGAL_EN } from './legal.js';
@@ -150,6 +151,7 @@ const ABOUT_DEF = '<p>عمر الياسي للعقارات شركة عقارية
 /** the website's contact lines made tappable: each mobile number opens WhatsApp, the e-mail the mail app, Instagram its page,
     the address the office on the map, and «تصفح الأراضي المتاحة» the lands */
 function aboutLinks(html) {
+  html = String(html).replace(/\s*(?:و|،\s*)عجمان/g, '').replace(/الشارقة\s+و\s*(?=[،.\s<])/g, 'الشارقة');   // the company works in Sharjah only
   const { CONTACT } = H, wa = (n) => 'https://wa.me/971' + n.replace(/\D/g, '').replace(/^0/, '');
   return String(html)
     .replace(/(?<![\d>])(05\d[\s-]?\d{3}[\s-]?\d{4})(?!\d)/g, (m) => `<a class="ab-link" href="${wa(m)}" data-ext dir="ltr">${m}</a>`)
@@ -165,7 +167,7 @@ export function aboutPage() {
   const sold = d.lands.filter((l) => l.status === 'sold').length, av = d.lands.filter((l) => l.status === 'av').length;
   const c = aboutGet();
   return `<div class="aboutpg">
-    <section class="ab-hero"><div class="ab-logo"><img src="${H.EMBLEM}" alt=""><div class="ab-word"><b>عمر الياسي للعقارات</b><span dir="ltr">Omar Al Yassi Real Estate</span></div></div>
+    <section class="ab-hero"><div class="ab-logo"><img class="ab-full" src="${LOGO_FULL}" alt="عمر الياسي للعقارات — Omar Al Yassi Real Estate"></div>
       <p>شريكك الموثوق في أراضي الشارقة</p></section>
     <div class="ab-stats"><div><b>${d.projects.length || '—'}</b><span>مشروع</span></div><div><b>${av || '—'}</b><span>أرض متاحة</span></div><div><b>${sold || '—'}</b><span>تم بيعها</span></div></div>
     <section class="ab-sec"><h3>${I.building} عن الشركة</h3><div class="ab-body" id="abBody">${aboutLinks(c && c.html ? c.html : ABOUT_DEF)}</div></section>
