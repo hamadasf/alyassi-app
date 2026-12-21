@@ -1,0 +1,10 @@
+This update (1.0.172) changes the following from version 1.0.164, which was approved on Dec 19, 2026:
+
+1. Sign in with Apple: the sign-in and sign-up screens now offer "Continue with Apple" (shown first), next to Google sign-in and e-mail sign-in. Google sign-in is now also shown on iPhone, so Sign in with Apple is offered as an equivalent option (Guideline 4.8). An account made with Sign in with Apple can be deleted in the app like any other account (More > Settings > Delete account).
+2. New design for the project cards (each project's map behind its cover, ready-to-build badge).
+3. Updated About page: phone numbers open WhatsApp, the address opens the office location on the map.
+4. Sign-in on iPhone is kept more reliably.
+
+Nothing else changed. The screen recording, trade license and the rest of the review information sent with 1.0.163 still apply, and we can send them again on request.
+
+Demo account (standard user, e-mail sign-in): see Sign-In Information.

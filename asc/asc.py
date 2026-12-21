@@ -460,8 +460,77 @@ def update164():
     print('--- after'); versions(app); current_build(vid); submissions(app)
     return 0 if r else 1
 
+def update():
+    """Make the next App Store version from asc/update.json, attach its build, fill What's New and review info, submit."""
+    plan = json.loads(pathlib.Path('asc/update.json').read_text())
+    ver, bno = plan['version'], plan['build']
+    app = find_app()
+    vs = versions(app)
+    bs = builds(app)
+    newest = max(int(b['attributes'].get('version') or 0) for b, s in bs) if bs else 0
+    print('newest build number in App Store Connect:', newest)
+    v = editable_version(vs)
+    if v and v['attributes'].get('versionString') != ver:
+        print('!! another editable version exists:', v['attributes'].get('versionString')); return 1
+    bl = [b for b, short in bs if b['attributes'].get('version') == bno]
+    if not bl:
+        print('!! build', bno, 'not found'); return 1
+    ba = bl[0]['attributes']
+    print('build', bno, 'processing', ba.get('processingState'), 'expired', ba.get('expired'), 'encryption', ba.get('usesNonExemptEncryption'))
+    if ba.get('processingState') != 'VALID' or ba.get('expired') or ba.get('usesNonExemptEncryption') is not False:
+        print('!! build', bno, 'not ready'); return 1
+    if not v:
+        d = api('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions',
+                'attributes': {'platform': 'IOS', 'versionString': ver, 'releaseType': 'AFTER_APPROVAL'},
+                'relationships': {'app': {'data': {'type': 'apps', 'id': app}}}}})
+        if not d:
+            print('!! could not create', ver); return 1
+        v = d['data']
+        print('created version', ver, v['id'])
+    vid = v['id']
+    r = api('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': bl[0]['id']}})
+    print('build attached:', 'ok' if r is not None else 'FAILED')
+    if r is None:
+        return 1
+    loc = api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations') or {}
+    if not loc.get('data'):
+        print('!! no localizations on the new version'); return 1
+    for l in loc['data']:
+        wn = plan['whats_new_ar'] if l['attributes'].get('locale', '').startswith('ar') else plan['whats_new_en']
+        r = api('PATCH', f'/v1/appStoreVersionLocalizations/{l["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id'],
+                'attributes': {'whatsNew': wn}}})
+        print('whats new', l['attributes'].get('locale'), 'ok' if r else 'FAILED')
+        if not r:
+            return 1
+    attrs = {'demoAccountName': os.environ['DEMO_EMAIL'].strip(), 'demoAccountPassword': os.environ['DEMO_PASSWORD'],
+             'demoAccountRequired': True, 'notes': pathlib.Path(plan['notes']).read_text().strip()}
+    rd = review_detail(vid)
+    if rd:
+        r = api('PATCH', f'/v1/appStoreReviewDetails/{rd["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'], 'attributes': attrs}})
+    else:
+        r = api('POST', '/v1/appStoreReviewDetails', {'data': {'type': 'appStoreReviewDetails', 'attributes': attrs,
+                'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': vid}}}}})
+    print('review detail saved:', 'ok' if r else 'FAILED')
+    if not r:
+        return 1
+    d = api('POST', '/v1/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
+            'relationships': {'app': {'data': {'type': 'apps', 'id': app}}}}})
+    if not d:
+        return 1
+    sid = d['data']['id']
+    it = api('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems',
+             'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sid}},
+                               'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': vid}}}}})
+    print('submission item:', 'ok' if it else 'FAILED')
+    if not it:
+        return 1
+    r = api('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'submitted': True}}})
+    print('submitted:', sid, 'ok' if r else 'FAILED')
+    print('--- after'); versions(app); current_build(vid); submissions(app)
+    return 0 if r else 1
+
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild, 'final': final, 'push': push, 'look164': look164, 'update164': update164}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild, 'final': final, 'push': push, 'look164': look164, 'update164': update164, 'update': update}[mode]()
     sys.exit(rc or 0)
