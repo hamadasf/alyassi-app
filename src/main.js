@@ -920,7 +920,7 @@ let PINFO = (() => { try { return JSON.parse(localStorage.getItem('oay:pinfo3'))
 const pinfo = (slug) => (PINFO.items || {})[slug] || {};
 async function loadPinfo() {
   if (Date.now() - (PINFO.t || 0) < 1800e3 && PINFO.items) return;
-  try { const j = await accApi('proj_public'); PINFO = { t: Date.now(), items: j.items || {} }; try { localStorage.removeItem('oay:pinfo'); localStorage.setItem('oay:pinfo3', JSON.stringify(PINFO)); } catch { /* ignore */ } renderLands(); } catch { /* offline */ }
+  try { const j = await accApi('proj_public'); PINFO = { t: Date.now(), items: j.items || {} }; try { localStorage.removeItem('oay:pinfo'); localStorage.setItem('oay:pinfo3', JSON.stringify(PINFO)); } catch { /* ignore */ } renderLands(); try { renderProjects(); } catch { /* not built yet */ } } catch { /* offline */ }
 }
 const OWN = { all: 'تملّك حر لجميع الجنسيات', arab: 'تملّك حر للعرب' };
 function ownPills(slug) {
