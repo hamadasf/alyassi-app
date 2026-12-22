@@ -18,11 +18,29 @@ const sha = (x) => createHash('sha1').update(x).digest('hex').slice(0, 12);
 // the drawing code itself is part of the key: a change to it redraws every picture
 const code = sha(readFileSync('src/projmap.js') + readFileSync('src/planloc.js') + readFileSync('src/data.js'));
 
-await build({ stdin: { contents: "import { planPicture, mapItems, planMpp } from './src/projmap.js'; window.MP = { planPicture, mapItems, planMpp };", resolveDir: process.cwd() },
+const cutCode = sha(readFileSync('src/cover.js', 'utf8').split('const TILE')[0]);   // the projects list's plan (white streets): its own drawing code
+
+await build({ stdin: { contents: "import { planPicture, mapItems, planMpp } from './src/projmap.js'; import { planCut } from './src/cover.js'; window.MP = { planPicture, mapItems, planMpp, planCut };", resolveDir: process.cwd() },
   bundle: true, format: 'iife', outfile: '.mapimg/bundle.js', logLevel: 'error', define: { __VERSION__: '"ci"', __SNAPSHOT__: 'false' } });
 const page = '<!doctype html><meta charset="utf-8"><style>@font-face { font-family: Tajawal; font-weight: 700; src: url(fonts/tajawal-arabic-700.woff2); }</style><body><script src="mp-bundle.js"></script></body>';
 
 let browser = null, pg = null, made = 0; const index = {};
+const mine = (slug) => (f) => f.startsWith(slug + '-') && /^[0-9a-f]{12}$/.test(f.slice(slug.length + 1));   // al-sajaa's folder, not al-sajaa-a's
+async function openPage() {
+  if (browser) return;
+  browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+  pg = await browser.newPage({ viewport: { width: 400, height: 300 } });
+  pg.on('pageerror', (e) => console.log(`page error: ${String(e.message).slice(0, 200)}`));
+  await pg.route(ORIGIN + '**', (r) => {
+    const path = r.request().url().slice(ORIGIN.length).split('?')[0];
+    if (path === 'mp-render.html') return r.fulfill({ contentType: 'text/html', body: page });
+    if (path === 'mp-bundle.js') return r.fulfill({ contentType: 'application/javascript', body: readFileSync('.mapimg/bundle.js') });
+    if ((path.startsWith('fonts/') || path.startsWith('outlines/')) && existsSync('web/' + path)) return r.fulfill({ body: readFileSync('web/' + path) });
+    return r.fulfill({ status: 404, body: '' });
+  });
+  await pg.goto(ORIGIN + 'mp-render.html');
+  await pg.evaluate(() => document.fonts.load('700 20px Tajawal', 'قطعة 0123')).catch(() => {});
+}
 const items = projects.flatMap((p) => {
   if (!p.map) return [];
   const o = existsSync(`web/outlines/${p.slug}.json`) ? readFileSync(`web/outlines/${p.slug}.json`) : '';
@@ -31,22 +49,9 @@ const items = projects.flatMap((p) => {
 for (const { p, base } of items) {
   const cached = `${cacheDir}/${p.slug}-${base}`;
   // no plot outlines this run (the website did not answer): never redraw then — the picture would be the whole raw plan; keep the last one
-  const noOutl = !existsSync(`web/outlines/${p.slug}.json`) && readdirSync(cacheDir).some((f) => f.startsWith(p.slug + '-'));
+  const noOutl = !existsSync(`web/outlines/${p.slug}.json`) && readdirSync(cacheDir).some(mine(p.slug));
   if (!noOutl && !existsSync(`${cached}/index.json`)) {
-    if (!browser) {
-      browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-      pg = await browser.newPage({ viewport: { width: 400, height: 300 } });
-      pg.on('pageerror', (e) => console.log(`page error: ${String(e.message).slice(0, 200)}`));
-      await pg.route(ORIGIN + '**', (r) => {
-        const path = r.request().url().slice(ORIGIN.length).split('?')[0];
-        if (path === 'mp-render.html') return r.fulfill({ contentType: 'text/html', body: page });
-        if (path === 'mp-bundle.js') return r.fulfill({ contentType: 'application/javascript', body: readFileSync('.mapimg/bundle.js') });
-        if ((path.startsWith('fonts/') || path.startsWith('outlines/')) && existsSync('web/' + path)) return r.fulfill({ body: readFileSync('web/' + path) });
-        return r.fulfill({ status: 404, body: '' });
-      });
-      await pg.goto(ORIGIN + 'mp-render.html');
-      await pg.evaluate(() => document.fonts.load('700 20px Tajawal', 'قطعة 0123')).catch(() => {});
-    }
+    await openPage();
     try {
       const out = await pg.evaluate(async (p) => {
         const res = {};
@@ -70,15 +75,33 @@ for (const { p, base } of items) {
         console.log(`${key}: ${x.w}×${x.h} ${Math.round(buf.length / 1024)} KB`);
       }
       writeFileSync(`${cached}/index.json`, JSON.stringify(meta));
-      readdirSync(cacheDir).filter((f) => f.startsWith(p.slug + '-') && `${cacheDir}/${f}` !== cached).forEach((f) => rmSync(`${cacheDir}/${f}`, { recursive: true, force: true }));
+      readdirSync(cacheDir).filter((f) => mine(p.slug)(f) && `${cacheDir}/${f}` !== cached).forEach((f) => rmSync(`${cacheDir}/${f}`, { recursive: true, force: true }));
       made++;
     } catch (e) { console.log(`::warning::map pictures ${p.slug}: ${String(e.message).slice(0, 300)}`); }
   }
   // publish this project's pictures: the fresh ones, else the last good ones (a failed draw keeps yesterday's)
-  const src = existsSync(`${cached}/index.json`) ? cached : readdirSync(cacheDir).map((f) => `${cacheDir}/${f}`).find((f) => f.startsWith(`${cacheDir}/${p.slug}-`) && existsSync(`${f}/index.json`));
+  const src = existsSync(`${cached}/index.json`) ? cached : readdirSync(cacheDir).filter(mine(p.slug)).map((f) => `${cacheDir}/${f}`).find((f) => existsSync(`${f}/index.json`));
   if (!src) continue;
   const meta = JSON.parse(readFileSync(`${src}/index.json`, 'utf8'));
   for (const [key, m] of Object.entries(meta)) { copyFileSync(`${src}/${m.file}`, `${outDir}/${m.file}`); index[key] = m; }
+  // the projects list's picture: the plan alone with white streets (both parts of a project sold in parts), from the picture above
+  const parts = Object.values(meta).filter((m) => m.cut && m.ppu), first = meta[p.slug]; if (!parts.length || !first || !first.mpp) continue;
+  const cdir = `${cacheDir}/cut-${p.slug}-${sha(cutCode + parts.map((m) => m.file).join('|') + first.mpp)}`;
+  if (!existsSync(`${cdir}/plan.json`)) {
+    try {
+      await openPage();
+      const got = await pg.evaluate(async ([ps, mpp]) => {
+        const im = []; for (const x of ps) { const i = new Image(); await new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error('picture')); i.src = x.src; }); im.push({ img: i, x: x.box[0], y: x.box[1], w: x.box[2] - x.box[0], h: x.box[3] - x.box[1] }); }
+        const c = window.MP.planCut(im, mpp, 800); return c && { b64: c.cv.toDataURL('image/webp', 0.9).split(',')[1], box: c.box, w: c.cv.width, h: c.cv.height };
+      }, [parts.map((m) => ({ src: `data:image/webp;base64,${readFileSync(`${src}/${m.file}`).toString('base64')}`, box: m.box || [0, 0, m.w / m.ppu, m.h / m.ppu] })), first.mpp]);
+      readdirSync(cacheDir).filter(mine('cut-' + p.slug)).forEach((f) => rmSync(`${cacheDir}/${f}`, { recursive: true, force: true }));
+      mkdirSync(cdir, { recursive: true });
+      let plan = null;   // null: only a few plots are drawn (طرح المروان) — the website's picture is shown
+      if (got && Math.max(got.w, got.h) > 200) { const buf = Buffer.from(got.b64, 'base64'), file = `${p.slug}-plan.${sha(buf)}.webp`; writeFileSync(`${cdir}/${file}`, buf); plan = { file, box: got.box.map((v) => Math.round(v * 10) / 10), mid: [p.map.w / 2, p.map.h / 2] }; console.log(`${p.slug} plan: ${got.w}×${got.h} ${Math.round(buf.length / 1024)} KB`); }
+      writeFileSync(`${cdir}/plan.json`, JSON.stringify(plan)); made++;
+    } catch (e) { console.log(`::warning::plan picture ${p.slug}: ${String(e.message).slice(0, 300)}`); }
+  }
+  if (existsSync(`${cdir}/plan.json`)) { const plan = JSON.parse(readFileSync(`${cdir}/plan.json`, 'utf8')); if (plan) { copyFileSync(`${cdir}/${plan.file}`, `${outDir}/${plan.file}`); index[p.slug] = { ...first, plan }; } }
 }
 if (browser) await browser.close();
 writeFileSync(`${outDir}/index.json`, JSON.stringify(index));

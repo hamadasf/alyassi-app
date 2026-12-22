@@ -50,6 +50,7 @@ import { I } from './icons.js';
 import { mountRange } from './range.js';
 import { initProjMap, mapPage, initMapPage, projGeo } from './projmap.js';
 import { ensureLine, routeHref, useLine } from './line.js';
+import { drawRoads } from './cover.js';
 import { initExtras, noteContact, maybeAskRating, ratesPage, initRatesPage, preregPage, initPreregPage } from './extras.js';
 import { uiConfirm, uiPrompt } from './dialog.js';
 import { initHold, holdSlot, fillHold, holdFor } from './hold.js';
@@ -705,61 +706,58 @@ function landCard(l) {
   </article>`;
 }
 
-/* the projects' covers, one look for all: each project's own plan (its plots in colour, cut to its edge) on the brand's navy with a gold frame —
-   the pictures the projects map already uses; until they are known the card shows the website's picture */
+/* the projects' pictures, made once by the build from each project's own plan (web/mapimg/index.json): `file` the plan alone (small cards),
+   `cut` the plan with white streets for the projects list — until they are known a card shows the website's picture */
 const COVER_BASE = (/github\.io$/.test(location.hostname) ? '' : 'https://hamadasf.github.io/alyassi-app/') + 'mapimg/';
-const NO_COVER = new Set(['houshi-marwan']);   // its plan picture holds only a few plots — the website's picture reads better
-let COVERS = (() => { try { return JSON.parse(localStorage.getItem('oay:covers2')) || {}; } catch { return {}; } })();
+const NO_COVER = new Set(['houshi-marwan']);   // its plan holds only a few plots — the website's picture reads better
+let COVERS = (() => { try { return JSON.parse(localStorage.getItem('oay:covers3')) || {}; } catch { return {}; } })();
 const coverOf = (slug) => COVERS[slug] && !NO_COVER.has(slug) ? COVER_BASE + COVERS[slug].file : '';
 (async () => {
   try {
     const j = await (await fetch(COVER_BASE + 'index.json', { cache: 'no-cache' })).json(); const m = {};
-    for (const [k, v] of Object.entries(j || {})) if (v && v.file && v.cut && !NO_COVER.has(k)) m[k] = { file: v.file, w: v.w, h: v.h, mpp: v.mpp || 0, ppu: v.ppu || 0, ctr: v.ctr || null };
+    for (const [k, v] of Object.entries(j || {})) if (v && v.file && v.cut && !NO_COVER.has(k)) m[k] = { file: v.file, mpp: v.mpp || 0, plan: v.plan || null };
     if (JSON.stringify(m) === JSON.stringify(COVERS)) return;
-    COVERS = m; try { localStorage.removeItem('oay:covers'); localStorage.setItem('oay:covers2', JSON.stringify(m)); } catch { /* full */ }
-    document.querySelectorAll('[data-cover]').forEach((el) => { const u = coverOf(el.dataset.cover), im = el.querySelector('img:not(.cv-mark)'); if (u && im) { im.src = u; el.classList.add('cover'); } });
-    placeMaps(true);
+    COVERS = m; try { ['oay:covers', 'oay:covers2'].forEach((k) => localStorage.removeItem(k)); localStorage.setItem('oay:covers3', JSON.stringify(m)); } catch { /* full */ }
+    document.querySelectorAll('.pmc[data-cover]').forEach((el) => { const u = coverOf(el.dataset.cover), im = el.querySelector('img'); if (u && im) { im.src = u; el.classList.add('cover'); } });
+    paintMaps(true);
   } catch { /* offline: the website's pictures */ }
 })();
 
-/* the street map of the project's own place behind its cover, laid exactly under the plan: same middle, same turn and
-   same scale as the projects map places it (Esri tiles, as on that map), faint */
+/* the projects list: the plan (white streets) on its own place's dark street map, main roads in gold — painted when the card comes into view */
 let GEO = (() => { try { return JSON.parse(localStorage.getItem('oay:cvgeo')) || {}; } catch { return {}; } })();
-const TILE = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/';
-function placeMap(ph) {
-  const slug = ph.dataset.cover, cv = COVERS[slug], g = GEO[slug], old = ph.querySelector('.cv-map');
-  if (!cv || !cv.mpp || !cv.ppu || !cv.ctr || !g || !ph.classList.contains('cover')) { if (old) old.remove(); return; }
-  const W = ph.clientWidth, Hh = ph.clientHeight; if (!W || !Hh) return;
-  const im = ph.querySelector('img:not(.cv-mark)'), ps = im ? getComputedStyle(im) : null, pd = (k) => (ps ? parseFloat(ps['padding' + k]) || 0 : 0);
-  const pl = pd('Left'), pt = pd('Top'), cw = W - pl - pd('Right'), ch = Hh - pt - pd('Bottom'), d = Math.min(cw / cv.w, ch / cv.h);   // the plan picture: contained in its padded box
-  const X = pl + (cw - cv.w * d) / 2 + cv.ctr[0] * d, Y = pt + (ch - cv.h * d) / 2 + cv.ctr[1] * d;
-  const [lat, lng] = g, rot = +g[2] || 0, k = +g[3] || 1, sx = +g[4] || 1, sy = +g[5] || 1;
-  const mPerPx = cv.mpp * k / (d * cv.ppu), eq = 40075016.686 * Math.cos(lat * Math.PI / 180) / 256;
-  const z = Math.max(10, Math.min(18, Math.floor(Math.log2(eq / mPerPx)))), S = eq / Math.pow(2, z) / mPerPx;   // S: 1–2
-  const n = Math.pow(2, z), sn = Math.sin(lat * Math.PI / 180), fx = (lng + 180) / 360 * n, fy = (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * n;
-  const R = Math.hypot(Math.max(X, W - X), Math.max(Y, Hh - Y)) / (256 * S) / Math.min(Math.abs(sx), Math.abs(sy), 1) + 0.2;
-  const x0 = Math.floor(fx - R), x1 = Math.floor(fx + R), y0 = Math.max(0, Math.floor(fy - R)), y1 = Math.min(n - 1, Math.floor(fy + R));
-  const img = [], pos = [];
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { img.push(`url(${TILE}${z}/${y}/${((x % n) + n) % n})`); pos.push(`${(x - x0) * 256}px ${(y - y0) * 256}px`); }
-  const ox = (fx - x0) * 256, oy = (fy - y0) * 256;
-  const el = old || document.createElement('i'); el.className = 'cv-map';
-  el.style.cssText = `width:${(x1 - x0 + 1) * 256}px;height:${(y1 - y0 + 1) * 256}px;left:${X - ox}px;top:${Y - oy}px;transform-origin:${ox}px ${oy}px;` +
-    `transform:scale(${1 / sx},${1 / sy}) rotate(${-rot}deg) scale(${S});background-image:${img.join(',')};background-position:${pos.join(',')}`;
-  if (!old) ph.prepend(el);
+const loadImg = (u) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = u; });
+async function paintMap(el) {
+  const slug = el.dataset.map, c = COVERS[slug], W0 = el.clientWidth, H0 = el.clientHeight, g = GEO[slug];
+  if (!W0 || !H0 || !c || !c.plan) return;
+  const key = [W0, H0, c.plan.file, g ? g.join() : ''].join('|'); if (el._key === key) return; el._key = key;
+  const im = await loadImg(COVER_BASE + c.plan.file); if (!im || el._key !== key) { if (el._key === key) el._key = ''; return; }
+  const q = Math.min(3, Math.max(2, window.devicePixelRatio || 1)), W = Math.round(W0 * q), H = Math.round(H0 * q), [x0, y0, x1, y1] = c.plan.box, bw = x1 - x0, bh = y1 - y0;
+  const f = Math.min(W * 0.86 / bw, H * (bh > bw * 1.15 ? 0.8 : 0.66) / bh);   // canvas pixels per plan unit
+  const cv = el.querySelector('canvas') || el.insertBefore(document.createElement('canvas'), el.firstChild), x = cv.getContext('2d');
+  const draw = (roads) => {
+    cv.width = W; cv.height = H;
+    if (roads) x.drawImage(roads, 0, 0);
+    else { const r = x.createRadialGradient(W * 0.55, H * 0.4, 0, W * 0.55, H * 0.4, W * 0.8); r.addColorStop(0, '#0d2e4a'); r.addColorStop(1, '#05162a'); x.fillStyle = r; x.fillRect(0, 0, W, H); }
+    x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = W * 0.035; x.shadowOffsetY = W * 0.012; x.imageSmoothingQuality = 'high'; x.drawImage(im, (W - bw * f) / 2, (H - bh * f) / 2, bw * f, bh * f); x.restore();
+    el.classList.add('on');
+  };
+  draw(null);
+  if (!g || !c.mpp) return;
+  const rd = document.createElement('canvas'); rd.width = W; rd.height = H;
+  try {   // the map's middle is the whole plan's middle, as «خريطة المشاريع» places it
+    const ok = await drawRoads(rd, g, c.mpp * (+g[3] || 1) / f, W / 2 + (c.plan.mid[0] - (x0 + x1) / 2) * f, H / 2 + (c.plan.mid[1] - (y0 + y1) / 2) * f);
+    if (ok && el._key === key) draw(rd);
+  } catch { /* offline: the plan on plain navy */ }
 }
-// a card on a page not shown yet has no size: its map is laid when it comes into view
-const cvSeen = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && e.target.clientWidth) { cvSeen.unobserve(e.target); placeMap(e.target); } }), { rootMargin: '300px' }) : null;
-function placeMaps(all) { document.querySelectorAll('.ph.cover[data-cover]').forEach((ph) => { if (!all && ph.querySelector('.cv-map')) return; if (ph.clientWidth) placeMap(ph); else if (cvSeen) cvSeen.observe(ph); }); }
+const mapSeen = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) paintMap(e.target); }), { rootMargin: '400px' }) : null;
+function paintMaps(all) { document.querySelectorAll('.prj-map[data-map]').forEach((el) => { if (!mapSeen) { paintMap(el); return; } if (all) mapSeen.unobserve(el); if (all || !el._seen) { el._seen = 1; mapSeen.observe(el); } }); }
 let geoAsked = false;
-function fillCvMaps() {
-  requestAnimationFrame(() => placeMaps(false));
+function fillMaps() {
+  paintMaps(false);
   if (geoAsked) return; geoAsked = true;
-  projGeo(DATA().projects || []).then((g) => {
-    GEO = g; try { localStorage.setItem('oay:cvgeo', JSON.stringify(g)); } catch { /* full */ }
-    placeMaps(true);
-  }).catch(() => { geoAsked = false; });
+  projGeo(DATA().projects || []).then((g) => { GEO = g; try { localStorage.setItem('oay:cvgeo', JSON.stringify(g)); } catch { /* full */ } paintMaps(true); }).catch(() => { geoAsked = false; });
 }
-addEventListener('resize', () => placeMaps(true));
+addEventListener('resize', () => paintMaps(true));
 /** what may be built in a project (from its plots' uses): سكني · تجاري · مكاتب · صناعي — the Sajaa projects: صناعي / مستودعات / مكاتب */
 const PERMITS = [['سكني', /سكن|فلل|فيلا/], ['تجاري', /تجار|محل|معارض/], ['مكاتب', /مكاتب/], ['صناعي', /صناع|مستودع|ورش/]];
 function permitsOf(p) {
@@ -768,45 +766,45 @@ function permitsOf(p) {
   return PERMITS.filter(([, re]) => re.test(uses)).map(([n]) => n);
 }
 const PI = {   // the card's gold line icons
-  pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg>',
-  doc: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
-  crane: '<svg viewBox="0 0 24 24"><path d="M8 21V4l-4 5h17M8 4l12 5M8 9l5 0M6 21h4M17 9v4"/><path d="M15.5 13h3v2.5h-3z"/><path d="M8 13l-2.5 3M8 17l-2.5-3"/></svg>',
-  layers: '<svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5M3 17l9 5 9-5"/></svg>',
-  exp: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><path d="M12 21.5s-7.2-6.4-7.2-12A7.2 7.2 0 0 1 12 2.5a7.2 7.2 0 0 1 7.2 7c0 5.600-7.200 12-7.200 12z"/><circle cx="12" cy="9.600" r="2.500"/></svg>',
+  doc: '<svg viewBox="0 0 24 24"><rect x="3" y="2.500" width="18" height="19" rx="2.500"/><path d="M8 8.200h8M8 12h8M8 15.800h4.500"/></svg>',
+  crane: '<svg viewBox="0 0 24 24"><path d="M8.500 21.500v-15h4v15M6 21.500h9M8.500 6.500l2-4 2 4M1.500 6.500h21M10.500 2.500 2.500 6.500M10.500 2.500l11 4M8.500 11l4 3.500M12.500 11l-4 3.500M8.500 17l4 3.500M19.500 6.500v3.500M2 6.500v3h3.500v-3M18 10h3v2.500h-3z"/></svg>',
+  layers: '<svg viewBox="0 0 24 24"><path d="m12 2.500 10 5-10 5-10-5z"/><path d="m2 12 10 5 10-5M2 16.500l10 5 10-5"/></svg>',
+  exp: '<svg viewBox="0 0 24 24"><path d="M3 8.500V3h5.500M21 8.500V3h-5.500M3 15.500V21h5.500M21 15.500V21h-5.500M3 3l6.500 6.500M21 3l-6.500 6.500M3 21l6.500-6.500M21 21l-6.500-6.500"/></svg>',
 };
-function projectCard(p, wide) {
-  setTimeout(fillCvMaps, 0);
-  const av = /متاحة/.test(availText(p));
-  if (!wide) {
-    return `<article class="card proj" data-project="${esc(p.slug)}">
-    <div class="ph ${coverOf(p.slug) ? 'cover' : ''}" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
-      <img class="cv-mark" src="${EMBLEM}" alt="">
-      <span class="badge ${av ? 'av' : 'sold'}">${availText(p)}</span></div>
-    <div class="body"><h3>${esc(p.name)}</h3>${p.sub ? `<div class="meta">${I.pin}<span>${esc(p.sub)}</span></div>` : ''}${ownPills(p.slug)}</div>
-  </article>`;
-  }
-  // the projects list (as approved): plan on its dark street map on the right; name, place, count and facts on the left; the buttons across the bottom
-  const x = pinfo(p.slug), per = permitsOf(p), where = /^al-sajaa/.test(p.slug) ? 'الصجعة الصناعية، الشارقة' : String(p.sub || '').split(/\s[·◆❖•]\s/).pop().replace(/\s*\([^)]*\)/g, '').trim();
-  const row = (ic, k, v, cls = '') => `<div class="pf ${cls}"><i>${PI[ic]}</i><span>${k}</span><b>${v}</b></div>`;
-  const cnt = availText(p).replace(/^(\d+) متاحة$/, '$1 قطعة متاحة');   // none listed yet: the plan's plot count, neutral
-  return `<article class="card proj wide pcard" data-project="${esc(p.slug)}">
-    <div class="pctop">
-      <div class="ph ${coverOf(p.slug) ? 'cover' : ''} dark" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
-        ${p.plan ? `<button class="pexp" data-plan="${esc(p.plan)}" data-pview="${esc(p.slug)}" aria-label="المخطط التفاعلي">${PI.exp}</button>` : ''}</div>
-      <div class="body">
-        <h3>${esc(p.name)}</h3>
-        ${where ? `<div class="ploc">${PI.pin}<span>${esc(where)}</span></div>` : ''}
-        <span class="pcnt ${av ? 'av' : /مباعة/.test(cnt) ? 'sold' : 'all'}"><i></i>${cnt}</span>
-        <div class="pfacts">
-          ${x.own ? row('doc', 'التملك', OWN[x.own].replace(/^تملّك /, '')) : ''}
-          ${x.ready || x.infra ? row('crane', 'البناء', x.ready ? 'جاهزة للبناء' : 'البنية التحتية قيد التنفيذ', x.ready ? 'ready' : 'infra') : ''}
-          ${per.length ? row('layers', 'التصريح', per.map((n, i) => `<em class="nw">${n}${i < per.length - 1 ? ' /' : ''}</em>`).join(' ')) : ''}
+/** where a project is, short: without the project's own name, nor the English in brackets */
+function placeOf(p) {
+  if (/^al-sajaa/.test(p.slug)) return 'الصجعة الصناعية، الشارقة';
+  const n = (t) => t.replace(/(^|\s)ال/g, '$1').trim(), name = n(p.name), all = String(p.sub || '').replace(/\s*\([^)]*\)/g, '').split(/\s*[·◆❖•،]\s*/).filter(Boolean);
+  const keep = all.filter((t) => !name.includes(n(t)));
+  if (keep.length < 2) { const back = all.filter((t) => !keep.includes(t) && n(t) !== name).pop(); if (back) keep.unshift(back); }
+  return keep.join('، ');
+}
+const OWN_KNOWN = { 'rahmaniya-commercial': 'arab' };   // told by the management, not on the website's list yet
+/* the projects list, as in the approved design (its measures: --u, about a hundredth of the card's width): the plan on the right; name, place, count
+   and facts on the left; the two buttons across the bottom */
+function projectCard(p) {
+  setTimeout(fillMaps, 0);
+  const x = pinfo(p.slug), own = x.own || OWN_KNOWN[p.slug], per = permitsOf(p), where = placeOf(p), t = availText(p), len = p.name.length;
+  const cnt = t.replace(/^(\d+) متاحة$/, '$1 قطعة متاحة'), kind = /متاحة/.test(t) ? '' : /مباعة/.test(t) ? ' sold' : ' all';   // none listed yet: the plan's plot count, neutral
+  const row = (ic, k, v, cls = '') => `<div class="prj-r${cls}"><i>${PI[ic]}</i><span>${k}</span><b>${v}</b></div>`;
+  return `<article class="prj" data-project="${esc(p.slug)}"><div class="prj-in">
+    <div class="prj-top">
+      <div class="prj-map" data-map="${esc(p.slug)}">${COVERS[p.slug] && COVERS[p.slug].plan ? '' : `<img loading="lazy" decoding="async" src="${esc(p.poster)}" alt="" onerror="this.remove()">`}
+        ${p.plan ? `<button class="prj-exp" data-plan="${esc(p.plan)}" data-pview="${esc(p.slug)}" aria-label="المخطط التفاعلي">${PI.exp}</button>` : ''}</div>
+      <div class="prj-info">
+        <h3 class="${len > 25 ? 'xs' : len > 19 ? 's' : len > 14 ? 'm' : ''}"><span>${esc(p.name)}</span></h3>
+        ${where ? `<div class="prj-loc">${PI.pin}<span>${esc(where)}</span></div>` : ''}
+        <span class="prj-cnt${kind}"><i></i>${cnt}</span>
+        <div class="prj-rows${x.infra && !x.ready ? ' tight' : ''}">
+          ${own ? row('doc', 'التملك', OWN[own].replace(/^تملّك /, '')) : ''}
+          ${x.ready || x.infra ? row('crane', 'البناء', x.ready ? 'جاهزة للبناء' : 'البنية التحتية قيد التنفيذ', x.ready ? ' ready' : ' infra') : ''}
+          ${per.length ? row('layers', 'التصريح', per.map((n, i) => `<em>${n}${i < per.length - 1 ? ' /' : ''}</em>`).join(' '), ' per') : ''}
         </div>
       </div>
     </div>
-    <div class="pcta"><span class="pgo">تفاصيل المشروع</span>
-      <button class="pwa" data-pshare="${esc(p.slug)}" aria-label="مشاركة المشروع PDF">${I.wa}</button></div>
-  </article>`;
+    <div class="prj-btns"><span class="prj-go">تفاصيل المشروع</span><button class="prj-wa" data-pshare="${esc(p.slug)}" aria-label="مشاركة المشروع PDF">${I.wa}</button></div>
+  </div></article>`;
 }
 
 /* incremental list rendering — keeps long lists smooth */
@@ -916,7 +914,7 @@ function renderHome() {
     </section>
     <button class="guestjoin" data-account="">${I.user}<span><b>سجّل دخولك لعرض الأراضي والأسعار</b><small>مجاناً ويأخذ ثوانٍ</small></span>${I.back}</button>
     <div class="sec-h"><h2>مشاريعنا</h2><button data-pmap="">${I.map} على الخريطة</button></div>
-    <div class="list gproj">${projects.length ? projects.map((p) => projectCard(p, true)).join('') : skeleton(2)}</div>
+    <div class="list gproj">${projects.length ? projects.map(projectCard).join('') : skeleton(2)}</div>
     <section class="cta">
       <div><h3>عندك أرض للبيع؟</h3><p>عبّئ بيانات أرضك وسنتواصل معك</p></div>
       <button class="btn gold" data-addland>أضف أرضك</button>
@@ -1082,7 +1080,7 @@ function renderLands() {
 
 function renderProjects() {
   const projects = mixed(DATA().projects);
-  $('#projects .list').innerHTML = projects.length ? projects.map((p) => projectCard(p, true)).join('') : skeleton(3);
+  $('#projects .list').innerHTML = projects.length ? projects.map(projectCard).join('') : skeleton(3);
 }
 
 function renderFavs() {
