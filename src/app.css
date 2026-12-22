@@ -1947,17 +1947,17 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 .card.proj.pcard h3 { font-size: 19px; line-height: 1.25; color: var(--navy); font-weight: 900; margin: 0; }
 .card.proj.pcard .meta { font-size: 11.5px; margin-top: 4px; color: #6b7280; }
 .card.proj.pcard .meta span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.pfacts { display: grid; gap: 6px; margin: 10px 0 12px; }
-.pf { display: grid; gap: 1px; padding: 6px 9px; border-radius: 10px; background: rgba(255,255,255,.75); border: 1px solid #efe6d2; }
-.pf span { font-size: 10.5px; color: #8a7a5a; font-weight: 700; }
-.pf b { font-size: 12.5px; color: var(--navy); font-weight: 800; line-height: 1.3; }
+.pfacts { display: grid; margin: 10px 0 12px; border-radius: 12px; background: rgba(255,255,255,.8); border: 1px solid #efe6d2; }
+.pf { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 6px; padding: 6px 9px; }
+.pf + .pf { border-top: 1px dashed #eadfc6; }
+.pf span { font-size: 10.5px; color: #8a7a5a; font-weight: 700; white-space: nowrap; }
+.pf b { font-size: 12px; color: var(--navy); font-weight: 800; line-height: 1.35; }
 .pf.ready b { color: #0f7b4e; } .pf.infra b { color: #9a5b00; } .pf.own b { color: #8a6420; }
 .pcta { margin-top: auto; display: flex; align-items: center; gap: 8px; }
 .pgo { flex: 1; display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--navy); color: #fff; font-weight: 800; font-size: 13px;
   padding: 7px 7px 7px 12px; padding-inline-start: 14px; border-radius: 999px; white-space: nowrap; }
 .pgo i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: var(--navy); }
 .pgo i svg { width: 15px; height: 15px; transform: scaleX(-1); }
-[dir=ltr] .pgo i svg { transform: none; }
 .pwa { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #25d366; color: #fff; display: grid; place-items: center; box-shadow: 0 4px 10px rgba(37,211,102,.35); }
 .pwa svg { width: 21px; height: 21px; }
 @media (max-width: 360px) { .card.proj.pcard { grid-template-columns: 48% 1fr; } .card.proj.pcard h3 { font-size: 17px; } }
