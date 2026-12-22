@@ -777,7 +777,7 @@ function projectCard(p, wide) {
         ${row('البناء', x.ready ? 'جاهزة للبناء' : x.infra ? 'البنية التحتية قيد التنفيذ' : 'تواصل للتفاصيل', x.ready ? 'ready' : x.infra ? 'infra' : '')}
         ${per.length ? row('التصريح', per.join(' / '), 'per') : ''}
       </div>
-      <div class="pcta"><span class="pgo">تفاصيل المشروع <i>${I.back || '‹'}</i></span>
+      <div class="pcta"><span class="pgo">تفاصيل المشروع <i>‹</i></span>
         <button class="pwa" data-pshare="${esc(p.slug)}" aria-label="مشاركة المشروع PDF">${I.wa}</button></div>
     </div>
   </article>`;
