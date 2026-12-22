@@ -715,7 +715,7 @@ const coverOf = (slug) => COVERS[slug] && !NO_COVER.has(slug) ? COVER_BASE + COV
 (async () => {
   try {
     const j = await (await fetch(COVER_BASE + 'index.json', { cache: 'no-cache' })).json(); const m = {};
-    for (const [k, v] of Object.entries(j || {})) if (v && v.file && v.cut && !NO_COVER.has(k)) m[k] = { file: v.file, mpp: v.mpp || 0, plan: v.plan || null };
+    for (const [k, v] of Object.entries(j || {})) if (v && v.file && v.cut) m[k] = { file: v.file, mpp: v.mpp || 0, plan: v.plan || null };
     if (JSON.stringify(m) === JSON.stringify(COVERS)) return;
     COVERS = m; try { ['oay:covers', 'oay:covers2'].forEach((k) => localStorage.removeItem(k)); localStorage.setItem('oay:covers3', JSON.stringify(m)); } catch { /* full */ }
     document.querySelectorAll('.pmc[data-cover]').forEach((el) => { const u = coverOf(el.dataset.cover), im = el.querySelector('img'); if (u && im) { im.src = u; el.classList.add('cover'); } });

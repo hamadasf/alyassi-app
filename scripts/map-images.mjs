@@ -20,11 +20,12 @@ const code = sha(readFileSync('src/projmap.js') + readFileSync('src/planloc.js')
 
 const cutCode = sha(readFileSync('src/cover.js', 'utf8').split('const TILE')[0]);   // the projects list's plan (white streets): its own drawing code
 
-await build({ stdin: { contents: "import { planPicture, mapItems, planMpp } from './src/projmap.js'; import { planCut } from './src/cover.js'; window.MP = { planPicture, mapItems, planMpp, planCut };", resolveDir: process.cwd() },
+await build({ stdin: { contents: "import { planPicture, mapItems, planMpp } from './src/projmap.js'; import { planCut, paintedPlots } from './src/cover.js'; import { loadPlan } from './src/planloc.js'; window.MP = { planPicture, mapItems, planMpp, planCut, paintedPlots, loadPlan };", resolveDir: process.cwd() },
   bundle: true, format: 'iife', outfile: '.mapimg/bundle.js', logLevel: 'error', define: { __VERSION__: '"ci"', __SNAPSHOT__: 'false' } });
 const page = '<!doctype html><meta charset="utf-8"><style>@font-face { font-family: Tajawal; font-weight: 700; src: url(fonts/tajawal-arabic-700.woff2); }</style><body><script src="mp-bundle.js"></script></body>';
 
 let browser = null, pg = null, made = 0; const index = {};
+const PAINTED = new Set(['houshi-marwan']);   // a plan kept as a picture only: its painted plots are taken from it
 const mine = (slug) => (f) => f.startsWith(slug + '-') && /^[0-9a-f]{12}$/.test(f.slice(slug.length + 1));   // al-sajaa's folder, not al-sajaa-a's
 async function openPage() {
   if (browser) return;
@@ -86,22 +87,24 @@ for (const { p, base } of items) {
   for (const [key, m] of Object.entries(meta)) { copyFileSync(`${src}/${m.file}`, `${outDir}/${m.file}`); index[key] = m; }
   // the projects list's picture: the plan alone with white streets (both parts of a project sold in parts), from the picture above
   const parts = Object.values(meta).filter((m) => m.cut && m.ppu), first = meta[p.slug]; if (!parts.length || !first || !first.mpp) continue;
-  const cdir = `${cacheDir}/cut-${p.slug}-${sha(cutCode + parts.map((m) => m.file).join('|') + first.mpp)}`;
+  const cdir = `${cacheDir}/cut-${p.slug}-${sha(cutCode + (PAINTED.has(p.slug) ? p.map.bgRaw || p.map.bg : parts.map((m) => m.file).join('|')) + first.mpp)}`;
   if (!existsSync(`${cdir}/plan.json`)) {
     try {
       await openPage();
-      const got = await pg.evaluate(async ([ps, mpp]) => {
+      const got = await pg.evaluate(async ([ps, mpp, raw]) => {
+        if (raw) { const P = await window.MP.loadPlan(raw.slug, raw.map); if (!P || !P.img) throw new Error('no picture'); const c = window.MP.planCut([{ img: window.MP.paintedPlots(P.img), x: 0, y: 0, w: raw.map.w, h: raw.map.h }], mpp, 800); return c && { b64: c.cv.toDataURL('image/webp', 0.9).split(',')[1], box: c.box, w: c.cv.width, h: c.cv.height }; }
         const im = []; for (const x of ps) { const i = new Image(); await new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error('picture')); i.src = x.src; }); im.push({ img: i, x: x.box[0], y: x.box[1], w: x.box[2] - x.box[0], h: x.box[3] - x.box[1] }); }
         const c = window.MP.planCut(im, mpp, 800); return c && { b64: c.cv.toDataURL('image/webp', 0.9).split(',')[1], box: c.box, w: c.cv.width, h: c.cv.height };
-      }, [parts.map((m) => ({ src: `data:image/webp;base64,${readFileSync(`${src}/${m.file}`).toString('base64')}`, box: m.box || [0, 0, m.w / m.ppu, m.h / m.ppu] })), first.mpp]);
+      }, [parts.map((m) => ({ src: `data:image/webp;base64,${readFileSync(`${src}/${m.file}`).toString('base64')}`, box: m.box || [0, 0, m.w / m.ppu, m.h / m.ppu] })), first.mpp, PAINTED.has(p.slug) ? { slug: p.slug, map: p.map } : null]);
       readdirSync(cacheDir).filter(mine('cut-' + p.slug)).forEach((f) => rmSync(`${cacheDir}/${f}`, { recursive: true, force: true }));
       mkdirSync(cdir, { recursive: true });
-      let plan = null;   // null: only a few plots are drawn (طرح المروان) — the website's picture is shown
+      let plan = null;   // null: too little is drawn — the website's picture is shown
       if (got && Math.max(got.w, got.h) > 200) { const buf = Buffer.from(got.b64, 'base64'), file = `${p.slug}-plan.${sha(buf)}.webp`; writeFileSync(`${cdir}/${file}`, buf); plan = { file, box: got.box.map((v) => Math.round(v * 10) / 10), mid: [p.map.w / 2, p.map.h / 2] }; console.log(`${p.slug} plan: ${got.w}×${got.h} ${Math.round(buf.length / 1024)} KB`); }
       writeFileSync(`${cdir}/plan.json`, JSON.stringify(plan)); made++;
     } catch (e) { console.log(`::warning::plan picture ${p.slug}: ${String(e.message).slice(0, 300)}`); }
   }
-  if (existsSync(`${cdir}/plan.json`)) { const plan = JSON.parse(readFileSync(`${cdir}/plan.json`, 'utf8')); if (plan) { copyFileSync(`${cdir}/${plan.file}`, `${outDir}/${plan.file}`); index[p.slug] = { ...first, plan }; } }
+  const cd = existsSync(`${cdir}/plan.json`) ? cdir : readdirSync(cacheDir).filter(mine('cut-' + p.slug)).map((f) => `${cacheDir}/${f}`).find((f) => existsSync(`${f}/plan.json`));   // could not be drawn this time: the last one
+  if (cd) { const plan = JSON.parse(readFileSync(`${cd}/plan.json`, 'utf8')); if (plan) { copyFileSync(`${cd}/${plan.file}`, `${outDir}/${plan.file}`); index[p.slug] = { ...first, plan }; } }
 }
 if (browser) await browser.close();
 writeFileSync(`${outDir}/index.json`, JSON.stringify(index));

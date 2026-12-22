@@ -22,6 +22,19 @@ function edt(set, w, h) {
   return f;
 }
 
+/** a plan known by its picture alone (طرح المروان: plots painted on a satellite photo): its painted plots, everything else see-through */
+export function paintedPlots(img) {
+  const cv = document.createElement('canvas'); cv.width = img.naturalWidth || img.width; cv.height = img.naturalHeight || img.height;
+  const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0);
+  const I = c.getImageData(0, 0, cv.width, cv.height), d = I.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2], hi = Math.max(r, g, b), sat = hi ? (hi - Math.min(r, g, b)) / hi : 0;
+    const paint = hi > 135 && sat > 0.42 && (r === hi || b > g * 1.2);   // yellow, orange, red, purple — not sand, nor trees
+    d[i + 3] = paint ? 255 : 0;
+  }
+  c.putImageData(I, 0, 0); return cv;
+}
+
 /** parts: [{ img, x, y, w, h }] in plan units → { cv, box } : the plan alone, its streets filled white, a white edge, nothing stray around it.
  *  mpu: metres per plan unit; box: what the picture covers, in plan units */
 export function planCut(parts, mpu, side = 900) {
@@ -81,7 +94,10 @@ export async function drawRoads(cv, g, mPerPx, X, Y) {
   const c = cv.getContext('2d', { willReadFrequently: true }); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = 'rgb(71,71,73)'; c.fillRect(0, 0, W, H);
   c.imageSmoothingQuality = 'high'; c.translate(X, Y); c.scale(1 / sx, 1 / sy); c.rotate(-rot); c.scale(S, S); c.drawImage(m, -(fx - x0) * 256, -(fy - y0) * 256); c.setTransform(1, 0, 0, 1, 0, 0);
   const I = c.getImageData(0, 0, W, H), d = I.data;
-  // names (of emirates, on their border) are small separate marks; roads run on: small marks are left out
+  // the border between two emirates (a black line) and the names written along it: left out with all that is beside it
+  { const dark = new Uint8Array(W * H); let k = 0; for (let i = 0; i < dark.length; i++) if (d[i * 4] < 58) { dark[i] = 1; k++; }
+    if (k > 60) { const D = edt(dark, W, H), lim = (26 * S) ** 2; for (let i = 0; i < dark.length; i++) if (D[i] < lim) d[i * 4] = 71; } }
+  // other names are small separate marks; roads run on: small marks are left out
   const big = new Uint8Array(W * H), min = Math.max(24, W * 0.13), stack = [];
   for (let i = 0; i < big.length; i++) {
     if (big[i] || d[i * 4] < 80) continue;
