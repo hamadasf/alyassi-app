@@ -710,12 +710,17 @@ function landCard(l) {
    `cut` the plan with white streets for the projects list — until they are known a card shows the website's picture */
 const COVER_BASE = (/github\.io$/.test(location.hostname) ? '' : 'https://hamadasf.github.io/alyassi-app/') + 'mapimg/';
 const NO_COVER = new Set(['houshi-marwan']);   // its plan holds only a few plots — the website's picture reads better
-let COVERS = (() => { try { return JSON.parse(localStorage.getItem('oay:covers3')) || {}; } catch { return {}; } })();
+const BUNDLED = typeof __COVERS__ !== 'undefined' ? __COVERS__ : {};   // the phone app carries them inside (scripts/bundle-covers.mjs)
+const inApp = new Set(Object.values(BUNDLED).map((x) => x.plan.file));
+const planUrl = (f) => (inApp.has(f) ? 'covers/' : COVER_BASE) + f;
+let COVERS = (() => { let m = {}; try { m = JSON.parse(localStorage.getItem('oay:covers3')) || {}; } catch { /* first time */ } const o = { ...BUNDLED }; for (const k in m) o[k] = m[k].plan || !o[k] ? m[k] : o[k]; return o; })();
 const coverOf = (slug) => COVERS[slug] && !NO_COVER.has(slug) ? COVER_BASE + COVERS[slug].file : '';
 (async () => {
   try {
-    const j = await (await fetch(COVER_BASE + 'index.json', { cache: 'no-cache' })).json(); const m = {};
-    for (const [k, v] of Object.entries(j || {})) if (v && v.file && v.cut) m[k] = { file: v.file, mpp: v.mpp || 0, plan: v.plan || null };
+    const j = await (await fetch(COVER_BASE + 'index.json?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-cache' })).json(); const m = {};   // ?t: never a copy kept on the way from before a change
+    for (const [k, v] of Object.entries(j || {})) if (v && v.file && v.cut) m[k] = { file: v.file, mpp: v.mpp || (COVERS[k] || {}).mpp || 0, plan: v.plan || (COVERS[k] || {}).plan || null };
+    if (!Object.keys(m).length) return;
+    for (const k in BUNDLED) if (!m[k]) m[k] = BUNDLED[k];
     if (JSON.stringify(m) === JSON.stringify(COVERS)) return;
     COVERS = m; try { ['oay:covers', 'oay:covers2'].forEach((k) => localStorage.removeItem(k)); localStorage.setItem('oay:covers3', JSON.stringify(m)); } catch { /* full */ }
     document.querySelectorAll('.pmc[data-cover]').forEach((el) => { const u = coverOf(el.dataset.cover), im = el.querySelector('img'); if (u && im) { im.src = u; el.classList.add('cover'); } });
@@ -727,10 +732,12 @@ const coverOf = (slug) => COVERS[slug] && !NO_COVER.has(slug) ? COVER_BASE + COV
 let GEO = (() => { try { return JSON.parse(localStorage.getItem('oay:cvgeo')) || {}; } catch { return {}; } })();
 const loadImg = (u) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = u; });
 async function paintMap(el) {
-  const slug = el.dataset.map, c = COVERS[slug], W0 = el.clientWidth, H0 = el.clientHeight, g = GEO[slug];
-  if (!W0 || !H0 || !c || !c.plan) return;
+  const slug = el.dataset.map, W0 = el.clientWidth, H0 = el.clientHeight, g = GEO[slug];
+  let c = COVERS[slug]; if (!W0 || !H0 || !c || !c.plan) return;
   const key = [W0, H0, c.plan.file, g ? g.join() : ''].join('|'); if (el._key === key) return; el._key = key;
-  const im = await loadImg(COVER_BASE + c.plan.file); if (!im || el._key !== key) { if (el._key === key) el._key = ''; return; }
+  let im = await loadImg(planUrl(c.plan.file));
+  if (!im && BUNDLED[slug]) { c = BUNDLED[slug]; im = await loadImg(planUrl(c.plan.file)); }   // no network, or that file was replaced since: the one in the app
+  if (!im || el._key !== key) { if (el._key === key) el._key = ''; return; }
   const q = Math.min(3, Math.max(2, window.devicePixelRatio || 1)), W = Math.round(W0 * q), H = Math.round(H0 * q), [x0, y0, x1, y1] = c.plan.box, bw = x1 - x0, bh = y1 - y0;
   const f = Math.min(W * 0.86 / bw, H * (bh > bw * 1.15 ? 0.8 : 0.66) / bh);   // canvas pixels per plan unit
   const cv = el.querySelector('canvas') || el.insertBefore(document.createElement('canvas'), el.firstChild), x = cv.getContext('2d');
