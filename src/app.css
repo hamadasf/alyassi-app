@@ -2032,3 +2032,7 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 #lands .top .iconbtn, #lands .top .castbtn { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 14px; display: grid; place-items: center; margin: 0; }
 #lands .top .castbtn { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; }
 #lands .top .castbtn b { display: none; }
+@media (max-width: 420px) {
+  .pf { grid-template-columns: 20px 1fr; grid-template-areas: "i l" "i v"; row-gap: 1px; align-items: start; }
+  .pf i { grid-area: i; margin-top: 2px; } .pf span { grid-area: l; } .pf b { grid-area: v; font-size: 13px; }
+}
