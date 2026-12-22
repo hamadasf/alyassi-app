@@ -749,35 +749,48 @@ function fillCvMaps() {
   }).catch(() => { geoAsked = false; });
 }
 addEventListener('resize', () => placeMaps(true));
-/** what may be built in a project (from its plots' uses): سكني · تجاري · مكاتب · استثماري · صناعي */
-const PERMITS = [['سكني', /سكن|فلل|فيلا/], ['تجاري', /تجار|محل|معارض/], ['مكاتب', /مكاتب/], ['استثماري', /استثمار/], ['صناعي', /صناع|مستودع|ورش/]];
+/** what may be built in a project (from its plots' uses): سكني · تجاري · مكاتب · صناعي — the Sajaa projects: صناعي / مستودعات / مكاتب */
+const PERMITS = [['سكني', /سكن|فلل|فيلا/], ['تجاري', /تجار|محل|معارض/], ['مكاتب', /مكاتب/], ['صناعي', /صناع|مستودع|ورش/]];
 function permitsOf(p) {
+  if (/^al-sajaa/.test(p.slug)) return ['صناعي', 'مستودعات', 'مكاتب'];
   const uses = [...new Set([...(p.lands || []), ...(p.all || [])].map((l) => String(l.use || '') + ' ' + String(l.tag || '')))].join(' | ');
   return PERMITS.filter(([, re]) => re.test(uses)).map(([n]) => n);
 }
+const PI = {   // the card's gold line icons
+  pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg>',
+  doc: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+  crane: '<svg viewBox="0 0 24 24"><path d="M8 21V4l-4 5h17M8 4l12 5M8 9l5 0M6 21h4M17 9v4"/><path d="M15.5 13h3v2.5h-3z"/><path d="M8 13l-2.5 3M8 17l-2.5-3"/></svg>',
+  layers: '<svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5M3 17l9 5 9-5"/></svg>',
+  exp: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/></svg>',
+};
 function projectCard(p, wide) {
   setTimeout(fillCvMaps, 0);
-  const ph = `<div class="ph ${coverOf(p.slug) ? 'cover' : ''}" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
-      <img class="cv-mark" src="${EMBLEM}" alt="">
-      <span class="badge ${/متاحة/.test(availText(p)) ? 'av' : 'sold'}">${availText(p)}</span></div>`;
+  const av = /متاحة/.test(availText(p));
   if (!wide) {
-    return `<article class="card proj" data-project="${esc(p.slug)}">${ph}
+    return `<article class="card proj" data-project="${esc(p.slug)}">
+    <div class="ph ${coverOf(p.slug) ? 'cover' : ''}" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
+      <img class="cv-mark" src="${EMBLEM}" alt="">
+      <span class="badge ${av ? 'av' : 'sold'}">${availText(p)}</span></div>
     <div class="body"><h3>${esc(p.name)}</h3>${p.sub ? `<div class="meta">${I.pin}<span>${esc(p.sub)}</span></div>` : ''}${ownPills(p.slug)}</div>
   </article>`;
   }
-  // the projects list: the project's plan on the right, its facts on the left (one look, the company's colours)
-  const x = pinfo(p.slug), per = permitsOf(p);
-  const row = (k, v, cls = '') => `<div class="pf ${cls}"><span>${k}</span><b>${v}</b></div>`;
-  return `<article class="card proj wide pcard" data-project="${esc(p.slug)}">${ph}
+  // the projects list: the plan on its dark street map on the right, the facts on the left
+  const x = pinfo(p.slug), per = permitsOf(p), where = String(p.sub || '').split('◆').pop().trim();
+  const row = (ic, k, v, cls = '') => `<div class="pf ${cls}"><i>${PI[ic]}</i><div><span>${k}</span><b>${v}</b></div></div>`;
+  const cnt = availText(p).replace(/^(\d+) متاحة$/, '$1 قطعة متاحة');
+  return `<article class="card proj wide pcard" data-project="${esc(p.slug)}">
+    <div class="ph ${coverOf(p.slug) ? 'cover' : ''} dark" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
+      <span class="pcnt ${av ? 'av' : 'sold'}"><i></i>${cnt}</span>
+      ${p.plan ? `<button class="pexp" data-plan="${esc(p.plan)}" data-pview="${esc(p.slug)}" aria-label="المخطط التفاعلي">${PI.exp}</button>` : ''}</div>
     <div class="body">
       <h3>${esc(p.name)}</h3>
-      ${p.sub ? `<div class="meta">${I.pin}<span>${esc(p.sub)}</span></div>` : ''}
+      ${where ? `<div class="ploc">${PI.pin}<span>${esc(where)}</span></div>` : ''}
       <div class="pfacts">
-        ${x.own ? row('التملّك', OWN[x.own].replace(/^تملّك /, ''), 'own') : ''}
-        ${row('البناء', x.ready ? 'جاهزة للبناء' : x.infra ? 'البنية التحتية قيد التنفيذ' : 'تواصل للتفاصيل', x.ready ? 'ready' : x.infra ? 'infra' : '')}
-        ${per.length ? row('التصريح', per.join(' / '), 'per') : ''}
+        ${x.own ? row('doc', 'التملك', OWN[x.own].replace(/^تملّك /, '')) : ''}
+        ${row('crane', 'البناء', x.ready ? 'جاهزة للبناء' : x.infra ? 'البنية التحتية قيد التنفيذ' : 'تواصل للتفاصيل', x.ready ? 'ready' : x.infra ? 'infra' : '')}
+        ${per.length ? row('layers', 'التصريح', per.join(' / ')) : ''}
       </div>
-      <div class="pcta"><span class="pgo">تفاصيل المشروع <i>‹</i></span>
+      <div class="pcta"><span class="pgo">تفاصيل المشروع</span>
         <button class="pwa" data-pshare="${esc(p.slug)}" aria-label="مشاركة المشروع PDF">${I.wa}</button></div>
     </div>
   </article>`;

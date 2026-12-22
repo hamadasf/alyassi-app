@@ -569,7 +569,7 @@ function oay_acc_plotcheck() {
 /* ---------------- approve / reject (from the app or the dashboard) ---------------- */
 function oay_acc_review( $pid, $approve, $note = '', $by = 0 ) {
 	$p = get_post( $pid ); if ( ! $p || 'lands' !== $p->post_type ) { return 'غير موجود'; }
-	if ( $approve ) { oay_land_touch( $pid ); }
+	if ( $approve ) { oay_land_touch( $pid, true ); }   // the 20-day count starts at the approval
 	if ( $by && function_exists( 'oay_audit' ) ) { oay_audit( $by, $approve ? 'land_ok' : 'land_no', '«' . $p->post_title . '»' . ( $note ? ' — ' . $note : '' ), 'land:' . $pid ); }
 	$owner = get_userdata( $p->post_author );
 	if ( $approve ) {
@@ -617,13 +617,13 @@ function oay_acc_card( $p, $mine = false ) {
 /* ---------------- an ad from a member (team, broker, office) ages: 10 days available → 10 days «معلقة» (orange)
  *                  → «محذوف» (purple). Its owner is told two days before; «تحديث الحالة» starts it again. ---------------- */
 const OAY_AGE_DAYS = 10;
-function oay_land_ages( $p ) { return ! user_can( (int) $p->post_author, 'manage_options' ); }   // the management's own ads stay
+function oay_land_ages( $p ) { return ! user_can( (int) $p->post_author, 'manage_options' ) && get_post_meta( $p->ID, '_oay_ages', true ); }   // the management's own ads, and the ads approved before the rule (22 Dec 2026), stay
 function oay_land_fresh( $pid ) {
 	$t = (int) get_post_meta( $pid, '_oay_fresh', true );
 	if ( ! $t ) { $t = time(); update_post_meta( $pid, '_oay_fresh', $t ); }   // ads approved before this rule: counted from today
 	return $t;
 }
-function oay_land_touch( $pid ) { update_post_meta( $pid, '_oay_fresh', time() ); delete_post_meta( $pid, '_oay_warned' ); delete_post_meta( $pid, '_oay_gone_seen' ); }
+function oay_land_touch( $pid, $start = false ) { if ( $start ) { update_post_meta( $pid, '_oay_ages', 1 ); } update_post_meta( $pid, '_oay_fresh', time() ); delete_post_meta( $pid, '_oay_warned' ); delete_post_meta( $pid, '_oay_gone_seen' ); }
 function oay_land_age( $p ) {
 	if ( 'publish' !== $p->post_status || ! oay_land_ages( $p ) ) { return 'av'; }
 	$d = ( time() - oay_land_fresh( $p->ID ) ) / DAY_IN_SECONDS;
