@@ -785,9 +785,9 @@ function projectCard(p, wide) {
   </article>`;
   }
   // the projects list (as approved): plan on its dark street map on the right; name, place, count and facts on the left; the buttons across the bottom
-  const x = pinfo(p.slug), per = permitsOf(p), where = String(p.sub || '').split(/\s[·◆❖•]\s/).pop().trim();
+  const x = pinfo(p.slug), per = permitsOf(p), where = /^al-sajaa/.test(p.slug) ? 'الصجعة الصناعية، الشارقة' : String(p.sub || '').split(/\s[·◆❖•]\s/).pop().replace(/\s*\([^)]*\)/g, '').trim();
   const row = (ic, k, v, cls = '') => `<div class="pf ${cls}"><i>${PI[ic]}</i><span>${k}</span><b>${v}</b></div>`;
-  const cnt = availText(p).replace(/^(\d+) متاحة$/, '$1 قطعة متاحة');
+  const cnt = availText(p).replace(/^(\d+) متاحة$/, '$1 قطعة متاحة');   // none listed yet: the plan's plot count, neutral
   return `<article class="card proj wide pcard" data-project="${esc(p.slug)}">
     <div class="ptop">
       <div class="ph ${coverOf(p.slug) ? 'cover' : ''} dark" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
@@ -795,10 +795,10 @@ function projectCard(p, wide) {
       <div class="body">
         <h3>${esc(p.name)}</h3>
         ${where ? `<div class="ploc">${PI.pin}<span>${esc(where)}</span></div>` : ''}
-        <span class="pcnt ${av ? 'av' : 'sold'}"><i></i>${cnt}</span>
+        <span class="pcnt ${av ? 'av' : /مباعة/.test(cnt) ? 'sold' : 'all'}"><i></i>${cnt}</span>
         <div class="pfacts">
           ${x.own ? row('doc', 'التملك', OWN[x.own].replace(/^تملّك /, '')) : ''}
-          ${row('crane', 'البناء', x.ready ? 'جاهزة للبناء' : x.infra ? 'البنية التحتية قيد التنفيذ' : 'تواصل للتفاصيل', x.ready ? 'ready' : x.infra ? 'infra' : '')}
+          ${x.ready || x.infra ? row('crane', 'البناء', x.ready ? 'جاهزة للبناء' : 'البنية التحتية قيد التنفيذ', x.ready ? 'ready' : 'infra') : ''}
           ${per.length ? row('layers', 'التصريح', per.join(' / ')) : ''}
         </div>
       </div>
