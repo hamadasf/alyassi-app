@@ -1682,7 +1682,7 @@ body.guest #sheet .memf { display: none; }
 .hs-f { flex: none; width: 46px; border-radius: 14px; border: 0; background: var(--gold, #c9a14a); color: var(--navy); display: grid; place-items: center; }
 .hs-f svg { width: 21px; height: 21px; }
 .hs-chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 2px; scrollbar-width: none; } .hs-chips::-webkit-scrollbar { display: none; }
-.hs-chips button { flex: none; border: 1.5px solid #e5e0d3; background: #fff; color: var(--navy); border-radius: 999px; padding: 6px 14px; font: 700 13px AJ, Tajawal, sans-serif; }
+.hs-chips button { flex: none; border: 1.5px solid #dde3ee; background: #fff; color: var(--navy); border-radius: 999px; padding: 6px 14px; font: 700 13px AJ, Tajawal, sans-serif; }
 .hs-chips button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
 .sec-h.sm { margin-top: 18px; } .sec-h.sm h2 { font-size: 17px; }
 .htabs { display: flex; gap: 6px; padding: 0 16px 10px; overflow-x: auto; scrollbar-width: none; } .htabs::-webkit-scrollbar { display: none; }
@@ -1690,7 +1690,7 @@ body.guest #sheet .memf { display: none; }
 .htabs button.on { background: var(--gold, #c9a14a); color: var(--navy); }
 .mlist { display: flex; flex-direction: column; gap: 8px; padding: 0 16px; }
 .mcard { display: flex; gap: 11px; align-items: stretch; width: 100%; border: 0; background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 1px 2px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.05); text-align: start; font: inherit; cursor: pointer; }
-.mc-ph { position: relative; flex: none; width: 86px; height: 86px; border-radius: 11px; overflow: hidden; background: #ece6d8; }
+.mc-ph { position: relative; flex: none; width: 86px; height: 86px; border-radius: 11px; overflow: hidden; background: #0c2a45; }
 .mc-ph canvas, .mc-ph img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .mc-s { position: absolute; bottom: 5px; right: 5px; font-style: normal; font-size: 10.5px; font-weight: 800; color: #fff; border-radius: 999px; padding: 1px 7px; background: #16a34a; } .mc-s.res { background: #d97706; } .mc-s.sold { background: #dc2626; }
 .mc-b { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
@@ -1700,8 +1700,6 @@ body.guest #sheet .memf { display: none; }
 .mc-b small { color: #64748b; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mc-sp { color: #475569; font-size: 12px; display: flex; align-items: center; gap: 4px; } .mc-sp svg { width: 13px; height: 13px; color: #b0883a; }
 .mcard em { font-style: normal; color: var(--navy); font-weight: 800; font-size: 14.5px; }
-.pmini { gap: 10px; } .pmc { flex: none; width: 150px; border: 0; background: #fff; border-radius: 14px; overflow: hidden; padding: 0; text-align: start; box-shadow: 0 1px 2px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.05); font: inherit; }
-.pmc img { width: 100%; height: 86px; object-fit: cover; display: block; background: #ece6d8; } .pmc span { display: flex; flex-direction: column; padding: 7px 10px 9px; } .pmc b { color: var(--navy); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pmc small { color: #16a34a; font-weight: 700; font-size: 11.5px; }
 .cta2 { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 18px 16px 8px; border: 0; background: var(--navy); color: #fff; border-radius: 16px; padding: 12px 14px; text-align: start; font: inherit; }
 .cta2 > svg { width: 24px; height: 24px; color: var(--gold, #c9a14a); flex: none; } .cta2 span { flex: 1; display: flex; flex-direction: column; } .cta2 b { font-size: 14.5px; } .cta2 small { color: #cbd5e1; font-size: 12px; }
 .cta2 em { font-style: normal; background: var(--gold, #c9a14a); color: var(--navy); font-weight: 800; font-size: 12.5px; border-radius: 999px; padding: 6px 12px; flex: none; }
@@ -1720,7 +1718,7 @@ body.guest #sheet .memf { display: none; }
 /* home: the lands as upright cards (picture on top), side by side */
 .hlands { gap: 12px; padding-bottom: 6px; }
 .hcard { flex: 0 0 78%; max-width: 330px; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 2px rgba(15,23,42,.06), 0 6px 18px rgba(15,23,42,.07); cursor: pointer; scroll-snap-align: start; }
-.hc-ph { position: relative; height: 178px; background: #ece6d8; } .hc-ph canvas, .hc-ph img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.hc-ph { position: relative; height: 178px; background: radial-gradient(90% 90% at 55% 40%, #123a5c, #082038); } .hc-ph canvas, .hc-ph img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .hc-s { position: absolute; top: 10px; right: 10px; font-style: normal; font-size: 12.5px; font-weight: 800; color: #fff; border-radius: 999px; padding: 3px 11px; background: #16a34a; } .hc-s.res { background: #d97706; } .hc-s.sold { background: #dc2626; }
 .hc-ph .mc-t { position: absolute; bottom: 10px; right: 10px; font-size: 12px; padding: 3px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .hc-ph .fav { position: absolute; top: 8px; left: 8px; }
@@ -1910,9 +1908,6 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 .mav, .bav { position: relative; }
 .tm-av > img { position: absolute; inset: 0; max-width: none; }
 
-/* project covers: the plan on the brand's navy, framed in gold, the emblem in the corner */
-.pmc.cover { background: radial-gradient(120% 95% at 50% 45%, #ffffff 0%, #fbf7ee 55%, #f1e7d1 100%) !important; animation: none !important; }
-.pmc.cover img { object-fit: contain; padding: 6px; background: none; }
 /* member ads that were not updated: «معلقة» (orange) after 10 days, «محذوف» (purple) after 20 */
 .badge.stale { background: #f08c00; } .badge.gone { background: #7b2cbf; }
 .pill.stale { background: #f08c00; } .pill.gone { background: #7b2cbf; }
@@ -1979,9 +1974,9 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 
 /* the projects list, as in the approved design. --u is a hundredth of the design's width, so a card keeps the design's
    proportions on every phone: square plan on the right, facts beside it, the two buttons across the bottom */
-#projects .list { padding: 2px 8px 0; gap: 9px; }
+#projects .list { padding: 2px 8px 0; gap: 11px; }
 .prj { --u: min(1vw, 4.8px); container-type: inline-size; cursor: pointer; }
-.prj-in { background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(14,28,54,.09); }
+.prj-in { background: #fff; border-radius: 12px; box-shadow: var(--csh); }
 @supports (width: 1cqw) { .prj { --u: 1.0438cqw; } }
 .prj-in { padding: calc(var(--u) * 1.95) calc(var(--u) * 1.86) calc(var(--u) * 1.7); }
 .prj-top { display: grid; grid-template-columns: calc(var(--u) * 44.15) minmax(0, 1fr); column-gap: calc(var(--u) * 2.35); }
@@ -2018,3 +2013,39 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 .prj-go { flex: 1; background: linear-gradient(90deg, #021f3f, #0a1c3a); color: #fff; font-size: calc(var(--u) * 3.35); font-weight: 900; line-height: 1; }
 .prj-wa { flex: none; width: calc(var(--u) * 14.4); padding: 0; border: 0; background: linear-gradient(180deg, #17b830, #029417); color: #fff; }
 .prj-wa svg { width: calc(var(--u) * 5.2); height: calc(var(--u) * 5.2); }
+
+/* the home page and the two lists, as in the approved design: a light blue-grey ground, white cards standing apart by their shadow,
+   every plan on dark navy, and one look for all the headings */
+:root { --csh: 0 1px 2px rgba(14,28,54,.16), 0 4px 11px rgba(14,28,54,.17); }
+#home, #projects, #lands { background: #ebeff8; } #lands .chips.sticky { background: #ebeff8; }
+#lands .card, #home .card { box-shadow: var(--csh); }
+#home .sec-h, #home .sec-h.sm { margin-top: 0; padding: 20px 16px 9px; }
+#home .sec-h h2, #home .sec-h.sm h2 { position: relative; display: flex; align-items: center; gap: 6px; padding-inline-start: 12px; font-size: 18px; font-weight: 900; line-height: 1.3; }
+#home .sec-h h2::before { content: ''; position: absolute; inset-inline-start: 0; top: 3px; bottom: 3px; width: 4px; border-radius: 9px; background: #b07402; }
+#home .sec-h button { background: #fff; color: #9a6605; border-radius: 999px; padding: 5px 13px; font-size: 12.5px; font-weight: 800; box-shadow: 0 1px 3px rgba(14,28,54,.12); }
+#home .hscroll { gap: 11px; padding: 3px 16px 18px; margin-bottom: -10px; scroll-padding-inline: 16px; }   /* room for the cards' shadow, else it is cut in a straight line */
+#home .hscroll.rcnt { gap: 10px; }
+#home .htabs { padding-bottom: 8px; } #home .htabs button:not(.on) { background: #fff; box-shadow: 0 1px 3px rgba(14,28,54,.1); }
+.hcard { border-radius: 14px; padding: 7px; box-shadow: var(--csh); }
+.hc-ph { height: 172px; border-radius: 9px; overflow: hidden; } .hc-b { padding: 10px 7px 6px; }
+.pmc { flex: 0 0 60%; max-width: 250px; display: flex; flex-direction: column; border: 0; padding: 7px; background: #fff; border-radius: 14px; box-shadow: var(--csh); text-align: start; font: inherit; color: inherit; scroll-snap-align: start; }
+.pmc-map { position: relative; display: block; height: 138px; border-radius: 9px; overflow: hidden; }
+.pmc-map, .sl-map { background: radial-gradient(90% 90% at 55% 40%, #0d2e4a, #05162a); }
+.pmc-map canvas, .pmc-map > img, .sl-map canvas, .sl-map > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.pmc-map.on > img, .sl-map.on > img { display: none; }
+.pmc-b { --u: 4.1px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px 5px 5px; min-width: 0; }
+.pmc-b b { position: relative; max-width: 100%; padding-inline-start: 11px; color: #06142b; font-size: 15.5px; font-weight: 900; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pmc-b b::before { content: ''; position: absolute; inset-inline-start: 0; top: 2px; bottom: 2px; width: 4px; border-radius: 9px; background: #b07402; }
+.pmc-b small { display: flex; align-items: center; gap: 5px; max-width: 100%; color: #5d5f63; font-size: 11.5px; font-weight: 700; line-height: 1.4; }
+.pmc-b small span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pmc-b small svg { flex: none; width: 14px; height: 14px; fill: none; stroke: #b9730f; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.pmc-b .prj-cnt { height: 22px; margin: 2px 0 0; padding: 0 10px; font-size: 11.5px; font-style: normal; }
+.rc { border: 0; border-radius: 14px; box-shadow: var(--csh); }
+.qacts button { border: 0; box-shadow: var(--csh); }
+.slide.mapsl { background: #061a30; } .sl-map { position: absolute; inset-block: 0; inset-inline-end: 0; width: 60%; }
+.slide.mapsl .sl-shade { background: linear-gradient(to left, #061a30 0%, #061a30 40%, rgba(6,26,48,.55) 54%, rgba(6,26,48,0) 70%); }
+[dir=ltr] .slide.mapsl .sl-shade { background: linear-gradient(to right, #061a30 0%, #061a30 40%, rgba(6,26,48,.55) 54%, rgba(6,26,48,0) 70%); }
+.slide.mapsl .sl-body { width: 58%; } .slide.mapsl .sl-body b { max-width: 100%; font-size: 19px; }
+@media (min-width: 720px) { .pmc { flex-basis: 250px; } }
+#home .easlides { padding: 4px 16px 24px; margin-bottom: -12px; } #home .slide { border-radius: 16px; box-shadow: 0 1px 2px rgba(14,28,54,.16), 0 5px 13px rgba(14,28,54,.2); }
+.slide.pmapsl .sl-shade { background: linear-gradient(to left, rgba(6,26,48,.94) 0%, rgba(6,26,48,.7) 45%, rgba(6,26,48,0) 75%); }
+[dir=ltr] .slide.pmapsl .sl-shade { background: linear-gradient(to right, rgba(6,26,48,.94) 0%, rgba(6,26,48,.7) 45%, rgba(6,26,48,0) 75%); }

@@ -3,6 +3,8 @@
 // The drawing code follows the website's own plan viewer (alyassi-dabdaba-plan/assets/app.js).
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { SITE } from './config.js';
+import { rawPlots } from './data.js';
+import { paintedPlots } from './cover.js';
 
 const native = Capacitor.isNativePlatform();
 const COL = { av: '#12243F', res: '#00A040', sold: '#E10600' };   // same colours as the website
@@ -177,26 +179,32 @@ const centre = (l) => l.pc || [l.poly.reduce((a, q) => a + q[0], 0) / l.poly.len
  * Draws the plan around `land` into the W×H pixel box at (x, y) of context `c`.
  * `lands` = every listed plot of the project (coloured by status, like the website).
  */
-export function drawPlanLoc(c, P, land, lands, map, { x = 0, y = 0, w, h, radius = 0 }) {
+export function drawPlanLoc(c, P, land, lands, map, { x = 0, y = 0, w, h, radius = 0, night = false }) {
   const [cx, cy] = centre(land);
   // same framing as the website's «focus on a plot» (140 × 110 plan units around it), widened to the box's shape
   let vw = 140, vh = 110;
   if (vw / vh < w / h) vw = vh * w / h; else vh = vw * h / w;
-  drawPlanView(c, P, lands, map, { x, y, w, h, radius, ppu: w / vw, x0: cx - vw / 2, y0: cy - vh / 2, sel: land });
+  drawPlanView(c, P, lands, map, { x, y, w, h, radius, ppu: w / vw, x0: cx - vw / 2, y0: cy - vh / 2, sel: land, night });
 }
 
 /**
  * Draws any part of the plan: plan units from (x0, y0) at `ppu` pixels per unit into the W×H box at (x, y).
  * Plots are coloured by status like the website; `sel` (if any) is highlighted.
  */
-export function drawPlanView(c, P, lands, map, { x = 0, y = 0, w, h, radius = 0, ppu, x0, y0, sel = null, labels = true, bg = true, clip = null }) {
+export function drawPlanView(c, P, lands, map, { x = 0, y = 0, w, h, radius = 0, ppu, x0, y0, sel = null, labels = true, bg = true, clip = null, night = false }) {
   const x1 = x0 + w / ppu, y1 = y0 + h / ppu;
   c.save();
   c.beginPath(); if (radius) c.roundRect(x, y, w, h, radius); else c.rect(x, y, w, h); c.clip();
+  if (night) { const g = c.createRadialGradient(x + w * 0.55, y + h * 0.4, 0, x + w * 0.55, y + h * 0.4, w * 0.8); g.addColorStop(0, '#123a5c'); g.addColorStop(1, '#082038'); c.fillStyle = g; c.fillRect(x, y, w, h); bg = false; }
   if (bg) { c.fillStyle = '#EFE9DD'; c.fillRect(x, y, w, h); }
   c.translate(x, y); c.scale(ppu, ppu); c.translate(-x0, -y0);
   if (clip) { c.beginPath(); clip.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.clip(); }   // only inside this outline (plan units)
   if (bg && P && P.img) { c.imageSmoothingQuality = 'high'; c.drawImage(P.img, 0, 0, map.w, map.h); }
+  if (night) {
+    // plots drawn by hatching alone get a light ground of their own; a plan known by its photo alone: its painted plots without the ground
+    if (P && P.V) for (const q of rawPlots(sel && sel.project) || lands) { const p = q.poly || q[6]; if (p && p.length > 2 && p.some((t) => t[0] > x0 && t[0] < x1 && t[1] > y0 && t[1] < y1)) { poly(c, p); c.fillStyle = '#f1ead7'; c.fill(); } }
+    if (P && P.img && !P.V) { const k = Math.min(3, ppu), o = document.createElement('canvas'); o.width = Math.ceil((x1 - x0) * k); o.height = Math.ceil((y1 - y0) * k); const ox = o.getContext('2d'); ox.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); ox.drawImage(P.img, 0, 0, map.w, map.h); c.drawImage(paintedPlots(o), x0, y0, x1 - x0, y1 - y0); }
+  }
   if (P && P.V) drawVec(c, P.V, P.VS, x0, y0, x1, y1, ppu);
   const showText = labels && ppu * 4.5 >= 5;
   for (const l of lands) {
@@ -276,7 +284,7 @@ export async function paintCardLoc(canvas, land, lands, map) {
     const P = await loadPlan(land.project, map);
     await document.fonts.load('800 20px Tajawal', '0123').catch(() => {});
     off = document.createElement('canvas'); off.width = w; off.height = h;
-    drawPlanLoc(off.getContext('2d'), P, land, lands, map, { w, h });
+    drawPlanLoc(off.getContext('2d'), P, land, lands, map, { w, h, night: true });
     shots.set(key, off);
   }
   canvas.width = w; canvas.height = h; canvas.getContext('2d').drawImage(off, 0, 0);

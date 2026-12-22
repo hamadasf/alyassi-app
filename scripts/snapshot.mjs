@@ -35,6 +35,20 @@ const index = await getIndex(true);
 const d = await loadAll({ force: true });
 const missing = index.filter((p) => !(OFF && OFF.has(p.slug)) && !d.projects.some((x) => x.slug === p.slug)).map((p) => p.slug);
 if (!d.projects.length || missing.length) { console.error('missing projects: ' + missing.join(', ')); process.exit(1); }
+// a project whose live availability did not come would be published with no lands (and all of them announced as «new» when it is back):
+// ask again, then keep that project as it is online now
+for (let i = 0; i < 2 && d.projects.some((p) => p.noState); i++) {
+  await new Promise((r) => setTimeout(r, 12000));
+  const again = await loadAll({ force: true });
+  d.projects = d.projects.map((p) => (p.noState && again.projects.find((x) => x.slug === p.slug && !x.noState)) || p);
+}
+if (d.projects.some((p) => p.noState)) {
+  let prev = null; try { prev = await (await realFetch('https://hamadasf.github.io/alyassi-app/data.json?t=' + Date.now())).json(); } catch { /* none yet */ }
+  console.log('::warning::no live state for: ' + d.projects.filter((p) => p.noState).map((p) => p.slug).join(', '));
+  d.projects = d.projects.map((p) => (p.noState && ((prev && prev.projects) || []).find((x) => x.slug === p.slug)) || p);
+}
+d.projects.forEach((p) => { delete p.noState; });
+d.lands = d.projects.flatMap((p) => p.lands);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ at: Date.now(), projects: d.projects }));
 for (const p of d.projects) console.log(`loc: ${p.slug} | ${p.name} | ${p.loc || '-'}`);

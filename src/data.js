@@ -96,12 +96,15 @@ async function getPlan(p, force) {
 /* ---------- 3. live state: availability, prices, instalments (light ajax call) ---------- */
 async function getState(p) {
   const key = 'state:' + p.slug;
-  try {
+  const ask = async () => {
     const r = await fetch(`${SITE}/wp-admin/admin-ajax.php?action=dn_state&project=${encodeURIComponent(p.slug)}&_=${Math.floor(now() / 5000)}`, { cache: 'no-store' });
     const j = await r.json();
     if (j && j.success) { cacheSet(key, j.data.state); return j.data.state; }
     throw new Error('state');
-  } catch (e) { const c = cacheGet(key); if (c) return c.d; throw e; }
+  };
+  try { return await ask(); } catch { /* the website was busy: once more */ }
+  await new Promise((ok) => setTimeout(ok, 1500));
+  try { return await ask(); } catch (e) { const c = cacheGet(key); if (c) return c.d; throw e; }
 }
 
 /* ---------- assemble ---------- */
@@ -314,7 +317,7 @@ export async function loadAll({ force = false, onPartial } = {}) {
   await Promise.all(index.map(async (p) => {
     try {
       const [plan, state] = await Promise.all([getPlan(p, force), getState(p).catch(() => null)]);
-      const proj = buildProject(p, plan, state);
+      const proj = buildProject(p, plan, state); if (!state) proj.noState = true;   // its prices and availability did not come (scripts/snapshot.mjs)
       out.push(proj);
       if (onPartial) { memo = { projects: sorted(out), lands: sorted(out).flatMap((x) => x.lands), at: now(), partial: true }; onPartial(); }
     } catch { /* skip a project that failed */ }
@@ -333,7 +336,7 @@ export function loadFromCache() {
   const ic = cacheGet('index'); if (!ic) return null;
   const projects = [];
   for (const p of ic.d) {
-    const pc = cacheGet('plan4:' + p.slug); if (!pc) continue;
+    const pc = cacheGet('plan5:' + p.slug); if (!pc) continue;
     const sc = cacheGet('state:' + p.slug);
     projects.push(buildProject(p, pc.d, sc && sc.d));
   }

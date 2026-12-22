@@ -706,15 +706,13 @@ function landCard(l) {
   </article>`;
 }
 
-/* the projects' pictures, made once by the build from each project's own plan (web/mapimg/index.json): `file` the plan alone (small cards),
-   `cut` the plan with white streets for the projects list — until they are known a card shows the website's picture */
+/* the projects' pictures, made once by the build from each project's own plan (web/mapimg/index.json): `plan` the plan with
+   white streets, for the projects' cards — until they are known a card shows the website's picture */
 const COVER_BASE = (/github\.io$/.test(location.hostname) ? '' : 'https://hamadasf.github.io/alyassi-app/') + 'mapimg/';
-const NO_COVER = new Set(['houshi-marwan']);   // its plan holds only a few plots — the website's picture reads better
 const BUNDLED = typeof __COVERS__ !== 'undefined' ? __COVERS__ : {};   // the phone app carries them inside (scripts/bundle-covers.mjs)
 const inApp = new Set(Object.values(BUNDLED).map((x) => x.plan.file));
 const planUrl = (f) => (inApp.has(f) ? 'covers/' : COVER_BASE) + f;
 let COVERS = (() => { let m = {}; try { m = JSON.parse(localStorage.getItem('oay:covers3')) || {}; } catch { /* first time */ } const o = { ...BUNDLED }; for (const k in m) o[k] = m[k].plan || !o[k] ? m[k] : o[k]; return o; })();
-const coverOf = (slug) => COVERS[slug] && !NO_COVER.has(slug) ? COVER_BASE + COVERS[slug].file : '';
 (async () => {
   try {
     const j = await (await fetch(COVER_BASE + 'index.json?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-cache' })).json(); const m = {};   // ?t: never a copy kept on the way from before a change
@@ -723,18 +721,20 @@ const coverOf = (slug) => COVERS[slug] && !NO_COVER.has(slug) ? COVER_BASE + COV
     for (const k in BUNDLED) if (!m[k]) m[k] = BUNDLED[k];
     if (JSON.stringify(m) === JSON.stringify(COVERS)) return;
     COVERS = m; try { ['oay:covers', 'oay:covers2'].forEach((k) => localStorage.removeItem(k)); localStorage.setItem('oay:covers3', JSON.stringify(m)); } catch { /* full */ }
-    document.querySelectorAll('.pmc[data-cover]').forEach((el) => { const u = coverOf(el.dataset.cover), im = el.querySelector('img'); if (u && im) { im.src = u; el.classList.add('cover'); } });
     paintMaps(true);
   } catch { /* offline: the website's pictures */ }
 })();
 
-/* the projects list: the plan (white streets) on its own place's dark street map, main roads in gold — painted when the card comes into view */
+/* projects' cards and slides: the plan (white streets) on its own place's dark street map, main roads in gold — painted when it comes into view */
 let GEO = (() => { try { return JSON.parse(localStorage.getItem('oay:cvgeo')) || {}; } catch { return {}; } })();
 const loadImg = (u) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = u; });
+const mapPic = (p, cls) => `<span class="${cls}" data-map="${esc(p.slug)}">${COVERS[p.slug] && COVERS[p.slug].plan ? '' : `<img loading="lazy" decoding="async" src="${esc(p.poster)}" alt="" onerror="this.remove()">`}</span>`;
+const PAINTED_MAPS = new Map();   // painted once, shown again at once when a screen is drawn anew
 async function paintMap(el) {
   const slug = el.dataset.map, W0 = el.clientWidth, H0 = el.clientHeight, g = GEO[slug];
   let c = COVERS[slug]; if (!W0 || !H0 || !c || !c.plan) return;
   const key = [W0, H0, c.plan.file, g ? g.join() : ''].join('|'); if (el._key === key) return; el._key = key;
+  const was = PAINTED_MAPS.get(slug + key); if (was) { const cv = el.querySelector('canvas') || el.insertBefore(document.createElement('canvas'), el.firstChild); cv.width = was.width; cv.height = was.height; cv.getContext('2d').drawImage(was, 0, 0); el.classList.add('on'); return; }
   let im = await loadImg(planUrl(c.plan.file));
   if (!im && BUNDLED[slug]) { c = BUNDLED[slug]; im = await loadImg(planUrl(c.plan.file)); }   // no network, or that file was replaced since: the one in the app
   if (!im || el._key !== key) { if (el._key === key) el._key = ''; return; }
@@ -753,11 +753,11 @@ async function paintMap(el) {
   const rd = document.createElement('canvas'); rd.width = W; rd.height = H;
   try {   // the map's middle is the whole plan's middle, as «خريطة المشاريع» places it
     const ok = await drawRoads(rd, g, c.mpp * (+g[3] || 1) / f, W / 2 + (c.plan.mid[0] - (x0 + x1) / 2) * f, H / 2 + (c.plan.mid[1] - (y0 + y1) / 2) * f);
-    if (ok && el._key === key) draw(rd);
+    if (ok && el._key === key) { draw(rd); const k = document.createElement('canvas'); k.width = W; k.height = H; k.getContext('2d').drawImage(cv, 0, 0); PAINTED_MAPS.set(slug + key, k); if (PAINTED_MAPS.size > 30) PAINTED_MAPS.delete(PAINTED_MAPS.keys().next().value); }
   } catch { /* offline: the plan on plain navy */ }
 }
-const mapSeen = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) paintMap(e.target); }), { rootMargin: '400px' }) : null;
-function paintMaps(all) { document.querySelectorAll('.prj-map[data-map]').forEach((el) => { if (!mapSeen) { paintMap(el); return; } if (all) mapSeen.unobserve(el); if (all || !el._seen) { el._seen = 1; mapSeen.observe(el); } }); }
+const mapSeen = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; paintMap(e.target); const c = e.target.closest('.pmc, .slide'), n = c && c.nextElementSibling, m = n && n.querySelector('[data-map]'); if (m) paintMap(m); }), { rootMargin: '400px' }) : null;
+function paintMaps(all) { document.querySelectorAll('[data-map]').forEach((el) => { if (!mapSeen) { paintMap(el); return; } if (all) mapSeen.unobserve(el); if (all || !el._seen) { el._seen = 1; mapSeen.observe(el); } }); }
 let geoAsked = false;
 function fillMaps() {
   paintMaps(false);
@@ -886,7 +886,10 @@ function oMiniCard(x) {
     <span class="mc-b"><span class="mc-top"><b>${esc(x.title || 'أرض للبيع')}</b></span><small>${esc(x.seller || '')}</small><span class="mc-sp">${I.area}${x.area ? money(x.area) + ' قدم²' : '—'}</span><em>${x.price ? money(x.price) + ' د.إ' : 'السعر عند الاستفسار'}</em></span></button>`;
 }
 function projMini(p) {
-  return `<button class="pmc${coverOf(p.slug) ? ' cover' : ''}" data-project="${esc(p.slug)}" data-cover="${esc(p.slug)}"><img loading="lazy" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0"><span><b>${esc(p.name)}</b><small>${availText(p)}</small></span></button>`;
+  setTimeout(fillMaps, 0);
+  const t = availText(p), kind = /متاحة/.test(t) ? '' : /مباعة/.test(t) ? ' sold' : ' all';
+  return `<button class="pmc" data-project="${esc(p.slug)}">${mapPic(p, 'pmc-map')}
+    <span class="pmc-b"><b>${esc(p.name)}</b><small>${PI.pin}<span>${esc(placeOf(p))}</span></small><i class="prj-cnt${kind}"><i></i>${t.replace(/^(\d+) متاحة$/, '$1 قطعة متاحة')}</i></span></button>`;
 }
 function homeLandsHTML(av, fresh, featured, best) {
   const own = ownerLands();
@@ -960,16 +963,16 @@ function renderHome() {
 
 /* ---- home: the slider under the header ---- */
 function bannerHTML(av, projects) {
-  const ofr = offerLands();
+  const ofr = offerLands(); setTimeout(fillMaps, 0);
   const slide = (attrs, img, tag, title, sub, cta, cls = '') => { const t = attrs.startsWith('href') ? 'a' : 'button'; return `<${t} class="slide ${cls}" ${attrs}>
-      <img src="${esc(img)}" alt="" onerror="this.style.opacity=0"><span class="sl-shade"></span>
+      ${typeof img === 'object' ? mapPic(img, 'sl-map') : `<img src="${esc(img)}" alt="" onerror="this.style.opacity=0">`}<span class="sl-shade"></span>
       <span class="sl-body"><em class="sl-tag">${tag}</em><b>${title}</b><small>${sub}</small><span class="sl-cta">${cta}</span></span></${t}>`; };
   const s = [];
   ownerLands().filter((x) => x.slider).slice(0, 4).forEach((x) => s.push(slide(`data-oland="${esc(x.id)}"`, x.photos[0] || 'assets/villa-invest.jpg', 'إعلان مميز', esc(x.title), `${x.price ? money(x.price) + ' د.إ' : ''}${x.area ? ' · ' + money(x.area) + ' قدم²' : ''}${x.seller ? ' · ' + esc(x.seller) : ''}`, 'التفاصيل')));
   if (ofr.length) s.push(slide('data-go="lands" data-offers="1"', ofr[0].img, 'لفترة محدودة', 'عروض خاصة', `${ofr.length} ${ofr.length > 2 ? 'أراضٍ' : 'أرض'} بأسعار مميزة`, 'شاهد العروض', 'gold'));
   if (projects.length) s.push(slide('data-pmap=""', 'assets/projmap.jpg', 'خريطة تفاعلية', 'خريطة المشاريع', `${projects.length} مشروع · اعرف مكان كل مشروع`, `${I.map} افتح الخريطة`, 'pmapsl'));
   projects.slice().sort((a, b) => b.available - a.available).slice(0, 3).forEach((p) => {
-    if (p.available) s.push(slide(`data-project="${esc(p.slug)}"`, p.poster, 'مشروع', esc(p.name), `${p.available} أرض متاحة${p.sub ? ' · ' + esc(p.sub.split('،')[0]) : ''}`, 'تصفح المشروع'));
+    if (p.available) s.push(slide(`data-project="${esc(p.slug)}"`, p, 'مشروع', esc(p.name), `${p.available} أرض متاحة`, 'تصفح المشروع', 'mapsl'));
   });
   s.push(slide('data-addland', 'assets/villa-invest.jpg', 'بيع معنا', 'اعرض أرضك للبيع', 'عبّئ بيانات أرضك وسنتواصل معك', 'أضف أرضك', 'gold'));
   s.push(slide(`href="${esc(waLink('مرحباً، أرغب بالاستفسار عن الأراضي المتاحة'))}" data-ext`, 'assets/villa-invest.jpg', 'استفسر الآن', 'خطط سداد مرنة', 'دفعة أولى وأقساط ميسّرة', `${I.wa} واتساب`, 'wa'));

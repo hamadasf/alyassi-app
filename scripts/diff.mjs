@@ -13,7 +13,7 @@ const fresh = [];
 if (prev && next && prev.projects?.length && next.projects?.length) {
   const map = (d) => new Map(d.projects.flatMap((p) => p.lands).map((l) => [l.id, l]));
   const before = map(prev);
-  const prevProjects = new Set(prev.projects.map((p) => p.slug));
+  const prevProjects = new Set(prev.projects.filter((p) => p.lands.length).map((p) => p.slug));   // one that had no lands before: its whole list coming in is not news
   for (const l of map(next).values()) {
     const o = before.get(l.id);
     const base = { t: now, id: l.id, n: l.n, project: l.project, projectName: l.projectName };
@@ -27,7 +27,11 @@ if (prev && next && prev.projects?.length && next.projects?.length) {
   }
 }
 
-const items = [...fresh, ...(history.items || [])].filter((x) => now - x.t < 30 * 24 * 3600e3).slice(0, 300);
+// a project's whole list recorded as «new» at once (it had dropped out of the data for a few minutes): not new lands, taken out of the history
+const batch = {}; for (const x of history.items || []) if (x.kind === 'new') { const k = x.t + x.project; batch[k] = (batch[k] || 0) + 1; }
+const avail = Object.fromEntries(((next && next.projects) || []).map((p) => [p.slug, p.available || 0]));
+const false_ = (x) => x.kind === 'new' && batch[x.t + x.project] >= 5 && batch[x.t + x.project] >= 0.8 * (avail[x.project] || 0);
+const items = [...fresh, ...(history.items || []).filter((x) => !false_(x))].filter((x) => now - x.t < 30 * 24 * 3600e3).slice(0, 300);
 writeFileSync(outPath, JSON.stringify({ at: now, items }));
 writeFileSync(newOutPath, JSON.stringify(fresh));
 console.log(`changes: ${fresh.length} new, ${items.length} kept`);
