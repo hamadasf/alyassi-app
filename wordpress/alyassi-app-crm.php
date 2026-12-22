@@ -7,7 +7,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 foreach ( array( 'adm_leads', 'adm_lead', 'adm_lead_save', 'wanted_submit', 'wanted_mine', 'wanted_list', 'wanted_delete', 'adm_wanted', 'adm_wanted_review',
-	'alert_list', 'alert_save', 'alert_delete', 'adm_push', 'adm_push_count', 'guide', 'adm_guide_save', 'widget', 'contact_req', 'adm_contacts' ) as $a ) {
+	'alert_list', 'alert_save', 'alert_delete', 'adm_push', 'adm_push_count', 'guide', 'adm_guide_save', 'widget', 'contact_req', 'adm_contacts', 'line' ) as $a ) {
 	add_action( 'wp_ajax_oay_acc_' . $a, 'oay_acc_' . $a );
 	add_action( 'wp_ajax_nopriv_oay_acc_' . $a, 'oay_acc_' . $a );
 }
@@ -430,6 +430,28 @@ function oay_contacts_from_track( $dev, $u, $ev ) {
 			'uid' => $u ? $u->ID : 0, 'who' => $u ? $u->display_name : '', 'dev' => substr( md5( (string) $dev ), 0, 8 ) ) );
 	}
 }
+/* ---------------- a visitor asking about a land is given one of the sales lines, in turn: the 1st visitor the 1st number,
+ *                  the 2nd the 2nd, the 3rd the 3rd, then from the start again — the chances shared equally ---------------- */
+const OAY_LINES = array( '0564090004', '0564080004', '0568080655' );
+function oay_lines() { $l = get_option( 'oay_rr_lines' ); return is_array( $l ) && $l ? array_values( $l ) : OAY_LINES; }
+function oay_acc_line() {
+	oay_acc_limit( 'line', 30 );
+	global $wpdb; $l = oay_lines();
+	$wpdb->query( "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES ('oay_rr_i', '1', 'no') ON DUPLICATE KEY UPDATE option_value = option_value + 1" );   // one step per visitor, even at the same moment
+	wp_cache_delete( 'oay_rr_i', 'options' ); wp_cache_delete( 'notoptions', 'options' ); wp_cache_delete( 'alloptions', 'options' );
+	$i = (int) $wpdb->get_var( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'oay_rr_i'" );
+	oay_acc_ok( array( 'line' => $l[ ( max( 1, $i ) - 1 ) % count( $l ) ], 'lines' => $l ) );
+}
+/** who hears of a new enquiry: the management, the managers and the staff given «متابعة العملاء» — and the employee whose line it came to */
+function oay_lead_ids( $line = '' ) {
+	$to = array();
+	foreach ( oay_admin_ids() as $id ) {
+		$x = get_userdata( $id ); if ( ! $x ) { continue; }
+		$tail = substr( preg_replace( '/\D/', '', (string) get_user_meta( $id, 'oay_phone', true ) ), -9 );
+		if ( oay_acc_is_admin( $x ) || ( function_exists( 'oay_team_lead' ) && oay_team_lead( $x ) ) || oay_acc_can( $x, 'leads' ) || ( $line && $tail && substr( preg_replace( '/\D/', '', $line ), -9 ) === $tail ) ) { $to[] = (int) $id; }
+	}
+	return $to;
+}
 function oay_acc_contact_req() {
 	oay_acc_limit( 'cbreq', 15 );
 	$name = mb_substr( sanitize_text_field( oay_acc_arg( 'name', 60 ) ), 0, 60 ); $phone = preg_replace( '/[^\d+]/', '', oay_acc_arg( 'phone', 20 ) );
@@ -438,10 +460,11 @@ function oay_acc_contact_req() {
 	$msg = mb_substr( sanitize_textarea_field( oay_acc_arg( 'msg', 500 ) ), 0, 500 );
 	$u = oay_acc_user_from_token( oay_acc_arg( 'token', 120 ) );
 	$title = $id && function_exists( 'oay_land_name' ) ? oay_land_name( $id ) : mb_substr( sanitize_text_field( oay_acc_arg( 'title', 120 ) ), 0, 120 );
-	$e = array( 'kind' => 'form', 'id' => $id, 'name' => $title, 'ref' => $id ? oay_ref_of( $id ) : '', 'uid' => $u ? $u->ID : 0, 'who' => $name, 'phone' => $phone, 'msg' => $msg, 'wa' => '1' === oay_acc_arg( 'wa', 2 ), 'done' => false );
+	$line = preg_replace( '/\D/', '', oay_acc_arg( 'line', 20 ) ); if ( ! in_array( $line, oay_lines(), true ) ) { $line = ''; }
+	$e = array( 'kind' => 'form', 'id' => $id, 'name' => $title, 'ref' => $id ? oay_ref_of( $id ) : '', 'uid' => $u ? $u->ID : 0, 'who' => $name, 'phone' => $phone, 'msg' => $msg, 'wa' => '1' === oay_acc_arg( 'wa', 2 ), 'line' => $line, 'done' => false );
 	oay_contact_log( $e );
 	if ( $u ) { if ( ! get_user_meta( $u->ID, 'oay_phone', true ) ) { update_user_meta( $u->ID, 'oay_phone', $phone ); } oay_lead_add( $u->ID, 'form', $id, $title ); }
-	if ( function_exists( 'oay_push_to' ) ) { oay_push_to( oay_admin_ids(), '📩 طلب اتصال · ' . $name, $title . ( $e['ref'] ? ' · ' . $e['ref'] : '' ) . ' · ' . $phone, array( 'open' => 'contacts' ) ); }
+	if ( function_exists( 'oay_push_to' ) ) { oay_push_to( oay_lead_ids( $line ), '📩 طلب اتصال · ' . $name . ' · ' . $phone, $title . ( $e['ref'] ? ' · ' . $e['ref'] : '' ) . ( $line ? ' · للموظف على ' . $line : '' ) . ' — اضغط للاتصال أو واتساب', array( 'open' => 'contacts' ) ); }
 	oay_acc_ok();
 }
 function oay_acc_adm_contacts() {

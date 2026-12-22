@@ -37,9 +37,9 @@ export function sellPage() {
           <label><span>الاستخدام</span>${chips('use', USES, 'سكني')}</label>
           <div class="sgrid">
             <label><span>المدينة</span><select name="city">${opt(CITIES, 'الشارقة')}</select></label>
-            <label><span>المنطقة <i>*</i></span><input name="region" placeholder="مثال: الرحمانية"></label>
+            <label><span>المنطقة</span><input name="region" placeholder="مثال: الرحمانية"></label>
             <label><span>المساحة</span><div class="sunit"><input name="ft" inputmode="numeric" dir="ltr" placeholder="5,000"><em>قدم²</em></div></label>
-            <label><span>السعر المطلوب <i>*</i></span><div class="sunit"><input name="price" inputmode="numeric" dir="ltr" placeholder="1,000,000"><em>درهم</em></div></label>
+            <label><span>السعر المطلوب</span><div class="sunit"><input name="price" inputmode="numeric" dir="ltr" placeholder="1,000,000"><em>درهم</em></div></label>
           </div>
           <label><span>تفاصيل إضافية</span><textarea name="msg" rows="3" placeholder="رقم القطعة، التملك، الترخيص، أي ملاحظات..."></textarea></label>
         </div>
@@ -49,6 +49,7 @@ export function sellPage() {
         </div>
         <p class="ferr" id="sellErr" hidden></p>
         <button class="sellgo" type="submit" id="sellGo">${SEND_LABEL}</button>
+        <p class="snote sreq"><i>*</i> الاسم ورقم الهاتف فقط إلزاميان — باقي الخانات اختيارية</p>
         <p class="snote">${IC.lock}بياناتك تصل لمكتب عمر الياسي للعقارات فقط ولا تُشارك مع أي جهة</p>
       </form>
       <div class="selldone" id="sellDone" hidden><div class="ok">✓</div><h3>تم استلام بيانات أرضك</h3><p class="muted">سيتواصل معك فريق عمر الياسي للعقارات قريباً.</p><button class="btn ghost block" id="sellAgain">إرسال أرض أخرى</button></div>
@@ -68,7 +69,7 @@ export function initSell(pg) {
   f.onsubmit = async (e) => {
     e.preventDefault(); err.hidden = true;
     const v = { name: f.name.value.trim(), phone: f.phone.value.trim(), region: f.region.value.trim(), city: f.city.value, ptype: f.ptype.value, use: f.use.value, ft: digits(f.ft.value), price: digits(f.price.value), msg: f.msg.value.trim() };
-    const bad = !v.name ? 'اكتب الاسم' : digits(v.phone).length < 9 ? 'اكتب رقم هاتف صحيح' : !v.region ? 'اكتب المنطقة' : !(+v.price >= 1000) ? 'اكتب السعر المطلوب' : '';
+    const bad = !v.name ? 'اكتب الاسم' : digits(v.phone).length < 9 ? 'اكتب رقم هاتف صحيح' : '';   // the rest is optional
     if (bad) { err.textContent = bad; err.hidden = false; return; }
     go.disabled = true; go.textContent = 'جارِ الإرسال…';
     try { await api('sell_req', { ...v, photos }); f.hidden = true; pg.querySelector('#sellDone').hidden = false; pg.querySelectorAll('.ssteps li').forEach((li) => li.classList.add('on')); pg.scrollTop = 0; }

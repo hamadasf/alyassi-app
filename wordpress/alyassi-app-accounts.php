@@ -160,7 +160,7 @@ function oay_acc_new_user( $email, $name, $pass ) {
 /* ---------------- account API ---------------- */
 $oay_acc_actions = array( 'register', 'reg_code', 'login', 'google', 'apple', 'me', 'profile', 'email_code', 'email_change', 'logout', 'meta', 'upload', 'submit', 'mine', 'public', 'delete', 'plotcheck', 'feature',
 	'forgot', 'delete_account', 'avatar', 'verify_request', 'adm_verifs', 'adm_verify', 'chat_get', 'chat_send', 'chat_unread', 'adm_chats', 'adm_chat', 'adm_chat_send', 'notif_get', 'notif_save', 'group_get', 'group_send', 'group_delete', 'chat_file', 'user_get', 'news', 'rate_send', 'rate_delete', 'track', 'adm_report', 'adm_staff', 'adm_staff_list', 'adm_news_add', 'adm_news_delete', 'adm_news_move', 'adm_news_edit', 'adm_news_speed',
-	'adm_ads', 'adm_review', 'adm_save', 'adm_delete', 'adm_feature', 'adm_users', 'adm_user', 'adm_ident', 'adm_points', 'adm_ban', 'report', 'block', 'blocked', 'adm_reports', 'adm_report_done' );
+	'adm_ads', 'adm_review', 'adm_save', 'adm_delete', 'adm_feature', 'adm_users', 'adm_user', 'adm_ident', 'adm_points', 'adm_ban', 'report', 'block', 'blocked', 'adm_reports', 'adm_report_done', 'refresh' );
 foreach ( $oay_acc_actions as $a ) {
 	add_action( 'wp_ajax_oay_acc_' . $a, 'oay_acc_' . $a );
 	add_action( 'wp_ajax_nopriv_oay_acc_' . $a, 'oay_acc_' . $a );
@@ -489,6 +489,7 @@ function oay_acc_submit() {
 	wp_mail( get_option( 'admin_email' ), 'طلب عرض أرض جديد من التطبيق: ' . $title,
 		"وصل طلب جديد لعرض أرض من التطبيق وينتظر موافقتك.\n\nالعنوان: $title\nالمساحة: $area قدم²\nالسعر: $price درهم\nصاحب الطلب: {$u->display_name} ({$u->user_email}) " . get_post_meta( $pid, '_oay_owner_phone', true ) . "\n\nللمراجعة والموافقة:\n$link" );
 	oay_push_to( oay_notif_filter( oay_admin_ids(), 'reqs' ), 'طلب عرض أرض جديد', $title, array( 'open' => 'admin' ) );
+	if ( function_exists( 'oay_audit' ) ) { oay_audit( $u->ID, 'land_add', '«' . $title . '» · ' . number_format( $price ) . ' د.إ', 'land:' . $pid ); }
 	oay_acc_ok( array( 'id' => $pid ) );
 }
 /** Writes the form fields of a land (from the owner's submission or the admin's edit). */
@@ -566,8 +567,10 @@ function oay_acc_plotcheck() {
 }
 
 /* ---------------- approve / reject (from the app or the dashboard) ---------------- */
-function oay_acc_review( $pid, $approve, $note = '' ) {
+function oay_acc_review( $pid, $approve, $note = '', $by = 0 ) {
 	$p = get_post( $pid ); if ( ! $p || 'lands' !== $p->post_type ) { return 'غير موجود'; }
+	if ( $approve ) { oay_land_touch( $pid ); }
+	if ( $by && function_exists( 'oay_audit' ) ) { oay_audit( $by, $approve ? 'land_ok' : 'land_no', '«' . $p->post_title . '»' . ( $note ? ' — ' . $note : '' ), 'land:' . $pid ); }
 	$owner = get_userdata( $p->post_author );
 	if ( $approve ) {
 		wp_update_post( array( 'ID' => $pid, 'post_status' => 'publish' ) ); delete_post_meta( $pid, '_oay_reject_note' );
@@ -597,6 +600,7 @@ function oay_acc_card( $p, $mine = false ) {
 		'seller' => get_user_meta( $p->post_author, 'oay_verified', true ) ? (string) get_user_meta( $p->post_author, 'oay_company', true ) : '',
 		'byAdmin' => user_can( (int) $p->post_author, 'manage_options' ), 'rating' => oay_rating_summary( (int) $p->post_author ),
 		'adv' => function_exists( 'oay_adv_of' ) ? oay_adv_of( (int) $p->post_author ) : null,
+		'age' => oay_land_age( $p ), 'goneAt' => oay_land_ages( $p ) ? ( oay_land_fresh( $p->ID ) + 2 * OAY_AGE_DAYS * DAY_IN_SECONDS ) * 1000 : 0,
 		'by' => (int) $p->post_author,   // lets the app know the signed-in member's own listings   // the member's approved photo + logo (none: the office's)
 	);
 	if ( 'admin' === $mine ) {
@@ -610,6 +614,50 @@ function oay_acc_card( $p, $mine = false ) {
 	if ( $mine ) { $c['review'] = 'publish' === $p->post_status ? 'approved' : ( 'pending' === $p->post_status ? 'pending' : 'rejected' ); $c['note'] = (string) get_post_meta( $p->ID, '_oay_reject_note', true ); }
 	return $c;
 }
+/* ---------------- an ad from a member (team, broker, office) ages: 10 days available → 10 days «معلقة» (orange)
+ *                  → «محذوف» (purple). Its owner is told two days before; «تحديث الحالة» starts it again. ---------------- */
+const OAY_AGE_DAYS = 10;
+function oay_land_ages( $p ) { return ! user_can( (int) $p->post_author, 'manage_options' ); }   // the management's own ads stay
+function oay_land_fresh( $pid ) {
+	$t = (int) get_post_meta( $pid, '_oay_fresh', true );
+	if ( ! $t ) { $t = time(); update_post_meta( $pid, '_oay_fresh', $t ); }   // ads approved before this rule: counted from today
+	return $t;
+}
+function oay_land_touch( $pid ) { update_post_meta( $pid, '_oay_fresh', time() ); delete_post_meta( $pid, '_oay_warned' ); delete_post_meta( $pid, '_oay_gone_seen' ); }
+function oay_land_age( $p ) {
+	if ( 'publish' !== $p->post_status || ! oay_land_ages( $p ) ) { return 'av'; }
+	$d = ( time() - oay_land_fresh( $p->ID ) ) / DAY_IN_SECONDS;
+	return $d < OAY_AGE_DAYS ? 'av' : ( $d < 2 * OAY_AGE_DAYS ? 'stale' : 'gone' );
+}
+/** the owner (or the office): «تحديث الحالة» — still available, or sold */
+function oay_acc_refresh() {
+	$u = oay_acc_need_user(); $p = get_post( absint( oay_acc_arg( 'id', 12 ) ) );
+	if ( ! $p || 'lands' !== $p->post_type || ( (int) $p->post_author !== $u->ID && ! oay_acc_can( $u, 'listings' ) ) ) { oay_acc_err( 'غير موجود', 404 ); }
+	if ( 'publish' !== $p->post_status ) { oay_acc_err( 'الإعلان غير معروض' ); }
+	if ( 'sold' === oay_acc_arg( 'status', 10 ) ) {
+		wp_trash_post( $p->ID );
+		if ( function_exists( 'oay_audit' ) ) { oay_audit( $u->ID, 'land_del', '«' . $p->post_title . '» — بيعت', 'land:' . $p->ID ); }
+		oay_acc_ok( array( 'sold' => true ) );
+	}
+	oay_land_touch( $p->ID );
+	if ( function_exists( 'oay_audit' ) ) { oay_audit( $u->ID, 'land_refresh', '«' . $p->post_title . '» — ما زالت متاحة', 'land:' . $p->ID ); }
+	oay_acc_ok( array( 'item' => oay_acc_card( get_post( $p->ID ), true ) ) );
+}
+add_action( 'init', function () { if ( ! wp_next_scheduled( 'oay_land_age_tick' ) ) { wp_schedule_event( time() + 300, 'hourly', 'oay_land_age_tick' ); } } );
+add_action( 'oay_land_age_tick', function () {
+	foreach ( get_posts( array( 'post_type' => 'lands', 'post_status' => 'publish', 'numberposts' => 500, 'meta_key' => '_oay_from_app' ) ) as $p ) {
+		if ( ! oay_land_ages( $p ) ) { continue; }
+		$f = oay_land_fresh( $p->ID ); $d = ( time() - $f ) / DAY_IN_SECONDS;
+		if ( $d >= 2 * OAY_AGE_DAYS - 2 && $d < 2 * OAY_AGE_DAYS && (int) get_post_meta( $p->ID, '_oay_warned', true ) !== $f ) {
+			update_post_meta( $p->ID, '_oay_warned', $f );
+			oay_push_to( array( (int) $p->post_author ), '⏳ قم بتحديث حالة الأرض', '«' . $p->post_title . '» ستُحذف بعد يومين — اضغط لتحديث حالتها إن كانت ما زالت متاحة', array( 'open' => 'account' ) );
+		}
+		if ( $d >= 2 * OAY_AGE_DAYS && (int) get_post_meta( $p->ID, '_oay_gone_seen', true ) !== $f ) {
+			update_post_meta( $p->ID, '_oay_gone_seen', $f );
+			if ( function_exists( 'oay_audit' ) ) { oay_audit( (int) $p->post_author, 'land_gone', '«' . $p->post_title . '» — حُذفت تلقائياً (لم تُحدَّث 20 يوماً)', 'land:' . $p->ID ); }
+		}
+	}
+} );
 function oay_acc_mine() {
 	$u = oay_acc_need_user();
 	$q = get_posts( array( 'post_type' => 'lands', 'author' => $u->ID, 'post_status' => array( 'publish', 'pending', 'draft' ), 'numberposts' => 50, 'meta_key' => '_oay_from_app' ) );
@@ -618,7 +666,7 @@ function oay_acc_mine() {
 function oay_acc_delete() {
 	$u = oay_acc_need_user(); $p = get_post( absint( oay_acc_arg( 'id', 12 ) ) );
 	if ( ! $p || 'lands' !== $p->post_type || (int) $p->post_author !== $u->ID ) { oay_acc_err( 'غير موجود', 404 ); }
-	wp_trash_post( $p->ID ); oay_acc_ok();
+	wp_trash_post( $p->ID ); if ( function_exists( 'oay_audit' ) ) { oay_audit( $u->ID, 'land_del', '«' . $p->post_title . '»', 'land:' . $p->ID ); } oay_acc_ok();
 }
 /** Approved lands from owners, for the app. */
 function oay_acc_public() {
@@ -630,6 +678,7 @@ function oay_acc_public() {
 		if ( $bl || $hid ) { $q = array_values( array_filter( $q, function ( $p ) use ( $bl, $hid ) { return ! in_array( (int) $p->post_author, $bl, true ) && ! in_array( (int) $p->ID, $hid, true ); } ) ); }
 	}
 	$items = array_map( 'oay_acc_card', $q );
+	if ( ! oay_is_office( $me ) ) { $items = array_values( array_filter( $items, function ( $c ) use ( $me ) { return 'gone' !== $c['age'] || ( $me && (int) $c['by'] === $me->ID ); } ) ); }   // a deleted ad: only the office and its owner still see it (purple)
 	usort( $items, function ( $a, $b ) { return ( $b['featured'] <=> $a['featured'] ) ?: ( $b['date'] <=> $a['date'] ); } );   // featured first, then newest
 	oay_acc_ok( array( 'items' => $items ) );
 }
@@ -663,7 +712,7 @@ function oay_acc_adm_ads() {
 function oay_acc_adm_post() { $p = get_post( absint( oay_acc_arg( 'id', 12 ) ) ); if ( ! $p || 'lands' !== $p->post_type ) { oay_acc_err( 'غير موجود', 404 ); } return $p; }
 function oay_acc_adm_review() {
 	oay_acc_need_perm( 'listings' ); $p = oay_acc_adm_post();
-	$msg = oay_acc_review( $p->ID, '1' === oay_acc_arg( 'approve', 2 ), sanitize_text_field( oay_acc_arg( 'note', 200 ) ) );
+	$msg = oay_acc_review( $p->ID, '1' === oay_acc_arg( 'approve', 2 ), sanitize_text_field( oay_acc_arg( 'note', 200 ) ), oay_acc_need_user()->ID );
 	oay_acc_ok( array( 'item' => oay_acc_card( get_post( $p->ID ), 'admin' ), 'planMsg' => $msg ) );
 }
 function oay_acc_adm_save() {
@@ -673,10 +722,11 @@ function oay_acc_adm_save() {
 	$wasOnPlan = (int) get_post_meta( $p->ID, '_oay_plan_added', true ) === 1;
 	if ( $wasOnPlan ) { oay_plan_remove( $p->ID ); }
 	oay_acc_save_fields( $p->ID );
-	if ( 'publish' === get_post_status( $p->ID ) ) { oay_plan_add( $p->ID ); }   // keeps the plan in step with the edited plot / price
+	if ( 'publish' === get_post_status( $p->ID ) ) { oay_plan_add( $p->ID ); oay_land_touch( $p->ID ); }   // keeps the plan in step with the edited plot / price
+	if ( function_exists( 'oay_audit' ) ) { oay_audit( oay_acc_need_user()->ID, 'land_edit', '«' . get_the_title( $p->ID ) . '»', 'land:' . $p->ID ); }
 	oay_acc_ok( array( 'item' => oay_acc_card( get_post( $p->ID ), 'admin' ) ) );
 }
-function oay_acc_adm_delete() { oay_acc_need_perm( 'listings' ); $p = oay_acc_adm_post(); wp_trash_post( $p->ID ); oay_acc_ok(); }
+function oay_acc_adm_delete() { $me = oay_acc_need_perm( 'listings' ); $p = oay_acc_adm_post(); wp_trash_post( $p->ID ); if ( function_exists( 'oay_audit' ) ) { oay_audit( $me->ID, 'land_del', '«' . $p->post_title . '»', 'land:' . $p->ID ); } oay_acc_ok(); }
 function oay_acc_adm_feature() {
 	oay_acc_need_perm( 'listings' ); $p = oay_acc_adm_post();
 	$pkg = oay_acc_arg( 'pkg', 10 );
@@ -785,7 +835,7 @@ add_action( 'admin_post_oay_review', function () {
 	if ( ! current_user_can( 'edit_post', $pid ) || ! check_admin_referer( 'oay_review_' . $pid ) ) { wp_die( 'غير مسموح' ); }
 	$p = get_post( $pid ); if ( ! $p || 'lands' !== $p->post_type ) { wp_die( 'غير موجود' ); }
 	$approve = isset( $_POST['approve'] );
-	oay_acc_review( $pid, $approve, sanitize_text_field( wp_unslash( isset( $_POST['note'] ) ? $_POST['note'] : '' ) ) );
+	oay_acc_review( $pid, $approve, sanitize_text_field( wp_unslash( isset( $_POST['note'] ) ? $_POST['note'] : '' ) ), get_current_user_id() );
 	$msg = $approve ? 'approved' : 'rejected';
 	wp_safe_redirect( admin_url( 'admin.php?page=oay-requests&done=' . $msg ) ); exit;
 } );

@@ -2,6 +2,7 @@
 // call back), and all of it reaches the office with the listing's reference number, so the office knows who asked about what.
 import { api, session } from './owner.js';
 import { track } from './track.js';
+import { ensureLine, lineNum } from './line.js';
 
 let H = null;
 export function initContact(h) { H = h; }
@@ -43,7 +44,8 @@ export function callbackSheet(id, title, ref) {
     const phone = f.phone.value.replace(/[^\d+]/g, '');
     if (phone.replace(/\D/g, '').length < 9) { toast('اكتب رقم جوال صحيح'); b.disabled = false; return; }
     try {
-      await api('contact_req', { id, title, ref, name: f.name.value.trim(), phone, msg: f.msg.value.trim(), wa: f.wa.checked ? '1' : '0' });
+      await ensureLine();
+      await api('contact_req', { id, title, ref, name: f.name.value.trim(), phone, msg: f.msg.value.trim(), wa: f.wa.checked ? '1' : '0', line: lineNum() });
       track('form', id); toast('تم إرسال طلبك — سيتواصل معك فريقنا قريباً ✓'); close();
     } catch (ex) { toast(ex.message); b.disabled = false; }
   };

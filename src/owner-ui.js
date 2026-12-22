@@ -19,6 +19,10 @@ let H = null;   // helpers from main.js: { esc, toast, I, money, pushPage, close
 export function initOwnerUI(helpers) { H = helpers; }
 
 const REVIEW = { pending: ['بانتظار الموافقة', 'res'], approved: ['معروضة', 'av'], rejected: ['مرفوضة', 'sold'] };
+/* an approved ad from a member ages: 10 days available → 10 days «معلقة» (orange) → «محذوف» (purple) unless its owner updates it */
+const AGE = { stale: ['معلقة', 'stale'], gone: ['محذوف', 'gone'] };
+const agePill = (x) => (x.review === 'approved' || !x.review) && AGE[x.age] ? `<i class="pill ${AGE[x.age][1]}">${AGE[x.age][0]}</i>` : '';
+const ageLeft = (x) => { if (!x.goneAt || x.age === 'gone') return ''; const d = Math.ceil((x.goneAt - Date.now()) / 864e5); return d > 0 ? `تُحذف بعد ${d} ${d === 1 ? 'يوم' : d === 2 ? 'يومين' : d <= 10 ? 'أيام' : 'يوماً'} إن لم تُحدَّث` : ''; };
 
 
 /* ---------- the profile header (own account and the admin's view of a member) ---------- */
@@ -116,14 +120,26 @@ export async function initAccount(pg, next) {
       box.innerHTML = j.items.length ? j.items.map((x) => `<div class="mine">
         ${x.photos[0] ? `<img src="${esc(x.photos[0])}" alt="" loading="lazy">` : '<div class="noimg"></div>'}
         <div><b class="notr">${esc(x.title)}</b><span>${x.area ? money(x.area) + ' قدم²' : ''}${x.price ? ' · ' + money(x.price) + ' د.إ' : ''}</span>
-          <span class="pills"><i class="pill ${REVIEW[x.review][1]}">${REVIEW[x.review][0]}</i>${featPills(x)}${x.onPlan ? '<i class="pill plan">على المخطط</i>' : ''}</span>
+          <span class="pills"><i class="pill ${REVIEW[x.review][1]}">${REVIEW[x.review][0]}</i>${agePill(x)}${featPills(x)}${x.onPlan ? '<i class="pill plan">على المخطط</i>' : ''}</span>
           ${x.note ? `<small>السبب: ${esc(x.note)}</small>` : ''}
+          ${x.review === 'approved' && x.goneAt ? `<small class="agel ${x.age}">${x.age === 'gone' ? 'حُذف الإعلان لعدم تحديثه — حدّث حالته ليعود متاحاً' : esc(ageLeft(x))}</small><button class="btn ${x.age === 'av' ? 'ghost' : 'gold'} feat" data-fresh="${x.id}">🔄 تحديث حالة الأرض</button>` : ''}
           ${x.review !== 'rejected' ? `<button class="btn ghost feat" data-feat="${x.id}">${x.featured ? 'تمديد / ترقية التمييز' : 'باقات التمييز'}</button>` : ''}</div>
         ${x.review === 'approved' ? `<button class="back" data-oland="${x.id}" aria-label="عرض">‹</button>` : ''}</div>`).join('')
         : '<p class="muted">لم تضف أي أرض بعد.</p>';
       box._items = j.items;
     } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
     box.onclick = async (e) => {
+      const fr = e.target.closest('[data-fresh]');
+      if (fr) {
+        const x = (box._items || []).find((i) => String(i.id) === fr.dataset.fresh) || {};
+        let sold = !(await uiConfirm(`«${x.title || ''}» — هل ما زالت الأرض متاحة للبيع؟`, { title: 'تحديث حالة الأرض', ok: 'نعم، ما زالت متاحة', cancel: 'لا، بيعت' }));
+        if (sold && !(await uiConfirm('سيُحذف الإعلان من التطبيق لأن الأرض بيعت.', { title: 'حذف الإعلان؟', danger: true }))) return;
+        sold = !sold;   // true: still available
+        fr.disabled = true;
+        try { await api('refresh', { id: fr.dataset.fresh, status: sold ? 'av' : 'sold' }); toast(sold ? 'تم — الأرض متاحة 10 أيام أخرى ✓' : 'تم حذف الإعلان'); H.closeTop(); setTimeout(() => H.pushPage('account'), 280); }
+        catch (ex) { toast(ex.message); fr.disabled = false; }
+        return;
+      }
       const b = e.target.closest('[data-feat]'); if (!b) return;
       const u = session.user() || {};
       if (!u.admin && !u.verified) { toast('تمييز الإعلانات متاح للمكاتب الموثّقة'); H.pushPage('verify'); return; }
@@ -347,7 +363,7 @@ function admCard(x) {
     ${x.photos[0] ? `<img src="${esc(x.photos[0])}" alt="" loading="lazy">` : '<div class="noimg"></div>'}
     <div><b class="notr">${esc(x.title)}</b><span>${x.area ? money(x.area) + ' قدم²' : ''}${x.price ? ' · ' + money(x.price) + ' د.إ' : ''}</span>
       <span class="notr">${x.owner ? esc(x.owner.name) : ''}${x.project ? ' · ' + esc(x.project) : ''}${x.number ? ' · قطعة ' + esc(x.number) : ''}</span>
-      <span class="pills"><i class="pill ${REVIEW[x.review][1]}">${REVIEW[x.review][0]}</i>${x.featured ? '<i class="pill star">⭐ مميز</i>' : ''}${x.onPlan ? '<i class="pill plan">على المخطط</i>' : ''}</span></div>
+      <span class="pills"><i class="pill ${REVIEW[x.review][1]}">${REVIEW[x.review][0]}</i>${agePill(x)}${x.featured ? '<i class="pill star">⭐ مميز</i>' : ''}${x.onPlan ? '<i class="pill plan">على المخطط</i>' : ''}</span></div>
     <i class="chev">‹</i></div>`;
 }
 export function adminPage() {
@@ -567,7 +583,14 @@ export async function initAdmUser(pg, id) {
         <button class="btn primary block" data-savestaff>حفظ الصلاحيات</button></div>`}` : ''}
       ${can('listings') ? `<button class="btn block wbtn" data-wallet="${u.id}">💼 محفظة ${esc(shownName(u) || '')}</button>` : ''}
       <h2 class="h2">إعلاناته (${j.ads.length})</h2>
-      ${j.ads.length ? j.ads.map(admCard).join('') : '<p class="muted">لا توجد إعلانات.</p>'}`;
+      ${j.ads.length ? j.ads.map(admCard).join('') : '<p class="muted">لا توجد إعلانات.</p>'}
+      ${me.admin || me.role === 'mgr' ? '<h2 class="h2">نشاطاته</h2><div id="uAct" class="uact"><div class="ss-state"><i class="spin"></i><span>جارِ التحميل…</span></div></div>' : ''}`;
+    const act = box.querySelector('#uAct');
+    if (act) api('adm_audit', { user: id }).then((r) => {
+      const K = r.kinds || {}, d = (t) => new Date(t).toLocaleString('ar-AE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      act.innerHTML = (r.items || []).length ? r.items.slice(0, 80).map((x) => `<div class="uarow"><b>${esc(K[x.k] || x.k)}</b><span class="notr">${esc(x.x)}</span><time>${d(x.t)}</time></div>`).join('')
+        : '<p class="muted">لا يوجد نشاط مسجّل بعد.</p>';
+    }).catch((ex) => { act.innerHTML = `<p class="muted">${esc(ex.message)}</p>`; });
   };
   const load = async () => { try { draw(await api('adm_user', { id })); } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; } };
   box.onclick = async (e) => {
@@ -652,9 +675,9 @@ export async function pickPackage(x) {
 /* ================= approved lands from owners ================= */
 export function oLandCard(x) {
   const { esc, money, I } = H;
-  return `<article class="card land oland" data-oland="${x.id}">
+  return `<article class="card land oland${x.age && x.age !== 'av' ? ' age-' + x.age : ''}" data-oland="${x.id}">
     <div class="ph">${x.photos[0] ? `<img loading="lazy" decoding="async" src="${esc(x.photos[0])}" alt="" onerror="this.style.opacity=0">` : ''}
-      <span class="badge av">للبيع</span>${x.featured ? `<span class="badge star">⭐ مميز</span>` : ''}${x.slider ? '<span class="badge slid">🎞️ مختار</span>' : ''}</div>
+      ${x.age === 'gone' ? '<span class="badge gone">محذوف</span>' : x.age === 'stale' ? '<span class="badge stale">معلقة</span>' : '<span class="badge av">للبيع</span>'}${x.featured ? `<span class="badge star">⭐ مميز</span>` : ''}${x.slider ? '<span class="badge slid">🎞️ مختار</span>' : ''}</div>
     <div class="body">
       ${advStrip(x.adv)}
       <div class="row between"><h3 class="notr">${esc(x.title)}</h3>${x.price ? `<div class="price">${money(x.price)} <small>د.إ</small></div>` : ''}</div>

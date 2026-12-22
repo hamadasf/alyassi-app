@@ -283,7 +283,7 @@ export function initContacts(pg) {
       const sellRow = (x) => `<div class="crow${!x.done ? ' due' : ''}"><i class="cic">🏷️</i>
         <div><b>أرض للبيع · <span class="notr">${H.esc(x.name)}</span></b>
           <span><b class="notr">${H.esc(x.who)}</b> · <span dir="ltr">${H.esc(x.phone)}</span>${x.uid ? ` · <button class="clink notr" data-lead="${x.uid}">ملفه</button>` : ''}</span>
-          <span class="notr">${x.ft ? `${Number(x.ft).toLocaleString('en-US')} قدم² · ` : ''}<b>${Number(x.price || 0).toLocaleString('en-US')} د.إ</b>${x.ft && x.price ? ` · ${Math.round(x.price / x.ft).toLocaleString('en-US')} د.إ/قدم` : ''}</span>
+          ${x.ft || x.price ? `<span class="notr">${x.ft ? `${Number(x.ft).toLocaleString('en-US')} قدم²` : ''}${x.ft && x.price ? ' · ' : ''}${x.price ? `<b>${Number(x.price).toLocaleString('en-US')} د.إ</b>` : ''}${x.ft && x.price ? ` · ${Math.round(x.price / x.ft).toLocaleString('en-US')} د.إ/قدم` : ''}</span>` : ''}
           ${x.msg ? `<p class="notr">${H.esc(x.msg)}</p>` : ''}
           ${(x.photos || []).length ? `<div class="sellph">${x.photos.map((u) => `<a href="${H.esc(u)}" data-ext><img src="${H.esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
           <div class="cact"><a class="btn ghost sm" href="tel:${H.esc(x.phone)}">📞 اتصال</a><a class="btn wa sm" href="${H.esc(waUrl(x.phone))}" data-ext>واتساب</a>${x.done ? '<i class="pill ok">تم التواصل</i>' : `<button class="btn primary sm" data-done="${x.t}">✓ تم التواصل</button>`}</div></div>
@@ -292,7 +292,7 @@ export function initContacts(pg) {
         <i class="cic">${(SRC[x.kind] || ['•'])[0]}</i>
         <div><b>${(SRC[x.kind] || ['', x.kind])[1]}${x.ref ? ` · <span dir="ltr">${H.esc(x.ref)}</span>` : ''}</b>
           ${x.id ? `<button class="clink notr" ${/^\d+$/.test(x.id) ? `data-oland="${H.esc(x.id)}"` : `data-land="${H.esc(x.id)}"`}>${H.esc(x.name)}</button>` : ''}
-          <span>${x.kind === 'form' ? `<b class="notr">${H.esc(x.who)}</b> · <span dir="ltr">${H.esc(x.phone)}</span>${x.wa ? ' · يفضّل واتساب' : ''}` : x.uid ? `عضو: <button class="clink notr" data-lead="${x.uid}">${H.esc(x.who)}</button>` : `زائر بدون حساب #${H.esc(x.dev || '')}`}</span>
+          <span>${x.kind === 'form' ? `<b class="notr">${H.esc(x.who)}</b> · <span dir="ltr">${H.esc(x.phone)}</span>${x.wa ? ' · يفضّل واتساب' : ''}${x.line ? ` · للموظف على <span dir="ltr">${H.esc(x.line)}</span>` : ''}` : x.uid ? `عضو: <button class="clink notr" data-lead="${x.uid}">${H.esc(x.who)}</button>` : `زائر بدون حساب #${H.esc(x.dev || '')}`}</span>
           ${x.msg ? `<p class="notr">${H.esc(x.msg)}</p>` : ''}
           ${x.kind === 'form' ? `<div class="cact"><a class="btn ghost sm" href="tel:${H.esc(x.phone)}">${ei('phone')} اتصال</a><a class="btn wa sm" href="${H.esc(waUrl(x.phone))}" data-ext>واتساب</a>${x.done ? '<i class="pill ok">تم التواصل</i>' : `<button class="btn primary sm" data-done="${x.t}">✓ تم التواصل</button>`}</div>` : ''}</div>
         <time>${ago(x.t)}</time></div>`).join('') : `<div class="cempty">${H.I.phone}<p>لا يوجد تواصل بعد</p></div>`;

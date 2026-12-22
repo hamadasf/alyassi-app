@@ -48,6 +48,7 @@ import { loadAll, loadFromCache, cached, favs, STATUS, getChanges, loadChanges, 
 import { I } from './icons.js';
 import { mountRange } from './range.js';
 import { initProjMap, mapPage, initMapPage, projGeo } from './projmap.js';
+import { ensureLine, routeHref } from './line.js';
 import { initExtras, noteContact, maybeAskRating, ratesPage, initRatesPage, preregPage, initPreregPage } from './extras.js';
 import { uiConfirm, uiPrompt } from './dialog.js';
 import { initHold, holdSlot, fillHold, holdFor } from './hold.js';
@@ -748,14 +749,37 @@ function fillCvMaps() {
   }).catch(() => { geoAsked = false; });
 }
 addEventListener('resize', () => placeMaps(true));
+/** what may be built in a project (from its plots' uses): سكني · تجاري · مكاتب · استثماري · صناعي */
+const PERMITS = [['سكني', /سكن|فلل|فيلا/], ['تجاري', /تجار|محل|معارض/], ['مكاتب', /مكاتب/], ['استثماري', /استثمار/], ['صناعي', /صناع|مستودع|ورش/]];
+function permitsOf(p) {
+  const uses = [...new Set([...(p.lands || []), ...(p.all || [])].map((l) => String(l.use || '') + ' ' + String(l.tag || '')))].join(' | ');
+  return PERMITS.filter(([, re]) => re.test(uses)).map(([n]) => n);
+}
 function projectCard(p, wide) {
   setTimeout(fillCvMaps, 0);
-  return `<article class="card proj${wide ? ' wide' : ''}" data-project="${esc(p.slug)}">
-    <div class="ph ${coverOf(p.slug) ? 'cover' : ''}" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
+  const ph = `<div class="ph ${coverOf(p.slug) ? 'cover' : ''}" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
       <img class="cv-mark" src="${EMBLEM}" alt="">
-      <span class="badge ${/متاحة/.test(availText(p)) ? 'av' : 'sold'}">${availText(p)}</span></div>
-    <div class="body"><h3>${esc(p.name)}</h3>${p.sub ? `<div class="meta">${I.pin}<span>${esc(p.sub)}</span></div>` : ''}${ownPills(p.slug)}
-      ${wide ? `<button class="btn wa block pshare" data-pshare="${esc(p.slug)}">${I.wa} مشاركة المشروع PDF</button>` : ''}</div>
+      <span class="badge ${/متاحة/.test(availText(p)) ? 'av' : 'sold'}">${availText(p)}</span></div>`;
+  if (!wide) {
+    return `<article class="card proj" data-project="${esc(p.slug)}">${ph}
+    <div class="body"><h3>${esc(p.name)}</h3>${p.sub ? `<div class="meta">${I.pin}<span>${esc(p.sub)}</span></div>` : ''}${ownPills(p.slug)}</div>
+  </article>`;
+  }
+  // the projects list: the project's plan on the right, its facts on the left (one look, the company's colours)
+  const x = pinfo(p.slug), per = permitsOf(p);
+  const row = (k, v, cls = '') => `<div class="pf ${cls}"><span>${k}</span><b>${v}</b></div>`;
+  return `<article class="card proj wide pcard" data-project="${esc(p.slug)}">${ph}
+    <div class="body">
+      <h3>${esc(p.name)}</h3>
+      ${p.sub ? `<div class="meta">${I.pin}<span>${esc(p.sub)}</span></div>` : ''}
+      <div class="pfacts">
+        ${x.own ? row('التملّك', OWN[x.own].replace(/^تملّك /, ''), 'own') : ''}
+        ${row('البناء', x.ready ? 'جاهزة للبناء' : x.infra ? 'البنية التحتية قيد التنفيذ' : 'تواصل للتفاصيل', x.ready ? 'ready' : x.infra ? 'infra' : '')}
+        ${per.length ? row('التصريح', per.join(' / '), 'per') : ''}
+      </div>
+      <div class="pcta"><span class="pgo">تفاصيل المشروع <i>${I.back || '‹'}</i></span>
+        <button class="pwa" data-pshare="${esc(p.slug)}" aria-label="مشاركة المشروع PDF">${I.wa}</button></div>
+    </div>
   </article>`;
 }
 
@@ -1405,8 +1429,10 @@ document.addEventListener('click', (e) => {
   if (t.tagName === 'A') {
     const href = t.getAttribute('href') || '';
     const top = stack[stack.length - 1], here = ds.tid || (top && top._id) || '';
+    let href2 = href;
+    if (here && (/wa\.me\//.test(href) || /^tel:/.test(href))) { href2 = routeHref(href, [CONTACT.phone, CONTACT.whatsapp]); if (href2 !== href && /^tel:/.test(href2)) t.setAttribute('href', href2); }   // a land enquiry: the visitor's sales line
     if (/wa\.me\//.test(href)) { track('wa', here); noteContact(here); } else if (/^tel:/.test(href)) { track('call', here); noteContact(here); }
-    if (ds.ext !== undefined || /^https?:/.test(href)) { e.preventDefault(); openExternal(href); }
+    if (ds.ext !== undefined || /^https?:/.test(href)) { e.preventDefault(); openExternal(href2); }
     return;  // tel: / mailto: handled by the system
   }
   if (ds.share) {
@@ -1700,6 +1726,7 @@ async function boot() {
   startI18n();
   netState();
   track('open');
+  setTimeout(ensureLine, 1500);   // the visitor's sales line, ready before he taps «اتصال»
   renderTicker();
   document.querySelectorAll('[data-i]').forEach((el) => { el.innerHTML = I[el.dataset.i] + el.innerHTML; });
   if (loadFromCache()) renderAll(); else { renderHome(); renderLands(); renderProjects(); renderContact(); }

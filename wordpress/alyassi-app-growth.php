@@ -440,7 +440,8 @@ add_action( 'oay_holds_check', function () {
  * ==================================================================================== */
 const OAY_AUDIT_K = array( 'price' => 'تغيير سعر', 'status' => 'تغيير حالة', 'plot_new' => 'إضافة أرض', 'verify' => 'توثيق حساب', 'unverify' => 'إلغاء / رفض توثيق',
 	'ban' => 'إيقاف حساب', 'unban' => 'رفع إيقاف', 'points' => 'تعديل نقاط', 'staff' => 'تعديل صلاحيات', 'chat' => 'تحويل محادثة', 'hold' => 'حجز مؤقت',
-	'approval' => 'طلب موافقة', 'approved' => 'موافقة الإدارة', 'rejected' => 'رفض الإدارة', 'settings' => 'إعدادات' );
+	'approval' => 'طلب موافقة', 'approved' => 'موافقة الإدارة', 'rejected' => 'رفض الإدارة', 'settings' => 'إعدادات',
+	'land_add' => 'إضافة إعلان', 'land_edit' => 'تعديل إعلان', 'land_del' => 'حذف إعلان', 'land_ok' => 'موافقة على إعلان', 'land_no' => 'رفض إعلان', 'land_refresh' => 'تحديث حالة إعلان', 'land_gone' => 'حذف تلقائي' );
 function oay_audit( $uid, $kind, $text, $ref = '' ) {
 	$log = get_option( 'oay_audit', array() ); $log = is_array( $log ) ? $log : array();
 	array_unshift( $log, array( 't' => oay_g_ms(), 'u' => (int) $uid, 'k' => (string) $kind, 'x' => mb_substr( (string) $text, 0, 240 ), 'r' => mb_substr( (string) $ref, 0, 80 ) ) );
@@ -458,7 +459,9 @@ function oay_audit_plot( $me, $slug, $n, $b, $a, $planFt ) {
 }
 foreach ( array( 'adm_audit', 'adm_approvals', 'adm_approval_do', 'quick_replies', 'adm_quick_save', 'adm_targets_save', 'need_mkt' ) as $a ) { add_action( 'wp_ajax_oay_acc_' . $a, 'oay_acc_' . $a ); add_action( 'wp_ajax_nopriv_oay_acc_' . $a, 'oay_acc_' . $a ); }
 function oay_acc_adm_audit() {
-	oay_acc_need_admin(); $k = sanitize_key( oay_acc_arg( 'kind', 20 ) ); $uid = absint( oay_acc_arg( 'user', 12 ) );
+	$uid = absint( oay_acc_arg( 'user', 12 ) ); $k = sanitize_key( oay_acc_arg( 'kind', 20 ) );
+	if ( $uid ) { $me = oay_acc_need_user(); if ( ! oay_acc_is_admin( $me ) && ! ( function_exists( 'oay_team_lead' ) && oay_team_lead( $me ) ) ) { oay_acc_err( 'غير مسموح', 403 ); } }   // one member's activity: the management and the managers
+	else { oay_acc_need_admin(); }
 	$log = get_option( 'oay_audit', array() ); $out = array(); $names = array();
 	foreach ( (array) $log as $e ) {
 		if ( ( $k && $e['k'] !== $k ) || ( $uid && (int) $e['u'] !== $uid ) ) { continue; }

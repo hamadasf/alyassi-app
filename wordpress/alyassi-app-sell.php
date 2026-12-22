@@ -22,8 +22,6 @@ function oay_acc_sell_req() {
 	$price = (int) preg_replace( '/\D/', '', oay_acc_arg( 'price', 20 ) );
 	if ( '' === $name ) { oay_acc_err( 'اكتب الاسم' ); }
 	if ( strlen( preg_replace( '/\D/', '', $phone ) ) < 9 ) { oay_acc_err( 'اكتب رقم هاتف صحيح' ); }
-	if ( '' === $region ) { oay_acc_err( 'اكتب المنطقة' ); }
-	if ( $price < 1000 ) { oay_acc_err( 'اكتب السعر المطلوب' ); }
 	$in = oay_acc_in(); $photos = array();
 	foreach ( array_slice( (array) ( $in['photos'] ?? array() ), 0, 4 ) as $p ) { $u = oay_sell_photo( $p ); if ( $u ) { $photos[] = $u; } }
 	$u = oay_acc_user_from_token( oay_acc_arg( 'token', 120 ) );
@@ -32,6 +30,6 @@ function oay_acc_sell_req() {
 		'ft' => (int) preg_replace( '/\D/', '', oay_acc_arg( 'ft', 20 ) ), 'price' => $price, 'msg' => mb_substr( sanitize_textarea_field( oay_acc_arg( 'msg', 1000 ) ), 0, 1000 ), 'photos' => $photos, 'done' => false );
 	oay_contact_log( $e );
 	if ( $u && ! get_user_meta( $u->ID, 'oay_phone', true ) ) { update_user_meta( $u->ID, 'oay_phone', $phone ); }
-	if ( function_exists( 'oay_push_to' ) ) { oay_push_to( oay_admin_ids(), '🏷️ أرض للبيع · ' . $name, $e['name'] . ' · ' . number_format( $price ) . ' د.إ · ' . $phone, array( 'open' => 'contacts' ) ); }
+	if ( function_exists( 'oay_push_to' ) ) { oay_push_to( function_exists( 'oay_lead_ids' ) ? oay_lead_ids() : oay_admin_ids(), '🏷️ أرض معروضة للبيع · ' . $name . ' · ' . $phone, trim( $e['name'] . ( $price ? ' · ' . number_format( $price ) . ' د.إ' : '' ) ) . ' — اضغط للاتصال أو واتساب', array( 'open' => 'contacts' ) ); }
 	oay_acc_ok();
 }
