@@ -800,7 +800,7 @@ function projectCard(p, wide) {
         <div class="pfacts">
           ${x.own ? row('doc', 'التملك', OWN[x.own].replace(/^تملّك /, '')) : ''}
           ${x.ready || x.infra ? row('crane', 'البناء', x.ready ? 'جاهزة للبناء' : 'البنية التحتية قيد التنفيذ', x.ready ? 'ready' : 'infra') : ''}
-          ${per.length ? row('layers', 'التصريح', per.map((n) => `<em class="nw">${n}</em>`).join(' / ')) : ''}
+          ${per.length ? row('layers', 'التصريح', per.map((n, i) => `<em class="nw">${n}${i < per.length - 1 ? ' /' : ''}</em>`).join(' ')) : ''}
         </div>
       </div>
     </div>
