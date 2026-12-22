@@ -37,7 +37,7 @@ const EN = {
   'تعذّر الاتصال بالإنترنت': 'No internet connection', 'إعادة المحاولة': 'Try again', 'تعذّر التحديث — تُعرض آخر بيانات محفوظة': "Couldn't update — showing the last saved data",
   'ثبّت التطبيق على جوالك': 'Install the app on your phone', 'اضغط زر المشاركة': 'Tap the Share button', 'في الأسفل ثم «إضافة إلى الشاشة الرئيسية»': 'below, then «Add to Home Screen»',
   // lands & filters
-  'رقم القطعة، المشروع، النوع…': 'Plot no., project, type…', 'الكل': 'All', 'الفلاتر': 'Filters', 'تصفية النتائج': 'Filter results', 'الحالة': 'Status',
+  'ابحث عن أرض…': 'Search lands…', 'الكل': 'All', 'الفلاتر': 'Filters', 'تصفية النتائج': 'Filter results', 'الحالة': 'Status',
   'كل الحالات': 'All statuses', 'كل المشاريع': 'All projects', 'الترتيب': 'Sort', 'المميزة أولاً': 'Featured first', 'السعر: الأقل أولاً': 'Price: low to high',
   'السعر: الأعلى أولاً': 'Price: high to low', 'المساحة: الأكبر أولاً': 'Area: largest first', 'المساحة: الأصغر أولاً': 'Area: smallest first',
   'المساحة من (قدم²)': 'Area from (ft²)', 'السعر من (د.إ)': 'Price from (AED)', 'إلى': 'to', 'أي مساحة': 'Any area', 'أي سعر': 'Any price',
