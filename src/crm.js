@@ -288,6 +288,7 @@ export function initContacts(pg) {
           ${(x.photos || []).length ? `<div class="sellph">${x.photos.map((u) => `<a href="${H.esc(u)}" data-ext><img src="${H.esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
           <div class="cact"><a class="btn ghost sm" href="tel:${H.esc(x.phone)}">📞 اتصال</a><a class="btn wa sm" href="${H.esc(waUrl(x.phone))}" data-ext>واتساب</a>${x.done ? '<i class="pill ok">تم التواصل</i>' : `<button class="btn primary sm" data-done="${x.t}">✓ تم التواصل</button>`}</div></div>
         <time>${ago(x.t)}</time></div>`;
+      j.items = j.items.filter((x) => x.kind !== 'sell');   // visitors' land offers have their own page («عروض أراضٍ من الزوار»)
       box.innerHTML = j.items.length ? j.items.map((x) => x.kind === 'sell' ? sellRow(x) : `<div class="crow${x.kind === 'form' && !x.done ? ' due' : ''}">
         <i class="cic">${(SRC[x.kind] || ['•'])[0]}</i>
         <div><b>${(SRC[x.kind] || ['', x.kind])[1]}${x.ref ? ` · <span dir="ltr">${H.esc(x.ref)}</span>` : ''}</b>

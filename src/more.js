@@ -21,12 +21,14 @@ const row = (icon, label, attrs, extra = '') => `<button class="mrow" ${attrs}><
 /* ================= the tab ================= */
 const grp = (title, rows) => { const r = rows.filter(Boolean).join(''); return r ? `<h3 class="msec">${title}</h3><div class="mbox">${r}</div>` : ''; };
 const tile = (icon, label, attrs, badge = '') => `<button class="mtile" ${attrs}><span>${icon}${badge ? `<i>${badge}</i>` : ''}</span>${label}</button>`;
+import { offersBlock } from './offers.js';
 export function renderMore(el) {
   const { I, esc } = H; const u = session.user();
   const nSaved = saved.all().length;
   el.innerHTML = `
     ${u ? `<button class="mprof" data-profile>${avatar(u, 'mav')}<div><b><span class="notr">${esc(shownName(u) || '')}</span>${u.verified && u.company || u.name ? '' : 'حسابي'} ${vb(u)}</b><span>${esc(u.email || '')}</span></div><i class="chev">‹</i></button>`
       : `<button class="mprof" data-account>${avatar(null, 'mav')}<div><b>تسجيل الدخول / حساب جديد</b><span>مجاناً ويأخذ ثوانٍ</span></div><i class="chev">‹</i></button>`}
+    ${offersBlock(3)}
     <div class="mtiles">
       ${tile(I.heart, 'المفضلة', 'data-tab="favs"')}
       ${tile(I.building, 'إعلاناتي', 'data-account')}

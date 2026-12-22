@@ -1,4 +1,5 @@
 // «المحادثات»: the public group (signed-in members) and each member's private chat with the office.
+import { offersBlock } from './offers.js';
 // Listings from offices are asked about through the office, which forwards the advertiser's WhatsApp number when
 // it sees fit — members never reach each other directly, and phone numbers are not allowed in chats.
 import { api, session, resizePhoto, can, isOffice, shownName } from './owner.js';
@@ -337,7 +338,7 @@ export function renderChatsTab(el) {
     el.innerHTML = `<div class="cempty big">${H.I.chat}<h3>المحادثات</h3><p>سجّل الدخول لدخول المجموعة العامة ومراسلة فريق عمر الياسي للعقارات</p><button class="btn primary" data-account>تسجيل الدخول / حساب جديد</button></div>`;
     return;
   }
-  el.innerHTML = `<div class="pad"><div id="clist"></div><div id="inbox"></div></div>`;
+  el.innerHTML = `<div class="pad">${offersBlock(3)}<div id="clist"></div><div id="inbox"></div></div>`;   // the management and the managers: visitors' land offers on top
   const draw = () => {
     const g = (summary && summary.group) || {}, pv = (summary && summary.private) || {};
     el.querySelector('#clist').innerHTML = rowHTML('data-group', groupIcon(), 'المجموعة العامة', g.lastText || 'رسائل الأعضاء — لكل المسجّلين', g.last, g.unread)

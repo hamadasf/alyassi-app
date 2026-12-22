@@ -37,6 +37,7 @@ import { checkUpdate } from './update.js';
 import { buildPayPlan } from './payplan.js';
 import { buildLandImage } from './landimg.js';
 import { initSellMod, sellPage, initSell } from './sell.js';
+import { initOffers, loadOffers, onOffers, offersUnseen, offers as vOffers, isBoss, offersPage, initOffersPage } from './offers.js';
 import { initFavx, syncFavs, syncFavsDaily, snapOne, favNoticeHTML, favSeen, favToast, comparePage, initComparePage } from './favx.js';
 import { initMarket, marketPage, initMarketPage, marketCardHTML, fillMarketCard, editComp } from './market.js';
 import { initMailAdm, mailAdmPage, initMailAdmPage } from './mailadm.js';
@@ -165,7 +166,7 @@ function availText(p) {
 function inProj(l, v) { const [sl, pt] = v.split('~'); return l.project === sl && (!pt || (l.projectName || '').endsWith(' ' + pt)); }
 function unseenCount() { const s = seen.get(); return getChanges().filter((c) => c.t > s).length; }
 function updateBell() {
-  const n = unseenCount(); const b = $('#bellN');
+  const n = unseenCount() + offersUnseen(); const b = $('#bellN');
   if (b) { b.textContent = n > 99 ? '99+' : n; b.hidden = !n; }
 }
 /** «من غيّرها» (the admin only): the name of whoever changed each item, under it */
@@ -179,7 +180,8 @@ async function fillChangesBy(pg) {
   });
 }
 function changesPage() {
-  const items = getChanges();
+  const vo = isBoss() ? vOffers().map((x) => ({ t: x.t, _vo: x })) : [];   // the management and the managers: visitors' land offers too
+  const items = [...getChanges(), ...vo].sort((a, b) => b.t - a.t);
   if (!items.length) return `<div class="pad changes">${notifCard()}</div><div class="empty">${I.bell}<p>لا توجد تحديثات حالياً</p><p class="sub">ستظهر هنا أي تغييرات في الأسعار أو حالة الأراضي</p></div>`;
   const fmtDay = (t) => new Date(t).toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'ar-AE', { weekday: 'long', day: 'numeric', month: 'long' });
   let html = '', last = '';
@@ -187,6 +189,13 @@ function changesPage() {
   for (const c of items) {
     const day = fmtDay(c.t);
     if (day !== last) { html += `<h3 class="cday">${esc(day)}</h3>`; last = day; }
+    if (c._vo) {
+      const x = c._vo, unr = !x.done;
+      html += `<div class="citm vo${unr ? ' unseen' : ''}" data-voffers><div class="cth">${I.tag}</div>
+        <div class="cb"><b>أرض معروضة من زائر · <span class="notr">${esc(x.who || '')}</span></b><span class="notr"><span dir="ltr">${esc(x.phone || '')}</span>${[x.ptype, x.region || x.city, x.price ? money(x.price) + ' د.إ' : ''].filter(Boolean).map((v) => ' · ' + esc(v)).join('')}</span></div>
+        <time>${new Date(c.t).toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'ar-AE', { hour: 'numeric', minute: '2-digit' })}</time></div>`;
+      continue;
+    }
     const l = DATA().lands.find((x) => x.id === c.id);
     const key = c.id + ':' + c.t, unread = !rd[key] && Date.now() - c.t < DAY;
     // the land's own thumbnail (its spot on the plan, or its photo); the kind of change as a small corner icon
@@ -318,6 +327,7 @@ function openFromPush(ev) {
   if (data.open === 'views') { closeAll(); showTab('contact'); setTimeout(() => pushPage('views'), 300); return; }
   if (data.open === 'myviews') { closeAll(); showTab('contact'); setTimeout(() => pushPage('myviews'), 300); return; }
   if (data.open === 'rates' || data.open === 'prereg') { closeAll(); showTab('contact'); setTimeout(() => pushPage(data.open), 300); return; }
+  if (data.open === 'voffers') { closeAll(); setTimeout(() => pushPage('voffers'), 300); return; }
   if (data.open === 'contacts') { closeAll(); showTab('contact'); setTimeout(() => pushPage('contacts'), 300); return; }
   if (data.open === 'wallet') { closeAll(); showTab('contact'); setTimeout(() => pushPage('wallet'), 300); return; }
   if (data.open === 'leads') { closeAll(); showTab('contact'); setTimeout(() => pushPage('leads'), 300); return; }
@@ -774,25 +784,27 @@ function projectCard(p, wide) {
     <div class="body"><h3>${esc(p.name)}</h3>${p.sub ? `<div class="meta">${I.pin}<span>${esc(p.sub)}</span></div>` : ''}${ownPills(p.slug)}</div>
   </article>`;
   }
-  // the projects list: the plan on its dark street map on the right, the facts on the left
+  // the projects list (as approved): plan on its dark street map on the right; name, place, count and facts on the left; the buttons across the bottom
   const x = pinfo(p.slug), per = permitsOf(p), where = String(p.sub || '').split(/\s[·◆❖•]\s/).pop().trim();
-  const row = (ic, k, v, cls = '') => `<div class="pf ${cls}"><i>${PI[ic]}</i><div><span>${k}</span><b>${v}</b></div></div>`;
+  const row = (ic, k, v, cls = '') => `<div class="pf ${cls}"><i>${PI[ic]}</i><span>${k}</span><b>${v}</b></div>`;
   const cnt = availText(p).replace(/^(\d+) متاحة$/, '$1 قطعة متاحة');
   return `<article class="card proj wide pcard" data-project="${esc(p.slug)}">
-    <div class="ph ${coverOf(p.slug) ? 'cover' : ''} dark" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
-      <span class="pcnt ${av ? 'av' : 'sold'}"><i></i>${cnt}</span>
-      ${p.plan ? `<button class="pexp" data-plan="${esc(p.plan)}" data-pview="${esc(p.slug)}" aria-label="المخطط التفاعلي">${PI.exp}</button>` : ''}</div>
-    <div class="body">
-      <h3>${esc(p.name)}</h3>
-      ${where ? `<div class="ploc">${PI.pin}<span>${esc(where)}</span></div>` : ''}
-      <div class="pfacts">
-        ${x.own ? row('doc', 'التملك', OWN[x.own].replace(/^تملّك /, '')) : ''}
-        ${row('crane', 'البناء', x.ready ? 'جاهزة للبناء' : x.infra ? 'البنية التحتية قيد التنفيذ' : 'تواصل للتفاصيل', x.ready ? 'ready' : x.infra ? 'infra' : '')}
-        ${per.length ? row('layers', 'التصريح', per.join(' / ')) : ''}
+    <div class="ptop">
+      <div class="ph ${coverOf(p.slug) ? 'cover' : ''} dark" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
+        ${p.plan ? `<button class="pexp" data-plan="${esc(p.plan)}" data-pview="${esc(p.slug)}" aria-label="المخطط التفاعلي">${PI.exp}</button>` : ''}</div>
+      <div class="body">
+        <h3>${esc(p.name)}</h3>
+        ${where ? `<div class="ploc">${PI.pin}<span>${esc(where)}</span></div>` : ''}
+        <span class="pcnt ${av ? 'av' : 'sold'}"><i></i>${cnt}</span>
+        <div class="pfacts">
+          ${x.own ? row('doc', 'التملك', OWN[x.own].replace(/^تملّك /, '')) : ''}
+          ${row('crane', 'البناء', x.ready ? 'جاهزة للبناء' : x.infra ? 'البنية التحتية قيد التنفيذ' : 'تواصل للتفاصيل', x.ready ? 'ready' : x.infra ? 'infra' : '')}
+          ${per.length ? row('layers', 'التصريح', per.join(' / ')) : ''}
+        </div>
       </div>
-      <div class="pcta"><span class="pgo">تفاصيل المشروع</span>
-        <button class="pwa" data-pshare="${esc(p.slug)}" aria-label="مشاركة المشروع PDF">${I.wa}</button></div>
     </div>
+    <div class="pcta"><span class="pgo">تفاصيل المشروع</span>
+      <button class="pwa" data-pshare="${esc(p.slug)}" aria-label="مشاركة المشروع PDF">${I.wa}</button></div>
   </article>`;
 }
 
@@ -1196,6 +1208,7 @@ function pushPage(kind, id) {
   else if (kind === 'account') { html = accountPage(); }
   else if (kind === 'addland') { html = addLandPage(); }
   else if (kind === 'sell') { html = sellPage(); }
+  else if (kind === 'voffers') { html = offersPage(); }
   else if (kind === 'map') { html = mapPage(); }
   else if (kind === 'tools') { html = toolsPage(); }
   else if (kind === 'rates') { html = ratesPage(); }
@@ -1259,7 +1272,7 @@ function pushPage(kind, id) {
   else if (kind === 'oland') { const o = ownerLands().find((x) => String(x.id) === String(id)); if (!o) return; html = oLandPage(o); }
   else { l = findLand(id); if (!l) return; html = glock() ? guestLandPage(l) : landPage(l); }
   const pg = document.createElement('section');
-  const TITLE = { adbatch: 'تصميم عدة أراضٍ مرة واحدة', audit: 'سجل العمليات', approvals: 'طلبات الموافقة', needmkt: 'أراضٍ تحتاج تسويقاً', adwant: 'بوست مطلوب شراء ووساطة', backups: 'النسخ الاحتياطية', errs: 'أعطال التطبيق', team: 'نشاط الفريق', tools: 'لوحة العمل', rates: 'تقييمات الخدمة', prereg: 'التسجيل المسبق «قريباً»', map: 'خريطة المشاريع', project: 'المشروع', changes: 'آخر التحديثات', account: 'حسابي', addland: 'أضف أرضك', sell: 'لدي أرض للبيع', admin: 'لوحة الإدارة', aad: 'إعلان', auser: 'ملف المستخدم', profile: 'الملف', editprofile: 'تعديل الملف', settings: 'الإعدادات', notifs: 'خيارات الإشعارات', contactpg: 'الاتصال بنا', about: 'من نحن', mylands: 'أرضي', invite: 'ادعُ أصدقاءك', refs: 'دعوات العملاء', plotedit: 'إضافة / تعديل قطعة', limport: 'استيراد ملف الأراضي', saved: 'بحث محفوظ', verify: 'توثيق حسابك', chat: 'محادثة', mychat: 'عمر الياسي للعقارات', group: 'المجموعة العامة', blocked: 'المحظورون', uprof: 'الملف الشخصي', news: 'الأخبار العقارية', calc: 'حاسبة الأقساط', brand: 'صورة المعلن وشعار الشركة', stats: 'إحصائيات الإعلان', mailadm: 'النشرة البريدية', wallet: 'محفظتي', market: 'مقارنة بالسوق', compare: 'مقارنة الأراضي', mystats: 'إحصائيات الإعلانات', advmine: 'صورتي على الإعلانات', adgen: 'تصميم البوستات', plan: 'المخطط التفاعلي', report: 'التقرير الأسبوعي', wanted: 'مطلوب أرض', wantedadd: 'أضف طلب شراء', alerts: 'أرض تناسبني', leads: 'متابعة العملاء', lead: 'ملف العميل', apush: 'إشعار موجّه', guide: 'دليل الإجراءات العقارية', contacts: 'سجل التواصل', book: 'حجز معاينة', myviews: 'مواعيد المعاينة', views: 'مواعيد المعاينة', staff: 'الموظفون', legal: legalTitle(id), olands: 'أراضٍ معروضة للبيع', oland: 'تفاصيل الأرض' };
+  const TITLE = { voffers: 'عروض أراضٍ من الزوار', adbatch: 'تصميم عدة أراضٍ مرة واحدة', audit: 'سجل العمليات', approvals: 'طلبات الموافقة', needmkt: 'أراضٍ تحتاج تسويقاً', adwant: 'بوست مطلوب شراء ووساطة', backups: 'النسخ الاحتياطية', errs: 'أعطال التطبيق', team: 'نشاط الفريق', tools: 'لوحة العمل', rates: 'تقييمات الخدمة', prereg: 'التسجيل المسبق «قريباً»', map: 'خريطة المشاريع', project: 'المشروع', changes: 'آخر التحديثات', account: 'حسابي', addland: 'أضف أرضك', sell: 'لدي أرض للبيع', admin: 'لوحة الإدارة', aad: 'إعلان', auser: 'ملف المستخدم', profile: 'الملف', editprofile: 'تعديل الملف', settings: 'الإعدادات', notifs: 'خيارات الإشعارات', contactpg: 'الاتصال بنا', about: 'من نحن', mylands: 'أرضي', invite: 'ادعُ أصدقاءك', refs: 'دعوات العملاء', plotedit: 'إضافة / تعديل قطعة', limport: 'استيراد ملف الأراضي', saved: 'بحث محفوظ', verify: 'توثيق حسابك', chat: 'محادثة', mychat: 'عمر الياسي للعقارات', group: 'المجموعة العامة', blocked: 'المحظورون', uprof: 'الملف الشخصي', news: 'الأخبار العقارية', calc: 'حاسبة الأقساط', brand: 'صورة المعلن وشعار الشركة', stats: 'إحصائيات الإعلان', mailadm: 'النشرة البريدية', wallet: 'محفظتي', market: 'مقارنة بالسوق', compare: 'مقارنة الأراضي', mystats: 'إحصائيات الإعلانات', advmine: 'صورتي على الإعلانات', adgen: 'تصميم البوستات', plan: 'المخطط التفاعلي', report: 'التقرير الأسبوعي', wanted: 'مطلوب أرض', wantedadd: 'أضف طلب شراء', alerts: 'أرض تناسبني', leads: 'متابعة العملاء', lead: 'ملف العميل', apush: 'إشعار موجّه', guide: 'دليل الإجراءات العقارية', contacts: 'سجل التواصل', book: 'حجز معاينة', myviews: 'مواعيد المعاينة', views: 'مواعيد المعاينة', staff: 'الموظفون', legal: legalTitle(id), olands: 'أراضٍ معروضة للبيع', oland: 'تفاصيل الأرض' };
   pg.className = 'page' + (kind === 'land' || kind === 'oland' ? ' has-bar' : '');
   const own = kind === 'chat' || kind === 'mychat' || kind === 'group';   // these draw their own WhatsApp-style header
   if (native && own) SystemBars.setStyle({ style: SystemBarsStyle.Light }).catch(() => {});
@@ -1269,6 +1282,7 @@ function pushPage(kind, id) {
   if (kind === 'account') initAccount(pg, id);
   if (kind === 'addland') initAddLand(pg);
   if (kind === 'sell') initSell(pg);
+  if (kind === 'voffers') initOffersPage(pg);
   if (kind === 'map') initMapPage(pg);
   if (kind === 'about') initAbout(pg);
   if (kind === 'mylands') initMylands(pg);
@@ -1465,6 +1479,7 @@ document.addEventListener('click', (e) => {
   if (ds.tools !== undefined) { pushPage('tools'); return; }
   if (ds.rates !== undefined) { pushPage('rates'); return; }
   if (ds.prereg !== undefined) { pushPage('prereg'); return; }
+  if (ds.voffers !== undefined) { e.stopPropagation(); pushPage('voffers'); return; }
   if (ds.addland !== undefined) { pushPage('sell'); return; }   // «لدي أرض للبيع»: anyone, signed in or not
   if (ds.addfull !== undefined) { if (session.token()) pushPage('addland'); else pushPage('account', 'add'); return; }
   if (ds.olands !== undefined) { pushPage('olands'); return; }
@@ -1664,6 +1679,7 @@ initHold({ esc, I, toast, refreshData: () => refresh(false) });
 initOps({ esc, I, toast, money, DATA: () => DATA(), refreshData: () => refresh(false) });
 initExtras({ esc, I, toast, native, shareFile: (f, t, ti) => shareFile(f, t, ti) });
 initSellMod({ esc, toast });
+initOffers({ esc, toast, I });
 initFavx({ DATA, esc, money, toast, I, findLand: (id) => findLand(id) });
 initWallet({ toast, projects: () => DATA().projects, openUrl: (u) => openExternal(u), openWallet: (uid) => pushPage('wallet', String(uid)) });
 loadBrand(accApi);
@@ -1781,7 +1797,9 @@ async function boot() {
   }
   if (!native) setupWebApp();
   push.init(); push.render();
-  if (session.token()) refreshMe().then(() => renderContact());
+  if (session.token()) refreshMe().then(() => { renderContact(); loadOffers(); });
+  onOffers(() => { updateBell(); renderContact(); if (current === 'chats') renderChatsTab($('#chats .content')); });
+  setInterval(() => { if (!document.hidden && isBoss()) loadOffers(); }, 120000);
   await refresh(false);
   loadPinfo();
   maybeAskRating();
