@@ -2,7 +2,7 @@
 // call back), and all of it reaches the office with the listing's reference number, so the office knows who asked about what.
 import { api, session } from './owner.js';
 import { track } from './track.js';
-import { ensureLine, lineNum } from './line.js';
+import { ensureLine, lineNum, useLine } from './line.js';
 
 let H = null;
 export function initContact(h) { H = h; }
@@ -19,11 +19,10 @@ export function contactBar({ id, title, url, loc = '' }) {
   const { esc, I, CONTACT, waLink } = H;
   const ref = refOf(typeof id === 'string' && id.includes(':') ? { project: id.split(':')[0], n: id.split(':')[1] } : { id });
   const msg = waText(title, url, ref);
-  return `<button class="btn ghost block cbinline" data-callback="${esc(id)}" data-cbt="${esc(title)}" data-ref="${esc(ref)}">${I.chat} طلب اتصال — نتصل بك نحن</button>
-  <div class="bar cbar4">
-    <button class="btn book" data-book="${esc(id)}" data-btitle="${esc(title)}" data-bref="${esc(ref)}" data-bloc="${esc(loc)}">${I.calendar} احجز معاينة</button>
-    <a class="btn call ic" href="tel:${CONTACT.phone}" data-tid="${esc(id)}" aria-label="اتصال">${I.phone}</a>
-    <a class="btn wa ic" href="${esc(waLink(msg))}" data-ext data-tid="${esc(id)}" aria-label="واتساب">${I.wa}</a></div>`;
+  // only an enquiry (WhatsApp) or a call — both to the next sales line in turn
+  return `<div class="bar cbar4 cbar2">
+    <a class="btn wa ask" href="${esc(waLink(msg))}" data-ext data-tid="${esc(id)}">${I.wa} تواصل معنا</a>
+    <a class="btn call ic" href="tel:${CONTACT.phone}" data-tid="${esc(id)}" aria-label="اتصال">${I.phone}</a></div>`;
 }
 export const refLine = (id) => `<div class="refno">رقم المرجع: <b dir="ltr">${refOf(typeof id === 'string' && id.includes(':') ? { project: id.split(':')[0], n: id.split(':')[1] } : { id })}</b></div>`;
 
@@ -45,7 +44,7 @@ export function callbackSheet(id, title, ref) {
     if (phone.replace(/\D/g, '').length < 9) { toast('اكتب رقم جوال صحيح'); b.disabled = false; return; }
     try {
       await ensureLine();
-      await api('contact_req', { id, title, ref, name: f.name.value.trim(), phone, msg: f.msg.value.trim(), wa: f.wa.checked ? '1' : '0', line: lineNum() });
+      await api('contact_req', { id, title, ref, name: f.name.value.trim(), phone, msg: f.msg.value.trim(), wa: f.wa.checked ? '1' : '0', line: lineNum() }); useLine();
       track('form', id); toast('تم إرسال طلبك — سيتواصل معك فريقنا قريباً ✓'); close();
     } catch (ex) { toast(ex.message); b.disabled = false; }
   };

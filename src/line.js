@@ -1,22 +1,24 @@
-// A visitor asking about a land is given one of the sales lines, in turn (the website counts): the 1st visitor the 1st
-// number, the 2nd the 2nd, the 3rd the 3rd, then from the start — the chances shared equally among the staff. The same
-// visitor keeps his line, so his later calls reach the same person. The office team itself is not given a line.
-import { api, session } from './owner.js';
+// Each enquiry about a land (WhatsApp or a call) goes to the next sales line in turn — the website counts: the 1st enquiry
+// the 1st number, the 2nd the 2nd, the 3rd the 3rd, then from the start — so the chances are shared equally among the staff,
+// even when the same person comes back. The next line is fetched ahead, since a call must leave at once on the tap.
+import { api } from './owner.js';
 
-const KEY = 'oay:line2', KEEP = 30 * 864e5;
-const team = () => { const u = session.user(); return !!(u && (u.admin || (u.staff && u.staff.length))); };
-const read = () => { try { const x = JSON.parse(localStorage.getItem(KEY)); return x && x.n && Date.now() - x.t < KEEP ? x.n : ''; } catch { return ''; } };
+const KEY = 'oay:line3';
+const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || ''; } catch { return ''; } };
 let asking = null;
-/** the visitor's line, as 05XXXXXXXX ('' until known, and for the office team) */
-export const lineNum = () => (team() ? '' : read());
-export function ensureLine() {
-  if (team() || read() || asking) return asking || Promise.resolve();
-  asking = api('line').then((j) => { if (j && j.line) try { localStorage.setItem(KEY, JSON.stringify({ n: j.line, t: Date.now() })); } catch { /* full */ } })
+/** the line the next enquiry goes to, as 05XXXXXXXX ('' until known) */
+export const lineNum = () => read();
+/** fetch the next line in turn (after each use, and at start) */
+export function ensureLine(fresh = false) {
+  if ((!fresh && read()) || asking) return asking || Promise.resolve();
+  asking = api('line').then((j) => { if (j && j.line) try { localStorage.setItem(KEY, JSON.stringify(j.line)); } catch { /* full */ } })
     .catch(() => {}).finally(() => { asking = null; });
   return asking;
 }
+/** this enquiry took the line: the next one gets the next line */
+export function useLine() { try { localStorage.removeItem(KEY); } catch { /* */ } ensureLine(true); }
 const intl = (n) => '971' + String(n).replace(/\D/g, '').replace(/^0/, '');
-/** a call / WhatsApp link to the company's own numbers → the visitor's line (other numbers: as they are) */
+/** a call / WhatsApp link to the company's own numbers → the current sales line (other numbers: as they are) */
 export function routeHref(href, company) {
   const n = lineNum(); if (!n) return href;
   const d = intl(n);

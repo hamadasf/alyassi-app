@@ -49,7 +49,7 @@ import { loadAll, loadFromCache, cached, favs, STATUS, getChanges, loadChanges, 
 import { I } from './icons.js';
 import { mountRange } from './range.js';
 import { initProjMap, mapPage, initMapPage, projGeo } from './projmap.js';
-import { ensureLine, routeHref } from './line.js';
+import { ensureLine, routeHref, useLine } from './line.js';
 import { initExtras, noteContact, maybeAskRating, ratesPage, initRatesPage, preregPage, initPreregPage } from './extras.js';
 import { uiConfirm, uiPrompt } from './dialog.js';
 import { initHold, holdSlot, fillHold, holdFor } from './hold.js';
@@ -1457,7 +1457,10 @@ document.addEventListener('click', (e) => {
     const href = t.getAttribute('href') || '';
     const top = stack[stack.length - 1], here = ds.tid || (top && top._id) || '';
     let href2 = href;
-    if (here && (/wa\.me\//.test(href) || /^tel:/.test(href))) { href2 = routeHref(href, [CONTACT.phone, CONTACT.whatsapp]); if (href2 !== href && /^tel:/.test(href2)) t.setAttribute('href', href2); }   // a land enquiry: the visitor's sales line
+    if (here && (/wa\.me\//.test(href) || /^tel:/.test(href))) {   // a land enquiry: the next sales line in turn
+      href2 = routeHref(href, [CONTACT.phone, CONTACT.whatsapp]);
+      if (href2 !== href) { if (/^tel:/.test(href2)) t.setAttribute('href', href2); setTimeout(() => { useLine(); if (/^tel:/.test(href2)) t.setAttribute('href', href); }, 400); }
+    }
     if (/wa\.me\//.test(href)) { track('wa', here); noteContact(here); } else if (/^tel:/.test(href)) { track('call', here); noteContact(here); }
     if (ds.ext !== undefined || /^https?:/.test(href)) { e.preventDefault(); openExternal(href2); }
     return;  // tel: / mailto: handled by the system

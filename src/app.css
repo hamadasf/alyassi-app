@@ -1989,3 +1989,8 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 .vo-a { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } .vo-a .btn { min-height: 44px; } .vo-a > :last-child { grid-column: 1 / -1; }
 .vo-a .pill.ok { justify-self: center; background: #e7f6ee; color: #0f7b4e; padding: 6px 12px; border-radius: 999px; font-style: normal; font-weight: 800; }
 .citm.vo .cth { background: var(--navy); color: #e6c37a; display: grid; place-items: center; } .citm.vo .cth svg { width: 24px; height: 24px; }
+
+/* the land's contact bar: «تواصل معنا» (WhatsApp) and a call */
+.cbar4.cbar2 { grid-template-columns: 1fr 52px; }
+.cbar2 .btn.ask { height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 9px; font: 800 16.5px AJ, Tajawal, sans-serif; background: #22b14c; color: #fff; border: 0; }
+.cbar2 .btn.ask svg { width: 22px; height: 22px; }
