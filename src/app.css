@@ -1966,28 +1966,43 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 .pwa svg { width: 26px; height: 26px; }
 @media (max-width: 370px) { .card.proj.pcard h3 { font-size: 17px; } .pf b { font-size: 12.5px; } }
 /* visitors' land offers (management and managers) */
-.vo-blk { background: #fff; border-radius: 18px; box-shadow: 0 4px 16px rgba(14,28,54,.07); padding: 10px 12px; margin: 0 0 14px; border: 1px solid #f0e6cf; }
-.vo-bh { display: flex; align-items: center; gap: 8px; padding: 2px 2px 8px; }
-.vo-bh b { display: flex; align-items: center; gap: 6px; color: var(--navy); font-size: 15px; } .vo-bh b svg { width: 18px; height: 18px; color: #b8924a; }
-.vo-bh em { font-style: normal; font-size: 11.5px; font-weight: 800; color: #b45309; background: #fff4e0; padding: 2px 8px; border-radius: 999px; }
-.vo-bh button { margin-inline-start: auto; border: 0; background: none; color: #1d4e89; font-weight: 800; font-size: 13px; }
-.vo-line { width: 100%; display: flex; align-items: center; gap: 10px; text-align: start; border: 0; background: #fafbfd; border-radius: 12px; padding: 9px 10px; margin-top: 6px; }
-.vo-line.new { background: #fffaf0; box-shadow: inset 3px 0 0 #e0a526; }
-.vo-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--navy); color: #e6c37a; display: grid; place-items: center; } .vo-ic svg { width: 18px; height: 18px; }
-.vo-line div { flex: 1; min-width: 0; display: grid; gap: 2px; } .vo-line b { color: var(--navy); font-size: 14px; } .vo-line b small { color: #6b7280; font-weight: 700; font-size: 12px; }
-.vo-line span { font-size: 12.5px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .vo-line time { font-size: 11.5px; color: #9aa3af; flex: none; }
+.vo-blk { background: #fff; border-radius: 18px; box-shadow: 0 4px 16px rgba(14,28,54,.07); margin: 0 0 14px; overflow: hidden; }
+.vo-bh { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #eef0f4; }
+.vo-bic { width: 30px; height: 30px; border-radius: 9px; background: #fbf3e2; color: #b8924a; display: grid; place-items: center; flex: none; } .vo-bic svg { width: 17px; height: 17px; }
+.vo-bh b { color: var(--navy); font-size: 15.5px; white-space: nowrap; }
+.vo-bh em { font-style: normal; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #e11d48; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+.vo-all { margin-inline-start: auto; border: 0; background: #f1f4f9; color: var(--navy); font-weight: 800; font-size: 12.5px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+.vo-list { display: grid; }
+.vo-line { width: 100%; display: flex; align-items: center; gap: 11px; text-align: start; border: 0; background: #fff; padding: 11px 14px; }
+.vo-line + .vo-line { border-top: 1px solid #f1f3f6; }
+.vo-line.unread { background: #fffbf2; }
+.vo-av { flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--navy); color: #e6c37a; font-weight: 900; font-size: 17px; display: grid; place-items: center; }
+.vo-lt { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.vo-l1, .vo-l2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vo-l1 b { flex: 1; min-width: 0; color: var(--navy); font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vo-line.unread .vo-l1 b { font-weight: 900; }
+.vo-l1 time { flex: none; font-size: 11.5px; color: #9aa3af; } .vo-line.unread .vo-l1 time { color: #b45309; font-weight: 800; }
+.vo-l2 span { flex: 1; min-width: 0; font-size: 12.5px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vo-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #e11d48; display: inline-block; }
 .vofrs { display: grid; gap: 12px; }
-.vofr { background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 4px 16px rgba(14,28,54,.07); border: 1px solid #eef0f4; }
-.vofr:not(.done) { border-color: #f0d9a8; }
-.vo-h { display: flex; align-items: center; justify-content: space-between; } .vo-h time { font-size: 12px; color: #9aa3af; }
-.vo-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: #8a6420; background: #fbf3e2; padding: 3px 10px; border-radius: 999px; } .vo-tag svg { width: 14px; height: 14px; }
-.vo-who { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 10px 0 8px; } .vo-who b { font-size: 18px; color: var(--navy); } .vo-who a { font-weight: 800; color: #1d4e89; font-size: 15px; }
-.vo-f { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .vo-f div { background: #f7f8fb; border-radius: 10px; padding: 7px 9px; }
+.vo-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #6b7280; font-size: 13px; }
+.vo-top:empty { display: none; } .vo-top b { color: #e11d48; }
+.vo-rall { border: 0; background: var(--navy); color: #fff; font-weight: 800; font-size: 12.5px; padding: 7px 12px; border-radius: 999px; }
+.vo-cards { display: grid; gap: 12px; }
+.vofr { background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 4px 16px rgba(14,28,54,.07); border: 1.5px solid transparent; scroll-margin-top: 12px; }
+.vofr.unread { border-color: #f3c97a; } .vofr.focus { box-shadow: 0 0 0 3px #c9a14a55, 0 4px 16px rgba(14,28,54,.07); }
+.vofr.done { opacity: .9; }
+.vo-h { display: flex; align-items: center; gap: 11px; }
+.vo-who { flex: 1; min-width: 0; display: grid; } .vo-who b { font-size: 16.5px; color: var(--navy); } .vo-who span { font-size: 13.5px; color: #1d4e89; font-weight: 700; justify-self: start; }
+.vo-tm { display: flex; align-items: center; gap: 6px; } .vo-tm time { font-size: 12px; color: #9aa3af; }
+.vo-f { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; } .vo-f div { background: #f7f8fb; border-radius: 10px; padding: 7px 10px; }
 .vo-f span { display: block; font-size: 11px; color: #6b7280; font-weight: 700; } .vo-f b { font-size: 13.5px; color: var(--navy); }
-.vo-m { margin: 8px 0 0; font-size: 13.5px; color: #374151; background: #fafbfd; border-radius: 10px; padding: 8px 10px; }
-.vo-ph { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; } .vo-ph img { width: 74px; height: 74px; object-fit: cover; border-radius: 10px; }
-.vo-a { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } .vo-a .btn { min-height: 44px; } .vo-a > :last-child { grid-column: 1 / -1; }
-.vo-a .pill.ok { justify-self: center; background: #e7f6ee; color: #0f7b4e; padding: 6px 12px; border-radius: 999px; font-style: normal; font-weight: 800; }
+.vo-m { margin: 10px 0 0; font-size: 13.5px; color: #374151; background: #fafbfd; border-radius: 10px; padding: 9px 11px; line-height: 1.6; }
+.vo-ph { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; } .vo-ph img { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; }
+.vo-a { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } .vo-a .btn { min-height: 44px; border-radius: 12px; }
+.vo-a .btn.call { background: var(--navy); color: #fff; }
+.vo-mark { width: 100%; margin-top: 8px; border: 1px dashed #cbd5e1; background: #fff; color: #475569; font-weight: 800; font-size: 13px; padding: 9px; border-radius: 12px; }
+.vo-done { margin-top: 8px; text-align: center; color: #0f7b4e; background: #e7f6ee; font-weight: 800; font-size: 13px; padding: 8px; border-radius: 12px; }
 .citm.vo .cth { background: var(--navy); color: #e6c37a; display: grid; place-items: center; } .citm.vo .cth svg { width: 24px; height: 24px; }
 
 /* the land's contact bar: «تواصل معنا» (WhatsApp) and a call */
@@ -2011,3 +2026,9 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 .pf b { font-size: 12.5px; }
 .pcta { margin-top: 8px; padding-top: 8px; }
 .pgo { font-size: 14.5px; padding: 11px 8px; }
+/* the lands header: search, filter, map and «عرض الشاشة» (icon only here) on one tidy row */
+#lands .top { gap: 8px; }
+#lands .top .searchbar { flex: 1; min-width: 0; }
+#lands .top .iconbtn, #lands .top .castbtn { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 14px; display: grid; place-items: center; margin: 0; }
+#lands .top .castbtn { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; }
+#lands .top .castbtn b { display: none; }

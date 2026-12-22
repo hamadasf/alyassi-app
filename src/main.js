@@ -190,8 +190,8 @@ function changesPage() {
     const day = fmtDay(c.t);
     if (day !== last) { html += `<h3 class="cday">${esc(day)}</h3>`; last = day; }
     if (c._vo) {
-      const x = c._vo, unr = !x.done;
-      html += `<div class="citm vo${unr ? ' unseen' : ''}" data-voffers><div class="cth">${I.tag}</div>
+      const x = c._vo, unr = !x.read;
+      html += `<div class="citm vo${unr ? ' unseen' : ''}" data-voffers="${x.t}"><div class="cth">${I.tag}</div>
         <div class="cb"><b>أرض معروضة من زائر · <span class="notr">${esc(x.who || '')}</span></b><span class="notr"><span dir="ltr">${esc(x.phone || '')}</span>${[x.ptype, x.region || x.city, x.price ? money(x.price) + ' د.إ' : ''].filter(Boolean).map((v) => ' · ' + esc(v)).join('')}</span></div>
         <time>${new Date(c.t).toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'ar-AE', { hour: 'numeric', minute: '2-digit' })}</time></div>`;
       continue;
@@ -1282,7 +1282,7 @@ function pushPage(kind, id) {
   if (kind === 'account') initAccount(pg, id);
   if (kind === 'addland') initAddLand(pg);
   if (kind === 'sell') initSell(pg);
-  if (kind === 'voffers') initOffersPage(pg);
+  if (kind === 'voffers') initOffersPage(pg, id);
   if (kind === 'map') initMapPage(pg);
   if (kind === 'about') initAbout(pg);
   if (kind === 'mylands') initMylands(pg);
@@ -1482,7 +1482,7 @@ document.addEventListener('click', (e) => {
   if (ds.tools !== undefined) { pushPage('tools'); return; }
   if (ds.rates !== undefined) { pushPage('rates'); return; }
   if (ds.prereg !== undefined) { pushPage('prereg'); return; }
-  if (ds.voffers !== undefined) { e.stopPropagation(); pushPage('voffers'); return; }
+  if (ds.voffers !== undefined) { e.stopPropagation(); pushPage('voffers', ds.voffers || ''); return; }
   if (ds.addland !== undefined) { pushPage('sell'); return; }   // «لدي أرض للبيع»: anyone, signed in or not
   if (ds.addfull !== undefined) { if (session.token()) pushPage('addland'); else pushPage('account', 'add'); return; }
   if (ds.olands !== undefined) { pushPage('olands'); return; }
@@ -1801,7 +1801,7 @@ async function boot() {
   if (!native) setupWebApp();
   push.init(); push.render();
   if (session.token()) refreshMe().then(() => { renderContact(); loadOffers(); });
-  onOffers(() => { updateBell(); renderContact(); if (current === 'chats') renderChatsTab($('#chats .content')); });
+  onOffers(() => { updateBell(); renderContact(); refreshUnread(); if (current === 'chats') renderChatsTab($('#chats .content')); });
   setInterval(() => { if (!document.hidden && isBoss()) loadOffers(); }, 120000);
   await refresh(false);
   loadPinfo();

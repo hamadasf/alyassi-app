@@ -1,5 +1,5 @@
 // «المحادثات»: the public group (signed-in members) and each member's private chat with the office.
-import { offersBlock } from './offers.js';
+import { offersBlock, offersUnread } from './offers.js';
 // Listings from offices are asked about through the office, which forwards the advertiser's WhatsApp number when
 // it sees fit — members never reach each other directly, and phone numbers are not allowed in chats.
 import { api, session, resizePhoto, can, isOffice, shownName } from './owner.js';
@@ -24,7 +24,8 @@ export async function refreshUnread() {
   if (!session.token()) { unread = 0; summary = null; } else {
     try { summary = await api('chat_unread'); unread = (summary.n || 0) + ((summary.group && summary.group.unread) || 0); } catch { /* keep */ }
   }
-  const b = document.getElementById('chatN'); if (b) { b.textContent = unread > 99 ? '99+' : unread; b.hidden = !unread; }
+  const all = unread + offersUnread();   // visitors' land offers not opened yet count too (management and managers)
+  const b = document.getElementById('chatN'); if (b) { b.textContent = all > 99 ? '99+' : all; b.hidden = !all; }
   return unread;
 }
 

@@ -5,62 +5,77 @@ import { api, session } from './owner.js';
 let H = null;
 export function initOffers(h) { H = h; }
 export const isBoss = () => { const u = session.user(); return !!(u && (u.admin || u.role === 'mgr')); };
-let C = { items: [], seen: 0 };
+let C = { items: [] };
 const subs = new Set();
 export const onOffers = (f) => subs.add(f);
 export async function loadOffers(extra = {}) {
-  if (!isBoss()) { C = { items: [], seen: 0 }; return C; }
-  try { const j = await api('offers', extra); C = { items: j.items || [], seen: j.seen || 0 }; subs.forEach((f) => { try { f(); } catch { /* a view gone */ } }); } catch { /* offline */ }
+  if (!isBoss()) { C = { items: [] }; return C; }
+  try { const j = await api('offers', extra); C = { items: j.items || [] }; subs.forEach((f) => { try { f(); } catch { /* a view gone */ } }); } catch { /* offline */ }
   return C;
 }
 export const offers = () => C.items;
 export const offersOpen = () => C.items.filter((x) => !x.done).length;
-export const offersUnseen = () => C.items.filter((x) => x.t > C.seen).length;
+/** not opened yet by this member — the number on «المحادثات» and on the bell */
+export const offersUnread = () => C.items.filter((x) => !x.read).length;
+export const offersUnseen = offersUnread;
+export const readOffer = (t) => { const x = C.items.find((i) => String(i.t) === String(t)); if (x && !x.read) { x.read = true; subs.forEach((f) => { try { f(); } catch { /* */ } }); loadOffers({ read: String(t) }); } };
 
 const waUrl = (ph) => { let d = String(ph).replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '971' + d.slice(1); if (/^5\d{8}$/.test(d)) d = '971' + d; return 'https://wa.me/' + d + '?text=' + encodeURIComponent('مرحباً، معك عمر الياسي للعقارات بخصوص الأرض التي عرضتها علينا في التطبيق.'); };
 const num = (v) => Number(v || 0).toLocaleString('en-US');
+const local = (ph) => { let d = String(ph || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('971')) d = '0' + d.slice(3); return d.replace(/^(\d{3})(\d{3})(\d+)$/, '$1 $2 $3'); };
 export const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'الآن' : m < 60 ? `قبل ${m} د` : m < 1440 ? `قبل ${Math.round(m / 60)} س` : new Date(t).toLocaleDateString('ar-AE', { day: 'numeric', month: 'short' }); };
 const what = (x) => [x.ptype, x.use].filter(Boolean).join(' · ') || 'أرض';
-const where = (x) => [x.region, x.city].filter(Boolean).join('، ');
+const where = (x) => [x.region, x.city].filter((v, i, a) => v && a.indexOf(v) === i && !(i && a[0] && String(a[0]).includes(v))).join('، ');
+const initial = (n) => String(n || '؟').trim().charAt(0).toUpperCase();
 
 /** one offer, full: who, what, where, size, price, note, photos — and call / WhatsApp / handled */
 export function offerCard(x) {
   const { esc, I } = H;
   const facts = [['النوع', what(x)], ['المكان', where(x)], ['المساحة', x.ft ? num(x.ft) + ' قدم²' : ''], ['السعر المطلوب', x.price ? num(x.price) + ' د.إ' : '']].filter((f) => f[1]);
-  return `<div class="vofr${x.done ? ' done' : ''}">
-    <div class="vo-h"><span class="vo-tag">${I.tag || ''} أرض معروضة من زائر</span><time>${ago(x.t)}</time></div>
-    <div class="vo-who"><b class="notr">${esc(x.who || '')}</b><a href="tel:${esc(x.phone)}" dir="ltr">${esc(x.phone)}</a></div>
+  return `<div class="vofr${x.done ? ' done' : ''}${x.read ? '' : ' unread'}" id="vo-${x.t}" data-voread="${x.t}">
+    <div class="vo-h"><span class="vo-av">${esc(initial(x.who))}</span>
+      <div class="vo-who"><b class="notr">${esc(x.who || '')}</b><span dir="ltr">${esc(local(x.phone))}</span></div>
+      <div class="vo-tm">${x.read ? '' : '<i class="vo-dot"></i>'}<time>${ago(x.t)}</time></div></div>
     ${facts.length ? `<div class="vo-f">${facts.map((f) => `<div><span>${f[0]}</span><b class="notr">${esc(f[1])}</b></div>`).join('')}</div>` : ''}
     ${x.msg ? `<p class="vo-m notr">${esc(x.msg)}</p>` : ''}
     ${(x.photos || []).length ? `<div class="vo-ph">${x.photos.map((u) => `<a href="${esc(u)}" data-ext><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
-    <div class="vo-a"><a class="btn call" href="tel:${esc(x.phone)}">${I.phone} اتصال</a><a class="btn wa" href="${esc(waUrl(x.phone))}" data-ext>${I.wa} واتساب</a>
-      ${x.done ? `<i class="pill ok">✓ تم التواصل${x.doneBy ? ' · ' + esc(x.doneBy) : ''}</i>` : `<button class="btn ghost" data-vodone="${x.t}">✓ تم التواصل</button>`}</div>
+    <div class="vo-a"><a class="btn call" href="tel:${esc(x.phone)}">${I.phone} اتصال</a><a class="btn wa" href="${esc(waUrl(x.phone))}" data-ext>${I.wa} واتساب</a></div>
+    ${x.done ? `<div class="vo-done">✓ تم التواصل${x.doneBy ? ' · ' + esc(x.doneBy) : ''}</div>` : `<button class="vo-mark" data-vodone="${x.t}">✓ تحديد «تم التواصل»</button>`}
   </div>`;
 }
-/** a short line (chats / home): name, what, where, time */
+/** a short line (chats / «المزيد»): initial, name, what · where, time and an unread dot */
 export function offerLine(x) {
-  const { esc, I } = H;
-  return `<button class="vo-line${x.done ? '' : ' new'}" data-voffers><span class="vo-ic">${I.tag || '🏷️'}</span>
-    <div><b class="notr">${esc(x.who || '')} <small dir="ltr">${esc(x.phone)}</small></b><span class="notr">${esc([what(x), where(x), x.price ? num(x.price) + ' د.إ' : ''].filter(Boolean).join(' · '))}</span></div>
-    <time>${ago(x.t)}</time></button>`;
+  const { esc } = H;
+  return `<button class="vo-line${x.read ? '' : ' unread'}" data-voffers="${x.t}"><span class="vo-av">${esc(initial(x.who))}</span>
+    <div class="vo-lt"><div class="vo-l1"><b class="notr">${esc(x.who || '')}</b><time>${ago(x.t)}</time></div>
+      <div class="vo-l2"><span class="notr">${esc([what(x), where(x), x.price ? num(x.price) + ' د.إ' : ''].filter(Boolean).join(' · '))}</span>${x.read ? '' : '<i class="vo-dot"></i>'}</div></div></button>`;
 }
-/** the block for «المزيد» and «المحادثات»: the newest open offers */
+/** the block for «المزيد» and «المحادثات»: the newest offers, the unread first */
 export function offersBlock(n = 3) {
   if (!isBoss() || !C.items.length) return '';
-  const open = C.items.filter((x) => !x.done), list = (open.length ? open : C.items).slice(0, n);
-  return `<div class="vo-blk"><div class="vo-bh"><b>${H.I.tag || ''} عروض أراضٍ من الزوار</b>${open.length ? `<em>${open.length} بانتظار التواصل</em>` : ''}<button data-voffers>عرض الكل ‹</button></div>
-    ${list.map(offerLine).join('')}</div>`;
+  const un = offersUnread(), list = [...C.items].sort((a, b) => (a.read - b.read) || (b.t - a.t)).slice(0, n);
+  return `<section class="vo-blk"><header class="vo-bh"><span class="vo-bic">${H.I.tag || ''}</span><b>عروض الزوار</b>${un ? `<em>${un}</em>` : ''}
+      <button class="vo-all" data-voffers>الكل ‹</button></header>
+    <div class="vo-list">${list.map(offerLine).join('')}</div></section>`;
 }
 export function offersPage() {
-  return `<div class="pad vofrs" id="vofrs">${C.items.length ? C.items.map(offerCard).join('') : '<div class="cempty">لا توجد عروض من الزوار بعد</div>'}</div>`;
+  return `<div class="pad vofrs"><div class="vo-top" id="voTop"></div><div id="vofrs" class="vo-cards"></div></div>`;
 }
-export function initOffersPage(pg) {
-  const box = pg.querySelector('#vofrs');
-  const draw = () => { box.innerHTML = C.items.length ? C.items.map(offerCard).join('') : '<div class="cempty">لا توجد عروض من الزوار بعد</div>'; };
-  loadOffers({ seen: '1' }).then(draw);
-  box.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-vodone]'); if (!b) return;
-    e.stopPropagation(); b.disabled = true;
-    await loadOffers({ done: b.dataset.vodone }); draw(); H.toast('تم ✓');
+export function initOffersPage(pg, focus) {
+  const box = pg.querySelector('#vofrs'), top = pg.querySelector('#voTop');
+  const draw = () => {
+    const un = offersUnread();
+    top.innerHTML = C.items.length ? `<span>${C.items.length} عرض${un ? ` · <b>${un} غير مقروء</b>` : ''}</span>${un ? '<button class="vo-rall" data-voall>تحديد الكل كمقروء</button>' : ''}` : '';
+    box.innerHTML = C.items.length ? C.items.map(offerCard).join('') : '<div class="cempty">لا توجد عروض من الزوار بعد</div>';
+  };
+  draw();
+  loadOffers(focus ? { read: String(focus) } : {}).then(() => { draw(); if (focus) { const el = pg.querySelector('#vo-' + focus); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('focus'); } } });
+  pg.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-voall]')) { e.stopPropagation(); C.items.forEach((x) => { x.read = true; }); draw(); await loadOffers({ readall: '1' }); draw(); H.toast('تم تحديد الكل كمقروء ✓'); return; }
+    const b = e.target.closest('[data-vodone]');
+    if (b) { e.stopPropagation(); b.disabled = true; await loadOffers({ done: b.dataset.vodone, read: b.dataset.vodone }); draw(); H.toast('تم ✓'); return; }
+    const c = e.target.closest('[data-voread]');
+    if (c && c.classList.contains('unread')) { readOffer(c.dataset.voread); c.classList.remove('unread'); const d = c.querySelector('.vo-dot'); if (d) d.remove(); }
   });
+  subs.add(() => { if (pg.isConnected) { /* the list changed elsewhere */ } });
 }

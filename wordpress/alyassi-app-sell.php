@@ -19,9 +19,16 @@ function oay_acc_offers() {
 	$log = get_option( 'oay_contacts', array() ); if ( ! is_array( $log ) ) { $log = array(); }
 	$done = oay_acc_arg( 'done', 30 );
 	if ( '' !== $done ) { foreach ( $log as &$x ) { if ( 'sell' === ( $x['kind'] ?? '' ) && (string) $x['t'] === $done ) { $x['done'] = true; $x['doneBy'] = $me->display_name; } } unset( $x ); update_option( 'oay_contacts', $log, false ); }
-	if ( '1' === oay_acc_arg( 'seen', 2 ) ) { update_user_meta( $me->ID, 'oay_offers_seen', (int) round( microtime( true ) * 1000 ) ); }
 	$items = array_slice( array_values( array_filter( $log, function ( $x ) { return 'sell' === ( $x['kind'] ?? '' ); } ) ), 0, 100 );
-	oay_acc_ok( array( 'items' => $items, 'seen' => (int) get_user_meta( $me->ID, 'oay_offers_seen', true ) ) );
+	// each member reads them on his own: one opened, or all at once
+	$rd = get_user_meta( $me->ID, 'oay_offers_read', true ); $rd = is_array( $rd ) ? $rd : array();
+	$one = preg_replace( '/\D/', '', oay_acc_arg( 'read', 20 ) );
+	if ( '' !== $one ) { $rd[] = $one; }
+	if ( '1' === oay_acc_arg( 'readall', 2 ) ) { foreach ( $items as $x ) { $rd[] = (string) $x['t']; } }
+	if ( '' !== $one || '1' === oay_acc_arg( 'readall', 2 ) ) { $rd = array_slice( array_values( array_unique( $rd ) ), -300 ); update_user_meta( $me->ID, 'oay_offers_read', $rd ); }
+	$set = array_flip( $rd );
+	foreach ( $items as &$x ) { $x['read'] = isset( $set[ (string) $x['t'] ] ); } unset( $x );
+	oay_acc_ok( array( 'items' => $items ) );
 }
 
 function oay_sell_photo( $b64 ) {   // one resized photo from the phone → a file in uploads (not a media library item)
