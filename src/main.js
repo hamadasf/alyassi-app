@@ -789,7 +789,7 @@ function projectCard(p, wide) {
   const row = (ic, k, v, cls = '') => `<div class="pf ${cls}"><i>${PI[ic]}</i><span>${k}</span><b>${v}</b></div>`;
   const cnt = availText(p).replace(/^(\d+) متاحة$/, '$1 قطعة متاحة');   // none listed yet: the plan's plot count, neutral
   return `<article class="card proj wide pcard" data-project="${esc(p.slug)}">
-    <div class="ptop">
+    <div class="pctop">
       <div class="ph ${coverOf(p.slug) ? 'cover' : ''} dark" data-cover="${esc(p.slug)}"><img loading="lazy" decoding="async" src="${esc(coverOf(p.slug) || p.poster)}" alt="" onerror="this.style.opacity=0">
         ${p.plan ? `<button class="pexp" data-plan="${esc(p.plan)}" data-pview="${esc(p.slug)}" aria-label="المخطط التفاعلي">${PI.exp}</button>` : ''}</div>
       <div class="body">

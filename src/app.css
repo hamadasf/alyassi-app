@@ -1938,7 +1938,7 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 .uarow b { color: var(--navy); } .uarow span { grid-column: 1 / -1; color: #4b5563; } .uarow time { grid-row: 1; grid-column: 2; color: #9aa3af; font-size: 11.5px; }
 /* the projects list (as approved): white card; plan on its dark street map right, facts left; buttons across the bottom */
 .card.proj.pcard { display: block; border-radius: 22px; overflow: hidden; padding: 10px; background: #fff; border: 0; box-shadow: 0 6px 22px rgba(14,28,54,.08); }
-.ptop { display: grid; grid-template-columns: 47% 1fr; gap: 10px; align-items: stretch; }
+.pctop { display: grid; grid-template-columns: 47% 1fr; gap: 10px; align-items: stretch; }
 .card.proj.pcard .ph { aspect-ratio: auto; min-height: 232px; height: 100%; border-radius: 16px; }
 .card.proj.pcard .ph.cover { background: #0f1f3a !important; }
 .card.proj.pcard .ph.cover::before, .card.proj.pcard .ph.cover::after, .card.proj.pcard .cv-mark { display: none; }
@@ -1997,8 +1997,8 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 
 /* project cards on narrow phones: the plan fills its side, the text gets the room */
 .card.proj.pcard { padding: 8px; }
-.ptop { grid-template-columns: 44% 1fr; gap: 10px; }
-.ptop > .ph { align-self: stretch; height: auto !important; margin: 0 !important; min-height: 220px; }
+.pctop { grid-template-columns: 44% 1fr; gap: 10px; }
+.pctop > .ph { align-self: stretch; height: auto !important; margin: 0 !important; min-height: 220px; }
 .card.proj.pcard .ph.cover .cv-map { opacity: .75; }
 .card.proj.pcard .body { padding: 4px 0 0; }
 .card.proj.pcard h3 { font-size: 18px; }
