@@ -775,7 +775,7 @@ function projectCard(p, wide) {
   </article>`;
   }
   // the projects list: the plan on its dark street map on the right, the facts on the left
-  const x = pinfo(p.slug), per = permitsOf(p), where = String(p.sub || '').split('◆').pop().trim();
+  const x = pinfo(p.slug), per = permitsOf(p), where = String(p.sub || '').split(/\s[·◆❖•]\s/).pop().trim();
   const row = (ic, k, v, cls = '') => `<div class="pf ${cls}"><i>${PI[ic]}</i><div><span>${k}</span><b>${v}</b></div></div>`;
   const cnt = availText(p).replace(/^(\d+) متاحة$/, '$1 قطعة متاحة');
   return `<article class="card proj wide pcard" data-project="${esc(p.slug)}">
