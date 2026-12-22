@@ -730,8 +730,9 @@ function placeMap(ph) {
   const slug = ph.dataset.cover, cv = COVERS[slug], g = GEO[slug], old = ph.querySelector('.cv-map');
   if (!cv || !cv.mpp || !cv.ppu || !cv.ctr || !g || !ph.classList.contains('cover')) { if (old) old.remove(); return; }
   const W = ph.clientWidth, Hh = ph.clientHeight; if (!W || !Hh) return;
-  const cw = W - 32, ch = Hh - 40, d = Math.min(cw / cv.w, ch / cv.h);   // the plan picture: contained in the padded box
-  const X = 16 + (cw - cv.w * d) / 2 + cv.ctr[0] * d, Y = 18 + (ch - cv.h * d) / 2 + cv.ctr[1] * d;
+  const im = ph.querySelector('img:not(.cv-mark)'), ps = im ? getComputedStyle(im) : null, pd = (k) => (ps ? parseFloat(ps['padding' + k]) || 0 : 0);
+  const pl = pd('Left'), pt = pd('Top'), cw = W - pl - pd('Right'), ch = Hh - pt - pd('Bottom'), d = Math.min(cw / cv.w, ch / cv.h);   // the plan picture: contained in its padded box
+  const X = pl + (cw - cv.w * d) / 2 + cv.ctr[0] * d, Y = pt + (ch - cv.h * d) / 2 + cv.ctr[1] * d;
   const [lat, lng] = g, rot = +g[2] || 0, k = +g[3] || 1, sx = +g[4] || 1, sy = +g[5] || 1;
   const mPerPx = cv.mpp * k / (d * cv.ppu), eq = 40075016.686 * Math.cos(lat * Math.PI / 180) / 256;
   const z = Math.max(10, Math.min(18, Math.floor(Math.log2(eq / mPerPx)))), S = eq / Math.pow(2, z) / mPerPx;   // S: 1–2

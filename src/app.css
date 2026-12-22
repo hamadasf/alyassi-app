@@ -2032,7 +2032,19 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 #lands .top .iconbtn, #lands .top .castbtn { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 14px; display: grid; place-items: center; margin: 0; }
 #lands .top .castbtn { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; }
 #lands .top .castbtn b { display: none; }
-@media (max-width: 420px) {
-  .pf { grid-template-columns: 20px 1fr; grid-template-areas: "i l" "i v"; row-gap: 1px; align-items: start; }
-  .pf i { grid-area: i; margin-top: 2px; } .pf span { grid-area: l; } .pf b { grid-area: v; font-size: 13px; }
 }
+
+/* project cards — as the approved mock-up: a square plan on the dark gold-lined map; facts as «icon · label · value» rows */
+.pctop { grid-template-columns: 46% 1fr; gap: 12px; align-items: start; }
+.pctop > .ph { aspect-ratio: 1 / 1; min-height: 0 !important; height: auto !important; align-self: start; border-radius: 16px; }
+.card.proj.pcard .ph.cover > img:first-of-type { padding: 12px; }
+.card.proj.pcard .ph.cover .cv-map { opacity: .9; filter: invert(1) grayscale(1) sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(.95) contrast(1.7); mix-blend-mode: screen; }
+.card.proj.pcard .body { padding: 2px 0 0; }
+.card.proj.pcard h3 { font-size: 19px; }
+.pf { grid-template-columns: 20px auto 1fr !important; grid-template-areas: none !important; align-items: center !important; gap: 8px; padding: 8px 0; }
+.pf i, .pf span, .pf b { grid-area: auto !important; }
+.pf span { font-size: 12px; }
+.pf b { font-size: 13.5px; text-align: end; }
+.pcta { margin-top: 10px; padding-top: 10px; }
+.pgo { font-size: 15px; padding: 12px 8px; }
+.pwa { width: 70px; }
