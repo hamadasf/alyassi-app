@@ -313,8 +313,7 @@ add_action( 'transition_post_status', function ( $new, $old, $post ) {
 }, 30, 3 );
 
 /* ======================================================================================
- * 4. Targeted notifications: who looked at which project (last 45 days) — by member, or by phone
- *    for visitors who are not signed in (each phone is linked to «dev-<random id>» in OneSignal).
+ * 4. Targeted notifications: who looked at which project (last 45 days) — signed-in members only.
  * ==================================================================================== */
 function oay_aud_note( $dev, $uid, $ev ) {
 	$slugs = array();
@@ -333,8 +332,8 @@ function oay_aud_note( $dev, $uid, $ev ) {
 	}
 }
 function oay_aud_aliases( $aud, $project = '', $uid = 0 ) {
-	$al = array();
-	if ( 'project' === $aud ) { $cut = time() - 45 * DAY_IN_SECONDS; foreach ( (array) get_option( 'oay_aud_' . sanitize_key( $project ), array() ) as $who => $t ) { if ( $t > $cut ) { $al[] = 'u' === $who[0] ? 'oay-' . substr( $who, 1 ) : 'dev-' . substr( $who, 1 ); } } }
+	$al = array(); if ( 'all' === $aud ) { $aud = 'members'; }   // signed-in members only
+	if ( 'project' === $aud ) { $cut = time() - 45 * DAY_IN_SECONDS; foreach ( (array) get_option( 'oay_aud_' . sanitize_key( $project ), array() ) as $who => $t ) { if ( $t > $cut && 'u' === $who[0] ) { $al[] = 'oay-' . substr( $who, 1 ); } } }
 	elseif ( 'alerts' === $aud ) { foreach ( get_users( array( 'meta_key' => 'oay_has_alerts', 'meta_value' => '1', 'fields' => 'ID', 'number' => 5000 ) ) as $id ) { if ( ! $project || array_filter( oay_alerts( $id ), function ( $a ) use ( $project ) { return ! $a['project'] || $a['project'] === $project; } ) ) { $al[] = 'oay-' . $id; } } }
 	elseif ( 'offices' === $aud ) { foreach ( get_users( array( 'meta_key' => 'oay_verified', 'meta_value' => '1', 'fields' => 'ID', 'number' => 5000 ) ) as $id ) { $al[] = 'oay-' . $id; } }
 	elseif ( 'members' === $aud ) { foreach ( get_users( array( 'meta_key' => 'oay_app_user', 'fields' => 'ID', 'number' => 20000 ) ) as $id ) { $al[] = 'oay-' . $id; } }
@@ -344,7 +343,7 @@ function oay_aud_aliases( $aud, $project = '', $uid = 0 ) {
 }
 function oay_acc_adm_push_count() {
 	oay_acc_need_perm( 'push' ); $aud = oay_acc_arg( 'audience', 20 );
-	oay_acc_ok( array( 'n' => 'all' === $aud ? -1 : count( oay_aud_aliases( $aud, oay_acc_arg( 'project', 60 ), absint( oay_acc_arg( 'uid', 12 ) ) ) ) ) );
+	oay_acc_ok( array( 'n' => count( oay_aud_aliases( $aud, oay_acc_arg( 'project', 60 ), absint( oay_acc_arg( 'uid', 12 ) ) ) ) ) );
 }
 function oay_acc_adm_push() {
 	oay_acc_need_perm( 'push' ); oay_acc_limit( 'admpush', 30 );
@@ -360,8 +359,7 @@ function oay_acc_adm_push() {
 		$r = wp_remote_post( 'https://api.onesignal.com/notifications?c=push', array( 'timeout' => 15, 'headers' => array( 'Content-Type' => 'application/json', 'Authorization' => 'Key ' . $key ), 'body' => wp_json_encode( $m ) ) );
 		return ! is_wp_error( $r ) && wp_remote_retrieve_response_code( $r ) < 300;
 	};
-	if ( 'all' === $aud ) { if ( ! $post( $msg + array( 'included_segments' => array( 'Total Subscriptions' ) ) ) && ! $post( $msg + array( 'included_segments' => array( 'Subscribed Users' ) ) ) ) { oay_acc_err( 'تعذّر الإرسال' ); } $sent = -1; }
-	else {
+	{
 		$al = oay_aud_aliases( $aud, oay_acc_arg( 'project', 60 ), absint( oay_acc_arg( 'uid', 12 ) ) );
 		if ( ! $al ) { oay_acc_err( 'لا يوجد أحد في هذه الفئة بعد' ); }
 		foreach ( array_chunk( $al, 2000 ) as $ch ) { if ( $post( $msg + array( 'include_aliases' => array( 'external_id' => $ch ) ) ) ) { $sent += count( $ch ); } }

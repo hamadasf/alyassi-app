@@ -20,9 +20,18 @@ add_action( 'admin_init', function () {
 	if ( wp_doing_ajax() && isset( $_REQUEST['action'] ) && in_array( $_REQUEST['action'], array( 'dn_state', 'oay_changes' ), true ) ) { oay_cors(); }
 }, 1 );
 
+/** a land whose price went up */
+function oay_is_up( $c ) { return is_array( $c ) && 'price' === ( $c['kind'] ?? '' ) && (int) ( $c['from'] ?? 0 ) > 0 && (int) ( $c['to'] ?? 0 ) > (int) $c['from']; }
+/** the raised prices, for the company's own team */
+function oay_acc_changes_up() {
+	oay_acc_need_office();
+	oay_acc_ok( array( 'items' => array_map( function ( $c ) { unset( $c['by'] ); return $c; }, array_values( array_filter( (array) get_option( 'oay_changes', array() ), 'oay_is_up' ) ) ) ) );
+}
+add_action( 'wp_ajax_oay_acc_changes_up', 'oay_acc_changes_up' ); add_action( 'wp_ajax_nopriv_oay_acc_changes_up', 'oay_acc_changes_up' );
 function oay_ajax_changes() {
 	nocache_headers();
-	wp_send_json( array( 'at' => time() * 1000, 'items' => array_map( function ( $c ) { unset( $c['by'] ); return $c; }, (array) get_option( 'oay_changes', array() ) ), 'offers' => array_values( oay_offers() ), 'was' => (object) array_map( function ( $x ) { return array( (int) $x['was'], (int) $x['to'] ); }, (array) get_option( 'oay_price_was', array() ) ) ) );
+	$pub = array_values( array_filter( (array) get_option( 'oay_changes', array() ), function ( $c ) { return ! oay_is_up( $c ); } ) );   // a raised price is for the team only (oay_acc_changes_up)
+	wp_send_json( array( 'at' => time() * 1000, 'items' => array_map( function ( $c ) { unset( $c['by'] ); return $c; }, $pub ), 'offers' => array_values( oay_offers() ), 'was' => (object) array_map( function ( $x ) { return array( (int) $x['was'], (int) $x['to'] ); }, (array) get_option( 'oay_price_was', array() ) ) ) );
 }
 add_action( 'wp_ajax_oay_changes', 'oay_ajax_changes' );
 add_action( 'wp_ajax_nopriv_oay_changes', 'oay_ajax_changes' );
@@ -79,7 +88,13 @@ function oay_handle_change( $slug, $name, $old, $new ) {
 	if ( empty( $GLOBALS['oay_no_push'] ) ) {   // «حفظ بدون إشعار»: no push, no «what's new» entry — the rest (comparables…) still runs
 		$log = array_slice( array_merge( $ch, (array) get_option( 'oay_changes', array() ) ), 0, 300 );
 		update_option( 'oay_changes', $log, false );
-		oay_send( $ch );
+		// ordinary members hear of new lands, availability and lowered prices; a raised price goes to the team alone
+		$up = array_values( array_filter( $ch, 'oay_is_up' ) ); $rest = array_values( array_filter( $ch, function ( $c ) { return ! oay_is_up( $c ); } ) );
+		if ( $rest ) { oay_send( $rest ); }
+		if ( $up && function_exists( 'oay_push_to' ) && function_exists( 'oay_admin_ids' ) ) {
+			list( $title, $body ) = oay_change_text( $up );
+			oay_push_to( function_exists( 'oay_notif_filter' ) ? oay_notif_filter( oay_admin_ids(), 'team' ) : oay_admin_ids(), $title, $body . ' (ارتفاع سعر — للفريق فقط)', array( 'open' => 'updates', 'id' => $up[0]['id'] ), oay_push_img( $up[0] ) );
+		}
 	}
 	do_action( 'oay_plot_changes', $slug, $name, $ch, $new );   // «أرض تناسبني» alerts (alyassi-app-crm.php)
 }
@@ -94,9 +109,8 @@ function oay_push_img( $c ) {
 	return array( 'big_picture' => $img, 'large_icon' => $img, 'ios_attachments' => array( 'plot' => $img ), 'chrome_web_image' => $img );
 }
 
-function oay_send( $ch ) {
-	$key = trim( (string) get_option( 'oay_onesignal_key', '' ) );
-	if ( '' === $key ) { return; }
+/** the title and the text of a price / availability notification */
+function oay_change_text( $ch ) {
 	$st = array( 'av' => 'متاحة', 'res' => 'محجوزة', 'sold' => 'مباعة' );
 	if ( 1 === count( $ch ) ) {
 		$c = $ch[0];
@@ -113,6 +127,12 @@ function oay_send( $ch ) {
 		$title = 'تحديث ' . count( $ch ) . ' أراضٍ · ' . $ch[0]['projectName'];
 		$body  = implode( ' · ', $parts );
 	}
+	return array( $title, $body );
+}
+function oay_send( $ch ) {
+	$key = trim( (string) get_option( 'oay_onesignal_key', '' ) );
+	if ( '' === $key ) { return; }
+	list( $title, $body ) = oay_change_text( $ch );
 	wp_remote_post( 'https://api.onesignal.com/notifications?c=push', array(
 		'timeout'  => 8,
 		'blocking' => false,
@@ -139,7 +159,7 @@ function oay_settings_page() {
 	$has = '' !== get_option( 'oay_onesignal_key', '' );
 	echo '<div class="wrap" dir="rtl"><h1>إشعارات التطبيق</h1>';
 	if ( $msg ) { echo '<div class="notice notice-success"><p>' . esc_html( $msg ) . '</p></div>'; }
-	echo '<p>عند تغيير سعر أو حالة أي قطعة في المخططات يُرسل إشعار فوراً لكل من فعّل الإشعارات في التطبيق.</p>';
+	echo '<p>عند تغيير سعر أو حالة أي قطعة في المخططات يُرسل إشعار فوراً للأعضاء المسجّلين الذين فعّلوا الإشعارات في التطبيق (ارتفاع السعر للفريق فقط).</p>';
 	echo '<form method="post">'; wp_nonce_field( 'oay', 'oay_nonce' );
 	echo '<table class="form-table"><tr><th>مفتاح OneSignal (REST API Key)</th><td><input type="password" name="oay_key" class="regular-text" autocomplete="off" placeholder="' . ( $has ? 'محفوظ ✓ — اتركه فارغاً للإبقاء عليه' : 'الصق المفتاح هنا' ) . '"></td></tr></table>';
 	submit_button( 'حفظ' );
@@ -305,7 +325,36 @@ function oay_ajax_img() {
 add_action( 'wp_ajax_oay_img', 'oay_ajax_img' );
 add_action( 'wp_ajax_nopriv_oay_img', 'oay_ajax_img' );
 
-/** Broadcast audience: everyone, except phones whose owner turned this kind off in the app (tag = 0). */
+/* Broadcasts go to signed-in members only. A member's phones are one OneSignal user («oay-<id>»); that user carries the tag mem = 1
+   (set here, and by the app itself on signing in). A phone nobody is signed in on is another user («dev-…») without the tag. */
+function oay_mem_want( $uid ) { if ( ! get_user_meta( $uid, 'oay_os_mem', true ) ) { update_user_meta( $uid, 'oay_os_want', 1 ); delete_user_meta( $uid, 'oay_os_try' ); } }
+add_action( 'init', function () {
+	if ( ! wp_next_scheduled( 'oay_mem_tick' ) ) { wp_schedule_event( time() + 20, 'oay_5min', 'oay_mem_tick' ); }
+	if ( ! get_option( 'oay_mem_seed' ) ) {   // once: every member there is
+		update_option( 'oay_mem_seed', time(), false );
+		foreach ( array_unique( array_merge( get_users( array( 'meta_key' => 'oay_app_user', 'fields' => 'ID', 'number' => 20000 ) ), function_exists( 'oay_admin_ids' ) ? oay_admin_ids() : array() ) ) as $id ) { oay_mem_want( (int) $id ); }
+	}
+}, 30 );
+add_action( 'oay_mem_tick', function () {
+	$key = trim( (string) get_option( 'oay_onesignal_key', '' ) ); if ( '' === $key ) { return; }
+	$ids = get_users( array( 'fields' => 'ID', 'number' => 60, 'meta_query' => array( 'relation' => 'AND', array( 'key' => 'oay_os_want', 'compare' => 'EXISTS' ),
+		array( 'relation' => 'OR', array( 'key' => 'oay_os_try', 'compare' => 'NOT EXISTS' ), array( 'key' => 'oay_os_try', 'value' => time() - DAY_IN_SECONDS, 'compare' => '<', 'type' => 'NUMERIC' ) ) ) ) );
+	$log = array( 't' => time(), 'n' => count( $ids ), 'ok' => 0, 'none' => 0, 'err' => 0 ); $t0 = time();
+	foreach ( $ids as $id ) {
+		if ( time() - $t0 > 40 ) { break; }
+		$r = wp_remote_request( 'https://api.onesignal.com/apps/' . OAY_APP_ID . '/users/by/external_id/oay-' . (int) $id, array( 'method' => 'PATCH', 'timeout' => 8,
+			'headers' => array( 'Content-Type' => 'application/json', 'Authorization' => 'Key ' . $key ), 'body' => wp_json_encode( array( 'properties' => array( 'tags' => array( 'mem' => '1' ) ) ) ) ) );
+		$c = is_wp_error( $r ) ? 0 : (int) wp_remote_retrieve_response_code( $r );
+		if ( $c >= 200 && $c < 300 ) { update_user_meta( $id, 'oay_os_mem', 1 ); delete_user_meta( $id, 'oay_os_want' ); delete_user_meta( $id, 'oay_os_try' ); $log['ok']++; }
+		else { update_user_meta( $id, 'oay_os_try', time() ); $log[ 404 === $c ? 'none' : 'err' ]++; $log['last'] = $c; }   // 404: this member has no phone with notifications yet
+	}
+	if ( $ids ) { update_option( 'oay_mem_log', $log, false ); }
+	if ( $log['ok'] && ! get_option( 'oay_mem_any' ) ) { update_option( 'oay_mem_any', 1, false ); }
+	if ( ! get_option( 'oay_mem_ready' ) && get_option( 'oay_mem_any' ) && count( $ids ) < 60 && time() - $t0 <= 40 ) { update_option( 'oay_mem_ready', time(), false ); }   // every member asked once: from now on by the tag
+} );
+/** Broadcast audience: the signed-in members, except those who turned this kind off in the app (tag = 0). */
 function oay_tag_filter( $tag ) {
+	$f = function ( $k, $v ) { return array( 'field' => 'tag', 'key' => $k, 'relation' => null === $v ? 'not_exists' : '=' ) + ( null === $v ? array() : array( 'value' => $v ) ); };
+	if ( get_option( 'oay_mem_ready' ) ) { return array( $f( 'mem', '1' ), $f( $tag, '1' ), array( 'operator' => 'OR' ), $f( 'mem', '1' ), $f( $tag, null ) ); }
 	return array( array( 'field' => 'tag', 'key' => $tag, 'relation' => '=', 'value' => '1' ), array( 'operator' => 'OR' ), array( 'field' => 'tag', 'key' => $tag, 'relation' => 'not_exists' ) );
 }

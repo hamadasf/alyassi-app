@@ -116,10 +116,13 @@ function oay_shown_name( $u ) {
 	return ( $co && ! oay_is_team( $u ) && get_user_meta( $u->ID, 'oay_verified', true ) ) ? $co : ( $u->display_name ?: $co );
 }
 function oay_staff_perms( $uid ) { $p = get_user_meta( $uid, 'oay_staff', true ); return is_array( $p ) ? array_values( array_intersect( $p, array_keys( OAY_STAFF_PERMS ) ) ) : array(); }
+/** the permissions as the app gets them: «الرد على المحادثات» goes with the role (مدير), not with the list */
+function oay_perms_out( $u ) { $p = array_values( array_diff( oay_staff_perms( $u->ID ), array( 'chats' ) ) ); if ( ! oay_acc_is_admin( $u ) && oay_acc_can( $u, 'chats' ) ) { array_unshift( $p, 'chats' ); } return $p; }
 /** Admins can do everything; staff only what they were given. */
 function oay_acc_can( $u, $perm ) {
 	if ( ! $u ) { return false; }
 	if ( oay_acc_is_admin( $u ) ) { return true; }
+	if ( 'chats' === $perm ) { return function_exists( 'oay_role' ) && 'mgr' === oay_role( $u ); }   // private chats: the management and the managers only — the staff have the public group
 	$p = oay_staff_perms( $u->ID ); if ( in_array( $perm, $p, true ) ) { return true; }
 	return 'plots' === $perm && $p && 'mgr' === get_user_meta( $u->ID, 'oay_role', true );   // a manager (مدير) adds and edits plots on the plan
 }
@@ -145,7 +148,7 @@ function oay_acc_userdata( $u ) {
 		'google' => (bool) get_user_meta( $u->ID, 'oay_google_sub', true ), 'points' => (int) get_user_meta( $u->ID, 'oay_points', true ),
 		'admin' => oay_acc_is_admin( $u ), 'banned' => (bool) get_user_meta( $u->ID, 'oay_banned', true ), 'avatar' => (string) get_user_meta( $u->ID, 'oay_avatar', true ),
 		'verified' => (bool) get_user_meta( $u->ID, 'oay_verified', true ), 'company' => (string) get_user_meta( $u->ID, 'oay_company', true ), 'team' => oay_is_team( $u ),
-		'verify' => oay_verify_get( $u->ID ), 'staff' => oay_staff_perms( $u->ID ), 'role' => function_exists( 'oay_role' ) ? oay_role( $u ) : '', 'tpl' => oay_user_tpls( $u->ID ), 'adv' => function_exists( 'oay_adv_state' ) ? oay_adv_state( $u->ID ) : null );
+		'verify' => oay_verify_get( $u->ID ), 'joined' => strtotime( $u->user_registered . ' UTC' ) * 1000, 'staff' => oay_perms_out( $u ), 'role' => function_exists( 'oay_role' ) ? oay_role( $u ) : '', 'tpl' => oay_user_tpls( $u->ID ), 'adv' => function_exists( 'oay_adv_state' ) ? oay_adv_state( $u->ID ) : null );
 }
 function oay_acc_need_admin() { $u = oay_acc_need_user(); if ( ! oay_acc_is_admin( $u ) ) { oay_acc_err( 'غير مسموح', 403 ); } return $u; }
 function oay_acc_new_user( $email, $name, $pass ) {
@@ -303,7 +306,7 @@ function oay_acc_apple() {
 	if ( function_exists( 'oay_2fa_gate' ) ) { oay_2fa_gate( $u ); }
 	oay_acc_ok( array( 'token' => oay_acc_issue_token( $u->ID ), 'user' => oay_acc_userdata( $u ) ) );
 }
-function oay_acc_me() { $u = oay_acc_need_user(); oay_acc_ok( array( 'user' => oay_acc_userdata( $u ) ) ); }
+function oay_acc_me() { $u = oay_acc_need_user(); if ( function_exists( 'oay_mem_want' ) ) { oay_mem_want( $u->ID ); } oay_acc_ok( array( 'user' => oay_acc_userdata( $u ) ) ); }
 function oay_acc_profile() {
 	$u = oay_acc_need_user();
 	$name = sanitize_text_field( oay_acc_arg( 'name', 80 ) ); $phone = preg_replace( '/[^\d+]/', '', oay_acc_arg( 'phone', 20 ) );
@@ -984,7 +987,7 @@ function oay_acc_chat_unread() { $u = oay_acc_need_user(); $tid = oay_chat_threa
 /* ---- each client's chat is followed by one team member: the first one who replies (or whom the admin / a manager assigns).
    A team member sees the chats assigned to them and the new ones nobody has taken yet; the admin and the managers see them all. ---- */
 function oay_chat_boss( $u ) { return $u && ( oay_acc_is_admin( $u ) || ( function_exists( 'oay_role' ) && 'mgr' === oay_role( $u ) ) ); }
-function oay_chat_owner( $tid ) { return $tid ? (int) get_post_meta( $tid, 'oay_owner', true ) : 0; }
+function oay_chat_owner( $tid ) { $o = $tid ? (int) get_post_meta( $tid, 'oay_owner', true ) : 0; return $o && oay_acc_can( get_userdata( $o ), 'chats' ) ? $o : 0; }   // followed by someone who no longer sees private chats: nobody's
 function oay_chat_sees( $me, $tid ) { if ( oay_chat_boss( $me ) ) { return true; } $o = oay_chat_owner( $tid ); return ! $o || $o === (int) $me->ID; }
 /** the team members who answer chats (the admin included) */
 function oay_chat_staff() { return array_values( array_filter( oay_admin_ids(), function ( $id ) { $u = get_userdata( $id ); return $u && oay_acc_can( $u, 'chats' ); } ) ); }
@@ -1119,7 +1122,9 @@ function oay_acc_group_delete() {
 }
 /** For the chats list: the group's last message and how many are unread for this user. */
 function oay_group_summary( $uid ) {
-	$last = get_option( 'oay_group_last', array() ); $read = (int) get_user_meta( $uid, 'oay_group_read', true ); $n = 0;
+	$last = get_option( 'oay_group_last', array() ); $read = get_user_meta( $uid, 'oay_group_read', true ); $n = 0;
+	if ( '' === $read ) { $read = (int) ( $last['id'] ?? 0 ); update_user_meta( $uid, 'oay_group_read', $read ); }   // someone new: what was written before they came is not «unread»
+	$read = (int) $read;
 	if ( $last && ! empty( $last['id'] ) && $last['id'] > $read ) {
 		$n = count( array_filter( get_comments( array( 'post_id' => oay_group_id(), 'type' => 'oay_gmsg', 'number' => 100, 'orderby' => 'comment_ID', 'order' => 'DESC', 'fields' => 'ids' ) ), function ( $id ) use ( $read ) { return (int) $id > $read; } ) );
 	}

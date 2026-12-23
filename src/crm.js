@@ -158,7 +158,7 @@ export async function initLead(pg, id) {
     const u = j.user, l = j.lead; const ph = u.phone;
     el.innerHTML = `<div class="ccard lcard">${avatar(u)}<div><b class="notr">${esc(shownName(u))} ${u.verified ? I.verified : ''}</b><span dir="ltr">${esc(ph || u.email)}</span></div></div>
       <div class="lbtns">${ph ? `<a class="btn ghost" href="tel:${esc(ph)}">${ei('phone')} اتصال</a><a class="btn wa" href="${esc(waUrl(ph))}" data-ext>${I.wa} واتساب</a>` : ''}
-        <button class="btn primary" data-chat="${u.id}">${ei('chat')} محادثة</button><button class="btn ghost" data-prof="${u.id}">${ei('user')} الملف</button><button class="btn ghost" data-apush="${u.id}">${ei('bell')} إشعار له</button></div>
+        ${can('chats') ? `<button class="btn primary" data-chat="${u.id}">${ei('chat')} محادثة</button>` : ''}<button class="btn ghost" data-prof="${u.id}">${ei('user')} الملف</button><button class="btn ghost" data-apush="${u.id}">${ei('bell')} إشعار له</button></div>
       <div class="lowner">${u.stale ? '<em class="lstale">⏰ بانتظار الرد منذ يومين</em>' : ''}<span>${ei('user')} المسؤول: <b class="notr">${esc(u.ownerName || 'لا أحد بعد')}</b></span>${u.owner && u.owner === ((session.user() || {}).id) ? '' : '<button class="btn sm ghost" data-mine>أنا المسؤول</button>'}</div>
       <div class="ccard"><h4 class="lh">الحالة</h4><div class="lstates">${Object.entries(ST).map(([k, v]) => `<button class="${l.status === k ? 'on ' : ''}${k}" data-st="${k}">${v}</button>`).join('')}</div>
         <h4 class="lh">موعد المتابعة</h4><div class="lnext"><input type="date" id="lnext" value="${l.next ? new Date(l.next).toISOString().slice(0, 10) : ''}">
@@ -195,7 +195,7 @@ export async function initLead(pg, id) {
 }
 
 /* =============================== targeted notifications (office) =============================== */
-const AUD = [['all', 'كل مستخدمي التطبيق'], ['project', 'من تصفّح مشروعاً معيّناً (آخر 45 يوماً)'], ['alerts', 'أصحاب تنبيهات «أرض تناسبني»'], ['leads', 'العملاء قيد المتابعة'], ['offices', 'المكاتب الموثّقة'], ['members', 'كل الأعضاء المسجلين']];
+const AUD = [['members', 'كل الأعضاء المسجلين'], ['project', 'أعضاء تصفّحوا مشروعاً معيّناً (آخر 45 يوماً)'], ['alerts', 'أصحاب تنبيهات «أرض تناسبني»'], ['leads', 'العملاء قيد المتابعة'], ['offices', 'المكاتب الموثّقة']];
 export function apushPage(id = '') {
   const [kind, uid, name] = String(id).split(':');
   const one = kind === 'user';
@@ -216,9 +216,8 @@ export function initApush(pg) {
   const sel = (k) => f.elements[k];
   const count = async () => {
     const aud = sel('audience').value; if (pg.querySelector('#pproj')) pg.querySelector('#pproj').hidden = aud !== 'project';
-    if (aud === 'all') { cnt.textContent = 'يصل لكل من فعّل الإشعارات'; return; }
     cnt.textContent = '…';
-    try { const j = await api('adm_push_count', { audience: aud, project: sel('project') ? sel('project').value : '', uid: sel('uid') ? sel('uid').value : '' }); cnt.textContent = `يصل إلى ${j.n} ${aud === 'project' ? 'جهاز/عضو' : 'عضو'}`; } catch (e) { cnt.textContent = e.message; }
+    try { const j = await api('adm_push_count', { audience: aud, project: sel('project') ? sel('project').value : '', uid: sel('uid') ? sel('uid').value : '' }); cnt.textContent = `يصل إلى ${j.n} عضو`; } catch (e) { cnt.textContent = e.message; }
   };
   const tgt = () => { const o = sel('open').value; pg.querySelector('#ptgt').hidden = o !== 'project' && o !== 'url'; sel('tproj').hidden = o !== 'project'; sel('turl').hidden = o !== 'url'; };
   f.addEventListener('change', (e) => { if (['audience', 'project'].includes(e.target.name)) count(); if (e.target.name === 'open') tgt(); });

@@ -21,21 +21,20 @@ const row = (icon, label, attrs, extra = '') => `<button class="mrow" ${attrs}><
 /* ================= the tab ================= */
 const grp = (title, rows) => { const r = rows.filter(Boolean).join(''); return r ? `<h3 class="msec">${title}</h3><div class="mbox">${r}</div>` : ''; };
 const tile = (icon, label, attrs, badge = '') => `<button class="mtile" ${attrs}><span>${icon}${badge ? `<i>${badge}</i>` : ''}</span>${label}</button>`;
-import { offersBlock } from './offers.js';
+import { isBoss, offersUnread, loadOffers } from './offers.js';
 export function renderMore(el) {
   const { I, esc } = H; const u = session.user();
   const nSaved = saved.all().length;
   el.innerHTML = `
     ${u ? `<button class="mprof" data-profile>${avatar(u, 'mav')}<div><b><span class="notr">${esc(shownName(u) || '')}</span>${u.verified && u.company || u.name ? '' : 'حسابي'} ${vb(u)}</b><span>${esc(u.email || '')}</span></div><i class="chev">‹</i></button>`
       : `<button class="mprof" data-account>${avatar(null, 'mav')}<div><b>تسجيل الدخول / حساب جديد</b><span>مجاناً ويأخذ ثوانٍ</span></div><i class="chev">‹</i></button>`}
-    ${offersBlock(3)}
     <div class="mtiles">
       ${tile(I.heart, 'المفضلة', 'data-tab="favs"')}
       ${tile(I.building, 'إعلاناتي', 'data-account')}
       ${tile(I.plusc, 'أضف أرضك', 'data-addland')}
       ${tile(I.calendar, 'مواعيدي', u ? 'data-myviews' : 'data-account')}
     </div>
-    ${isOffice() ? `<button class="mwork" data-tools><span class="mwi">${I.brief}</span><div><b>لوحة العمل</b><span>${u.admin ? 'العملاء · الإعلانات · التسويق · الفريق' : 'أدواتك حسب صلاحياتك'}</span></div><i class="chev">‹</i></button>` : ''}
+    ${isOffice() ? `<button class="mwork" data-tools><span class="mwi">${I.brief}</span><div><b>لوحة العمل</b><span>${u.admin ? 'العملاء · الإعلانات · التسويق · الفريق' : 'أدواتك حسب صلاحياتك'}</span></div>${offersUnread() ? `<em class="mwn" aria-label="عروض زوار غير مقروءة">${offersUnread()}</em>` : ''}<i class="chev">‹</i></button>` : ''}
     ${grp('نشاطي', [
       u && !isOffice() && row(I.home, 'أرضي ودفعاتها', 'data-mylands'),
       u && isBroker(u) && row(I.wallet, 'محفظتي', 'data-wallet=""', '<small>صفقاتي وأرباحي</small>'),
@@ -293,12 +292,13 @@ export function toolsPage() {
     ${stats ? `<div class="wstats">${stats}</div>` : ''}
     ${sec('العملاء', [
       t(can('leads'), I.user, 'متابعة العملاء', 'data-leads'),
+      t(isBoss(), I.tag, 'عروض الزوار', 'data-voffers', 'voffers'),
+      t(can('chats'), I.chat, 'المحادثات', 'data-tab="chats"', 'chats'),
       t(can('leads'), I.phone, 'سجل التواصل', 'data-contacts'),
       t(can('viewings'), I.calendar, 'مواعيد المعاينة', 'data-views'),
-      t(can('chats'), I.chat, 'المحادثات', 'data-tab="chats"'),
+      t(can('leads'), I.clock, 'التسجيل المسبق', 'data-prereg'),
       t(can('leads'), I.star, 'تقييمات الخدمة', 'data-rates'),
       t(can('leads'), I.share, 'دعوات العملاء', 'data-refs'),
-      t(can('leads'), I.clock, 'التسجيل المسبق', 'data-prereg'),
     ])}
     ${sec('الإعلانات والمخططات', [
       t(can('listings'), I.shield, 'مراجعة الإعلانات', 'data-admin', 'ads'),
@@ -334,6 +334,7 @@ export async function initTools(pg) {
   const set = (k, n) => { pg.querySelectorAll(`[data-stat="${k}"]`).forEach((b) => { b.textContent = n; b.closest('.wstat').classList.toggle('hot', n > 0); }); pg.querySelectorAll(`[data-cnt="${k}"]`).forEach((i) => { i.textContent = n; i.hidden = !(n > 0); }); };
   const u = session.user() || {};
   const jobs = [];
+  if (isBoss()) { set('voffers', offersUnread()); jobs.push(loadOffers().then(() => set('voffers', offersUnread()))); }
   if (can('listings')) jobs.push(api('adm_ads', { status: 'pending' }).then((j) => set('ads', (j.counts && j.counts.pending) || 0)).catch(() => set('ads', '–')));
   if (u.admin) jobs.push(api('adm_reports').then((j) => set('reports', j.items.filter((r) => !r.done).length)).catch(() => set('reports', '–')));
   if (can('chats')) jobs.push(api('chat_unread').then((j) => set('chats', (j.n || 0) + ((j.group && j.group.unread) || 0))).catch(() => set('chats', '–')));

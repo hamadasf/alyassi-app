@@ -364,6 +364,13 @@ let was = (cacheGet('pwas') || {}).d || {};
 /** «سعر مخفّض»: the price before it was lowered (only while the plot still has the lowered price), else 0 */
 export function wasPrice(l) { const w = l && was[l.id]; return w && l.status === 'av' && +w[1] === +l.total && +w[0] > +l.total ? +w[0] : 0; }
 export function getChanges() { return changes; }
+/** a land whose price went up: shown to the company's team only */
+export const isUp = (c) => !!c && c.kind === 'price' && c.from > 0 && c.to > c.from;
+/** the raised prices, which the public list leaves out (the team gets them with its account) */
+export function addChanges(items) {
+  const k = (c) => c.t + '|' + c.id + '|' + c.kind, has = new Set(changes.map(k));
+  changes = changes.concat((items || []).filter((c) => !has.has(k(c)))).sort((a, b) => b.t - a.t);
+}
 /** Active limited-time offer for a plot (only while it is still available). */
 export function offerFor(l) {
   const o = offers.find((x) => x.id === l.id);
@@ -374,7 +381,7 @@ export async function loadChanges() {
     const r = await fetch(CHANGES_URL + '&t=' + Math.floor(now() / 15e3), { cache: 'no-store' });
     if (!r.ok) return changes;
     const j = await r.json();
-    changes = Array.isArray(j.items) ? j.items : [];
+    changes = (Array.isArray(j.items) ? j.items : []).filter((c) => !isUp(c));
     cacheSet('changes', changes);
     if (Array.isArray(j.offers)) { offers = j.offers; cacheSet('offers', offers); }
     if (j.was && typeof j.was === 'object') { was = j.was; cacheSet('pwas', was); }

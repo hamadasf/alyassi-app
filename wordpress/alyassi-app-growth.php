@@ -229,7 +229,7 @@ function oay_acc_adm_cost_save() {
 add_action( 'oay_offer_sent', function ( $o ) {
 	if ( ! function_exists( 'oay_favs_all' ) || empty( $o['id'] ) ) { return; }
 	$key = trim( (string) get_option( 'oay_onesignal_key', '' ) ); if ( '' === $key ) { return; }
-	$al = array(); foreach ( oay_favs_all() as $who => $e ) { if ( in_array( $o['id'], (array) ( $e['ids'] ?? array() ), true ) ) { $al[] = ( 'u' === $who[0] ? 'oay-' : 'dev-' ) . substr( $who, 1 ); } }
+	$al = array(); foreach ( oay_favs_all() as $who => $e ) { if ( 'u' === $who[0] && in_array( $o['id'], (array) ( $e['ids'] ?? array() ), true ) ) { $al[] = 'oay-' . substr( $who, 1 ); } }
 	if ( ! $al ) { return; }
 	$price = (int) ( $o['price'] ?? 0 ); $title = '❤️ عرض على أرض في مفضلتك';
 	$body = 'قطعة ' . $o['n'] . ' · ' . $o['projectName'] . ( $price ? ' بسعر ' . number_format( $price ) . ' د.إ' : '' ) . ' — العرض لفترة محدودة';

@@ -9,7 +9,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { cardModel, buildLandPdf } from './card.js';
 import { paintPlanLoc, paintCardLoc } from './planloc.js';
 import { belowMarket, belowText } from './mktpick.js';
-import { session, refreshMe, ownerLands, loadOwnerLands, api as accApi, can, isBroker } from './owner.js';
+import { session, refreshMe, ownerLands, loadOwnerLands, api as accApi, can, isBroker, isOffice } from './owner.js';
 import { initChat, refreshUnread, renderChatsTab, chatPage, initChatPage, askAbout, myChatPage, initMyChat, groupPage, initGroup, profPage, initProf, quoteToOffice } from './chat.js';
 import { initNotifs, notifsPage } from './notifs.js';
 import { initNews, loadNews, renderTicker, newsPage, initNewsPage } from './news.js';
@@ -45,7 +45,7 @@ import { initWallet, walletPage, initWalletPage, dealFromLand, dealFromOwn, home
 import { initStats, statsPage, initStatsPage, myStatsPage, initMyStats } from './stats.js';
 import { initAdvUI, brandPage, initBrand, advMinePage, initAdvMine } from './advui.js';
 import { SITE, CONTACT, LOGO, EMBLEM, ONESIGNAL_APP_ID, APP_URL } from './config.js';
-import { loadAll, loadFromCache, cached, favs, STATUS, getChanges, loadChanges, seen, offerFor, patchPlot, nameFor, projectParts } from './data.js';
+import { loadAll, loadFromCache, cached, favs, STATUS, getChanges, loadChanges, addChanges, isUp, seen, offerFor, patchPlot, nameFor, projectParts } from './data.js';
 import { I } from './icons.js';
 import { mountRange } from './range.js';
 import { initProjMap, mapPage, initMapPage, projGeo } from './projmap.js';
@@ -114,8 +114,16 @@ async function openExternal(url) {
 /* ---- recent changes ---- */
 const DAY = 24 * 3600e3;
 const hrs = (h) => `${h} ${h >= 3 && h <= 10 ? 'ساعات' : 'ساعة'}`;
+/** raised prices are for the company's team only */
+const forMe = (c) => !isUp(c) || isOffice();
+/** «آخر التحديثات» and its bell: signed-in members only, and for someone new only what happened since they joined */
+function myChanges() {
+  const u = session.user(); if (guest() || !u) return [];
+  const since = isOffice() ? 0 : +u.joined || 0;
+  return getChanges().filter((c) => c.t >= since && forMe(c));
+}
 function recentChange(id) {
-  const c = getChanges().find((x) => x.id === id);
+  const c = getChanges().find((x) => x.id === id && forMe(x));
   return c && Date.now() - c.t < 7 * DAY ? c : null;
 }
 function changeBadge(l) {
@@ -165,7 +173,7 @@ function availText(p) {
 }
 /** the projects filter: a project («slug») or one part of a project sold in parts («slug~B») */
 function inProj(l, v) { const [sl, pt] = v.split('~'); return l.project === sl && (!pt || (l.projectName || '').endsWith(' ' + pt)); }
-function unseenCount() { const s = seen.get(); return getChanges().filter((c) => c.t > s).length; }
+function unseenCount() { const s = seen.get(); return myChanges().filter((c) => c.t > s).length; }
 function updateBell() {
   const n = unseenCount() + offersUnseen(); const b = $('#bellN');
   if (b) { b.textContent = n > 99 ? '99+' : n; b.hidden = !n; }
@@ -181,8 +189,9 @@ async function fillChangesBy(pg) {
   });
 }
 function changesPage() {
+  if (guest()) return `<div class="empty">${I.bell}<p>سجّل الدخول لمتابعة التحديثات</p><p class="sub">تصلك الإشعارات بالأراضي الجديدة وانخفاض الأسعار بعد تسجيل الدخول</p><button class="btn primary" data-account>تسجيل الدخول / حساب جديد</button></div>`;
   const vo = isBoss() ? vOffers().map((x) => ({ t: x.t, _vo: x })) : [];   // the management and the managers: visitors' land offers too
-  const items = [...getChanges(), ...vo].sort((a, b) => b.t - a.t);
+  const items = [...myChanges(), ...vo].sort((a, b) => b.t - a.t);
   if (!items.length) return `<div class="pad changes">${notifCard()}</div><div class="empty">${I.bell}<p>لا توجد تحديثات حالياً</p><p class="sub">ستظهر هنا أي تغييرات في الأسعار أو حالة الأراضي</p></div>`;
   const fmtDay = (t) => new Date(t).toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'ar-AE', { weekday: 'long', day: 'numeric', month: 'long' });
   let html = '', last = '';
@@ -229,12 +238,7 @@ const push = {
         push.nativeOn = await OS.Notifications.getPermissionAsync();
         try { if (localStorage.getItem('oay:optout')) push.nativeOn = false; } catch { /* ignore */ }
         push.render(); push.link();
-        // ask once on first launch so clients are subscribed without hunting for the button
-        let asked = false; try { asked = !!localStorage.getItem('oay:askedPush'); } catch { /* ignore */ }
-        if (!push.nativeOn && !asked) {
-          try { localStorage.setItem('oay:askedPush', '1'); } catch { /* ignore */ }
-          setTimeout(() => push.enable(), 2500);
-        }
+        push.ask();
       } catch (e) { console.warn('push', e); }
     };
     if ((window.plugins && window.plugins.OneSignal) || window.OneSignal) go(); else document.addEventListener('deviceready', go, { once: true });
@@ -258,13 +262,19 @@ const push = {
       } catch (e) { console.warn('push', e); }
     });
   },
+  /** ask once, when a member is signed in (notifications are for members only) */
+  ask() {
+    if (!native || !push.os || push.nativeOn || !session.token()) return;
+    try { if (localStorage.getItem('oay:askedPush')) return; localStorage.setItem('oay:askedPush', '1'); } catch { return; }
+    setTimeout(() => push.enable(), 2500);
+  },
   linked: '',
   link() {
     if (!push.os) return;
-    // signed in: «oay-<member>»; visitors: «dev-<random phone id>» so the office can reach the people who looked at a project
+    // signed in: «oay-<member>», tagged as a member — the only ones who get notifications; a phone nobody is signed in on: «dev-<random phone id>»
     const u = session.user(); const id = u && session.token() ? 'oay-' + u.id : 'dev-' + deviceId();
     if (id === push.linked) return;
-    try { push.os.login(id); push.linked = id; } catch (e) { console.warn('push link', e); }
+    try { push.os.login(id); push.linked = id; if (id.startsWith('oay-')) { push.os.User.addTags({ mem: '1' }); push.ask(); } } catch (e) { console.warn('push link', e); }
   },
   on() {
     if (native) return push.nativeOn;
@@ -300,11 +310,11 @@ const push = {
   render() {
     const st = push.state();
     document.querySelectorAll('.notif-card').forEach((el) => {
-      el.hidden = st === 'on' || st === 'unsupported' || (st === 'denied' && !el.closest('.settings, .notifs'));
+      el.hidden = guest() || st === 'on' || st === 'unsupported' || (st === 'denied' && !el.closest('.settings, .notifs'));
       const p = el.querySelector('p');
       if (p) p.textContent = st === 'install' ? 'على الآيفون: أضف التطبيق للشاشة الرئيسية من زر المشاركة، ثم افتحه من الأيقونة وفعّل الإشعارات.'
         : st === 'denied' ? 'الإشعارات مرفوضة — فعّلها من إعدادات المتصفح لهذا الموقع.'
-        : 'يصلك إشعار فوراً عند تغيّر سعر أي أرض أو حالتها، أو عند إضافة أرض جديدة.';
+        : 'يصلك إشعار فوراً عند انخفاض سعر أي أرض أو تغيّر حالتها، أو عند إضافة أرض جديدة.';
       const b = el.querySelector('button'); if (b) b.hidden = st === 'install' || st === 'denied';
     });
   },
@@ -1098,7 +1108,7 @@ function renderFavs() {
   const items = ids.map((id) => map.get(id)).filter(Boolean);
   renderList($('#favs .list'), items, landCard, `${I.heart}<p>لا توجد أراضٍ في مفضلتك</p><p class="sub">اضغط على القلب في أي أرض لحفظها هنا، وسيصلك تنبيه إذا انخفض سعرها</p><button class="btn primary" data-go="lands">تصفح الأراضي</button>`);
   const top = $('#favs .favtop');
-  if (top) top.innerHTML = favNoticeHTML() + (items.length >= 2 ? `<button class="btn ghost block cmpbtn" data-compare="">${I.scale} قارن بين أراضي المفضلة</button>` : '');
+  if (top) top.innerHTML = (guest() ? '' : favNoticeHTML()) + (items.length >= 2 ? `<button class="btn ghost block cmpbtn" data-compare="">${I.scale} قارن بين أراضي المفضلة</button>` : '');
   favSeen();
 }
 
@@ -1529,7 +1539,7 @@ document.addEventListener('click', (e) => {
   if (ds.errs !== undefined) { pushPage('errs'); return; }
   if (ds.calc !== undefined) { pushPage('calc', ds.calc); return; }
   if (ds.prof !== undefined) { if (session.token()) pushPage('uprof', ds.prof); return; }
-  if (ds.chat) { pushPage('chat', ds.chat); return; }
+  if (ds.chat) { if (can('chats')) pushPage('chat', ds.chat); return; }
   if (ds.group !== undefined) { if (session.token()) pushPage('group'); else pushPage('account'); return; }
   if (ds.mychat !== undefined) { pushPage('mychat'); return; }
   if (ds.repad) { reportAd(ds.repad).then((ok) => { if (ok) closeTop(); }); return; }
@@ -1577,7 +1587,7 @@ document.addEventListener('click', (e) => {
   if (ds.aad) { pushPage('aad', ds.aad); return; }
   if (ds.auser) { pushPage('auser', ds.auser); return; }
   if (ds.oland) { pushPage('oland', ds.oland); return; }
-  if (ds.changes !== undefined) { pushPage('changes'); const top = getChanges()[0]; if (top) seen.set(top.t); updateBell(); return; }
+  if (ds.changes !== undefined) { pushPage('changes'); const top = myChanges()[0]; if (top) seen.set(top.t); updateBell(); return; }
   if (ds.back !== undefined) return goBack();
   if (ds.tab) {
     if (ds.tab === current && !stack.length) { const sc = $('#' + current + ' .scroller'); sc && sc.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -1675,8 +1685,8 @@ function refresh(force) {
   const hadData = DATA().lands.length > 0;
   let raf = 0;
   loading = loadAll({ force, onPartial: hadData ? null : () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderAll); } })
-    .then(() => Promise.all([loadChanges().catch(() => {}), loadOwnerLands(), refreshUnread(), loadNews()]))
-    .then(() => { renderAll(); favToast(); syncFavsDaily(); })
+    .then(() => Promise.all([loadChanges().then(() => (isOffice() ? accApi('changes_up').then((j) => addChanges(j.items)) : null)).catch(() => {}), loadOwnerLands(), refreshUnread(), loadNews()]))
+    .then(() => { renderAll(); if (!guest()) favToast(); syncFavsDaily(); })
     .catch(() => { if (!DATA().lands.length) { $('#home .content').innerHTML = `<div class="empty">${I.wifi}<p>تعذّر الاتصال بالإنترنت</p><button class="btn ghost" id="retry">إعادة المحاولة</button></div>`; $('#retry').onclick = () => refresh(true); } else toast('تعذّر التحديث — تُعرض آخر بيانات محفوظة'); })
     .finally(() => { loading = null; });
   return loading;
@@ -1738,7 +1748,7 @@ function refreshOpenPrices() {
 }
 syncNav();
 reloadOwners();
-session.subs.add(() => { sendRef(); reloadOwners(); syncNav(); if (wasGuest !== guest()) { wasGuest = guest(); renderAll(); refreshOpenPrices(); document.querySelectorAll('.page').forEach((p) => p.dispatchEvent(new Event('oay:refresh'))); } renderContact(); refreshUnread(); push.link(); if (current === 'chats') renderChatsTab($('#chats .content')); });
+session.subs.add(() => { sendRef(); reloadOwners(); syncNav(); if (wasGuest !== guest()) { wasGuest = guest(); renderAll(); refreshOpenPrices(); document.querySelectorAll('.page').forEach((p) => p.dispatchEvent(new Event('oay:refresh'))); } renderContact(); refreshUnread(); push.link(); push.render(); updateBell(); if (current === 'chats') renderChatsTab($('#chats .content')); });
 
 /* offline: a small bar on top; everything shown comes from what the phone saved last time */
 function netState() {

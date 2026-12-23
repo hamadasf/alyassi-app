@@ -22,7 +22,7 @@ let unread = 0, poll = 0, gpoll = 0;
 let summary = null;   // { n, group: {last, lastText, unread}, private: {last, lastText, unread, online} }
 export async function refreshUnread() {
   if (!session.token()) { unread = 0; summary = null; } else {
-    try { summary = await api('chat_unread'); unread = (summary.n || 0) + ((summary.group && summary.group.unread) || 0); } catch { /* keep */ }
+    try { summary = await api('chat_unread'); unread = (isOffice() && !can('chats') ? 0 : summary.n || 0) + ((summary.group && summary.group.unread) || 0); } catch { /* keep */ }
   }
   const all = unread + offersUnread();   // visitors' land offers not opened yet count too (management and managers)
   const b = document.getElementById('chatN'); if (b) { b.textContent = all > 99 ? '99+' : all; b.hidden = !all; }
@@ -343,7 +343,7 @@ export function renderChatsTab(el) {
   const draw = () => {
     const g = (summary && summary.group) || {}, pv = (summary && summary.private) || {};
     el.querySelector('#clist').innerHTML = rowHTML('data-group', groupIcon(), 'المجموعة العامة', g.lastText || 'رسائل الأعضاء — لكل المسجّلين', g.last, g.unread)
-      + (can('chats') ? '' : rowHTML('data-mychat', officeAv(pv.online), 'عمر الياسي للعقارات', pv.lastText || 'راسل الإدارة واستفسر عن أي إعلان', pv.last, pv.unread));
+      + (can('chats') || isOffice() ? '' : rowHTML('data-mychat', officeAv(pv.online), 'عمر الياسي للعقارات', pv.lastText || 'راسل الإدارة واستفسر عن أي إعلان', pv.last, pv.unread));
   };
   draw(); refreshUnread().then(draw);
   if (can('chats')) { el.querySelector('#inbox').innerHTML = '<h3 class="msec">رسائل خاصة</h3><div id="ibx"><div class="ss-state"><i class="spin"></i><span>جارِ التحميل…</span></div></div>'; loadInbox(el.querySelector('#ibx')); }
@@ -383,7 +383,7 @@ export function initGroup(pg) {
         <div class="cmsg ${m.mine ? 'me' : 'them'}${first ? ' tail' : ''}" data-mid="${m.id}">${quoteHTML(m.reply, (r) => (r.uid && items.some((x) => x.mine && x.user.id === r.uid) ? 'أنت' : r.name || 'عضو'))}
           ${!m.mine && first ? `<button class="gname notr" data-prof="${pid}" style="color:${hue(m.user.id)}">${esc(who(m.user))} ${m.user.verified ? I.verified : ''}${m.user.admin ? '<i class="pill plan">الإدارة</i>' : ''}</button>` : ''}
           ${filesHTML(m.files)}${text ? `<p class="notr${long ? ' clamp' : ''}">${linkify(text)}</p>${long ? '<button class="gmore" data-gmore>قراءة المزيد</button>' : ''}` : ''}
-          <div class="gact">${!m.mine ? `<button data-greply="${m.id}">${I.chat} رد على الخاص</button>` : ''}${text ? `<button data-gcopy="${m.id}">نسخ</button>` : ''}${!m.mine && !m.user.admin ? `<button data-grep="${m.id}">إبلاغ</button><button data-gblock="${m.id}">حظر</button>` : ''}${m.mine || admin ? `<button data-gdel="${m.id}" class="del">حذف</button>` : ''}${meta(m, false)}</div></div></div>`;
+          <div class="gact">${!m.mine && (admin || !isOffice()) ? `<button data-greply="${m.id}">${I.chat} رد على الخاص</button>` : ''}${text ? `<button data-gcopy="${m.id}">نسخ</button>` : ''}${!m.mine && !m.user.admin ? `<button data-grep="${m.id}">إبلاغ</button><button data-gblock="${m.id}">حظر</button>` : ''}${m.mine || admin ? `<button data-gdel="${m.id}" class="del">حذف</button>` : ''}${meta(m, false)}</div></div></div>`;
       prev = m;
     }
     box.innerHTML = h;

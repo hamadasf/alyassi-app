@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Alyassi App – Favourites alerts
  * Description: The app sends each phone's favourite lands (signed in: by member · otherwise: by the phone's random id).
- *              When a favourite company plot gets a lower price or becomes available again, that phone gets a push.
+ *              When a favourite company plot gets a lower price or becomes available again, a signed-in member who saved it gets a push.
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
@@ -51,7 +51,7 @@ add_action( 'oay_plot_changes', function ( $slug, $name, $ch, $new ) {
 	if ( ! $hits ) { return; }
 	foreach ( $hits as $id => $h ) {
 		$al = array();
-		foreach ( $m as $who => $e ) { if ( in_array( $id, (array) ( $e['ids'] ?? array() ), true ) ) { $al[] = ( 'u' === $who[0] ? 'oay-' : 'dev-' ) . substr( $who, 1 ); } }
+		foreach ( $m as $who => $e ) { if ( 'u' === $who[0] && in_array( $id, (array) ( $e['ids'] ?? array() ), true ) ) { $al[] = 'oay-' . substr( $who, 1 ); } }
 		if ( ! $al ) { continue; }
 		$title = '❤️ أرض في مفضلتك: قطعة ' . $h['n'] . ' · ' . $name;
 		foreach ( array_chunk( $al, 2000 ) as $part ) {
@@ -80,6 +80,7 @@ add_action( 'oay_plot_changes', function ( $slug, $name, $ch, $new ) {
 	if ( ! $fresh ) { return; }
 	$sent = array();
 	foreach ( $m as $who => $e ) {
+		if ( 'u' !== $who[0] ) { continue; }   // signed-in members only
 		$ids = (array) ( $e['ids'] ?? array() ); $best = null;
 		foreach ( $ids as $id ) {
 			if ( 0 !== strpos( $id, $slug . ':' ) ) { continue; }
@@ -90,7 +91,7 @@ add_action( 'oay_plot_changes', function ( $slug, $name, $ch, $new ) {
 				$best = array( $n, $f, $fn ); break 2;
 			}
 		}
-		if ( $best ) { $sent[ ( 'u' === $who[0] ? 'oay-' : 'dev-' ) . substr( $who, 1 ) ] = $best; }
+		if ( $best ) { $sent[ 'oay-' . substr( $who, 1 ) ] = $best; }
 	}
 	foreach ( $sent as $alias => $b ) {
 		list( $n, $f, $fn ) = $b; $id = $slug . ':' . $n;

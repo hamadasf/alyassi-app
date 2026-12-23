@@ -1,6 +1,6 @@
 // «إعدادات الإشعارات»: the phone's switch, what broadcasts to receive (stored as tags on this phone),
 // and which personal notifications to get (stored with the account).
-import { api, session } from './owner.js';
+import { api, session, can } from './owner.js';
 import { tr } from './i18n.js';
 
 const LS = 'oay:ntags';
@@ -10,13 +10,14 @@ const chk = (k, label, on) => `<label class="nrow"><span>${label}</span><input t
 
 export function notifsPage() {
   const u = session.user(); const t = local();
+  if (!u || !session.token()) return '<div class="cempty big"><h3>الإشعارات</h3><p>الإشعارات للأعضاء المسجّلين — سجّل الدخول لتصلك الأراضي الجديدة وانخفاض الأسعار</p><button class="btn primary" data-account>تسجيل الدخول / حساب جديد</button></div>';
   return `<div class="pad acc nset">
     <div class="ncard master"><div><b>تفعيل الإشعارات</b><span id="nstate">تلقي التنبيهات على جهازك</span></div>${sw('master', false)}</div>
     <div class="ncard"><h4>التحديثات</h4>
-      ${chk('prices', 'أعلمني عند تغيّر سعر أو حالة أي أرض، أو نزول أرض جديدة', t.prices)}
+      ${chk('prices', 'أعلمني عند انخفاض سعر أرض أو تغيّر حالتها، أو نزول أرض جديدة', t.prices)}
       ${chk('offers', 'أعلمني بالعروض لفترة محدودة', t.offers)}
       ${chk('news', 'أعلمني بالأخبار العقارية الجديدة', t.news)}</div>
-    ${u ? `<div class="ncard"><h4>الرسائل الخاصة</h4>
+    ${u ? `<div class="ncard"${(u.staff || []).length && !can('chats') ? ' hidden' : ''}><h4>الرسائل الخاصة</h4>
       ${chk('chat_first', 'أعلمني عند استلام رسالة خاصة جديدة', true)}
       ${chk('chat_all', 'أخبرني عندما أتلقى كل رسالة خاصة', true)}</div>
     <div class="ncard"><h4>المجموعة العامة</h4>
@@ -33,6 +34,7 @@ export function notifsPage() {
 
 export async function initNotifs(pg) {
   const push = window.__oayPush; const H = { toast: (m) => { const t = document.getElementById('toast'); t.textContent = tr(m); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); } };
+  if (!pg.querySelector('[data-k=master]')) return;   // not signed in
   const master = pg.querySelector('[data-k=master]'), state = pg.querySelector('#nstate');
   const show = () => {
     const st = push ? push.state() : 'unsupported';

@@ -1,5 +1,5 @@
-// «عروض الأراضي من الزوار»: a visitor's «بيع أرضك» form, for the management and the managers (مدير) only — at the top of
-// «المزيد», in «المحادثات», in «آخر التحديثات» (and its bell), and on its own page, each with call and WhatsApp.
+// «عروض الأراضي من الزوار»: a visitor's «بيع أرضك» form, for the management and the managers (مدير) only — a closed row in
+// «المحادثات», a tile in «لوحة العمل», in «آخر التحديثات» (and its bell), and on its own page, each with call and WhatsApp.
 import { api, session } from './owner.js';
 
 let H = null;
@@ -43,21 +43,30 @@ export function offerCard(x) {
     ${x.done ? `<div class="vo-done">✓ تم التواصل${x.doneBy ? ' · ' + esc(x.doneBy) : ''}</div>` : `<button class="vo-mark" data-vodone="${x.t}">✓ تحديد «تم التواصل»</button>`}
   </div>`;
 }
-/** a short line (chats / «المزيد»): initial, name, what · where, time and an unread dot */
+/** a short line (chats): initial, name, what · where, time and an unread dot */
 export function offerLine(x) {
   const { esc } = H;
   return `<button class="vo-line${x.read ? '' : ' unread'}" data-voffers="${x.t}"><span class="vo-av">${esc(initial(x.who))}</span>
     <div class="vo-lt"><div class="vo-l1"><b class="notr">${esc(x.who || '')}</b><time>${ago(x.t)}</time></div>
       <div class="vo-l2"><span class="notr">${esc([what(x), where(x), x.price ? num(x.price) + ' د.إ' : ''].filter(Boolean).join(' · '))}</span>${x.read ? '' : '<i class="vo-dot"></i>'}</div></div></button>`;
 }
-/** the block for «المزيد» and «المحادثات»: the newest offers, the unread first */
+/** «المحادثات»: one closed row (how many, how many unread); «إظهار» opens the newest offers under it, the unread first */
+let shown = false;
+const count = (n) => (n === 1 ? 'عرض واحد' : n === 2 ? 'عرضان' : n <= 10 ? `${n} عروض` : `${n} عرضاً`);
 export function offersBlock(n = 3) {
   if (!isBoss() || !C.items.length) return '';
   const un = offersUnread(), list = [...C.items].sort((a, b) => (a.read - b.read) || (b.t - a.t)).slice(0, n);
-  return `<section class="vo-blk"><header class="vo-bh"><span class="vo-bic">${H.I.tag || ''}</span><b>عروض الزوار</b>${un ? `<em>${un}</em>` : ''}
-      <button class="vo-all" data-voffers>الكل ‹</button></header>
-    <div class="vo-list">${list.map(offerLine).join('')}</div></section>`;
+  return `<section class="vo-blk${shown ? ' open' : ''}">
+    <button class="vo-bh" data-votoggle aria-expanded="${shown}"><span class="vo-bic">${H.I.tag || ''}</span>
+      <span class="vo-bt"><b>عروض الزوار</b><small>${count(C.items.length)}${un ? ` · ${un} غير مقروء` : ''}</small></span>
+      ${un ? `<em>${un}</em>` : ''}<span class="vo-tg"><i class="vo-s">إظهار</i><i class="vo-h2">إخفاء</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+    <div class="vo-more"><div class="vo-list">${list.map(offerLine).join('')}</div>
+      <button class="vo-all" data-voffers>عرض الكل (${C.items.length})</button></div></section>`;
 }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-votoggle]'); if (!b) return;
+  shown = !shown; const s = b.closest('.vo-blk'); s.classList.toggle('open', shown); b.setAttribute('aria-expanded', String(shown));
+});
 export function offersPage() {
   return `<div class="pad vofrs"><div class="vo-top" id="voTop"></div><div id="vofrs" class="vo-cards"></div></div>`;
 }

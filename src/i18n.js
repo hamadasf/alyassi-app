@@ -21,6 +21,12 @@ const EN = {
   'الأعضاء الذين حظرتهم لا تظهر لك رسائلهم في المجموعة ولا إعلاناتهم.': "Members you blocked: you don't see their group messages or listings.",
   'شكراً — وصل بلاغك للإدارة وسيُراجع خلال 24 ساعة.': 'Thank you — the office will review your report within 24 hours.',
   'لا تسامح مع المحتوى المسيء أو الأعضاء المسيئين.': 'Zero tolerance for objectionable content or abusive users.', 'بإنشاء الحساب فأنت توافق على': 'By creating an account you agree to the',
+  // visitors' offers, members-only notifications
+  'عروض الزوار': "Visitors' offers", 'إظهار': 'Show', 'غير مقروء': 'unread', 'عرض واحد': 'One offer', 'عرضان': 'Two offers', 'عروض': 'offers', 'عرضاً': 'offers',
+  'سجّل الدخول لمتابعة التحديثات': 'Sign in to follow the updates', 'تصلك الإشعارات بالأراضي الجديدة وانخفاض الأسعار بعد تسجيل الدخول': 'After signing in you get notified of new lands and lowered prices',
+  'الإشعارات للأعضاء المسجّلين — سجّل الدخول لتصلك الأراضي الجديدة وانخفاض الأسعار': 'Notifications are for signed-in members — sign in to hear of new lands and lowered prices',
+  'أعلمني عند انخفاض سعر أرض أو تغيّر حالتها، أو نزول أرض جديدة': 'Tell me when a price is lowered, a status changes, or a new land is added',
+  'يصلك إشعار فوراً عند انخفاض سعر أي أرض أو تغيّر حالتها، أو عند إضافة أرض جديدة.': 'Get notified at once when a price is lowered, a status changes, or a new land is added.',
   // navigation & headers
   'الرئيسية': 'Home', 'الأراضي': 'Lands', 'المشاريع': 'Projects', 'المفضلة': 'Favourites', 'المحادثات': 'Chats', 'المزيد': 'More',
   'تواصل معنا': 'Contact us', 'آخر التحديثات': 'Latest updates', 'التحديثات': 'Updates', 'تفاصيل الأرض': 'Land details', 'المشروع': 'Project',

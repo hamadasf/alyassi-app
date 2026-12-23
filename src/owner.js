@@ -61,6 +61,7 @@ export const session = {
 export function can(perm) {
   const u = session.user(); if (!u) return false; if (u.admin) return true;
   const st = Array.isArray(u.staff) ? u.staff : [];
+  if (perm === 'chats') return st.length > 0 && u.role === 'mgr';   // private chats: the management and the managers only
   return st.includes(perm) || (perm === 'plots' && st.length > 0 && u.role === 'mgr');   // a manager (مدير) adds and edits plots on the plan
 }
 /** real-estate offices / brokers (and the company itself) have a wallet */

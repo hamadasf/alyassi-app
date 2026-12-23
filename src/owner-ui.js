@@ -491,14 +491,14 @@ export function initAdmAd(pg, id) {
   };
 }
 export const TPLS = { oy: 'قالب عمر الياسي', ar: 'قالب عبد الرحمن', co: 'قالب الشركة', gr: 'قالب عبادة', aya: 'قالب أمل', ayk: 'قالب آية كامل', wr: 'قالب لين واتس أب', wi: 'قالب لين إنستجرام', bh: 'قالب نهيان الياسي' };
-export const STAFF = { chats: 'الرد على المحادثات', leads: 'متابعة العملاء وسجل التواصل', viewings: 'مواعيد المعاينة', listings: 'مراجعة الإعلانات وطلبات الشراء', news: 'الأخبار والدليل', push: 'الإشعارات الموجّهة', report: 'التقرير الأسبوعي', payplan: 'إرسال خطة السداد', design: 'تصميم البوستات', owners: 'رؤية اسم مالك الأرض', plots: 'إضافة / تعديل القطع (الحالة والسعر والدفعات)' };
+export const STAFF = { chats: 'المحادثات الخاصة', leads: 'متابعة العملاء وسجل التواصل', viewings: 'مواعيد المعاينة', listings: 'مراجعة الإعلانات وطلبات الشراء', news: 'الأخبار والدليل', push: 'الإشعارات الموجّهة', report: 'التقرير الأسبوعي', payplan: 'إرسال خطة السداد', design: 'تصميم البوستات', owners: 'رؤية اسم مالك الأرض', plots: 'إضافة / تعديل القطع (الحالة والسعر والدفعات)' };
 export const ROLES = { staff: 'موظف', mgr: 'مدير', mkt: 'مدير تسويق' };
 /** ready-made permission sets, so a new team member gets the right ones (and nothing more) */
 const PRESETS = {
-  sales: { name: 'موظف مبيعات', role: 'staff', perms: ['chats', 'leads', 'viewings', 'payplan', 'owners'] },
+  sales: { name: 'موظف مبيعات', role: 'staff', perms: ['leads', 'viewings', 'payplan', 'owners'] },
   design: { name: 'مصمم', role: 'staff', perms: ['design'] },
   mkt: { name: 'مدير تسويق', role: 'mkt', perms: ['design', 'news', 'push', 'report', 'listings'] },
-  mgr: { name: 'مدير', role: 'mgr', perms: ['chats', 'leads', 'viewings', 'listings', 'report', 'payplan', 'design', 'owners', 'plots', 'push'] },
+  mgr: { name: 'مدير', role: 'mgr', perms: ['leads', 'viewings', 'listings', 'report', 'payplan', 'design', 'owners', 'plots', 'push'] },
 };
 /* ---------- the office team (admin only) ---------- */
 export function staffPage() { return '<div class="pad acc" id="staffl"><div class="ss-state"><i class="spin"></i><span>جارِ التحميل…</span></div></div>'; }
@@ -516,7 +516,7 @@ export async function initStaff(pg) {
         ${st.includes('design') ? `<div class="sttpl"><span>🖼️ القوالب</span><b>${(u.tpl && u.tpl.length ? u.tpl : ['oy']).map((k) => esc(TPLS[k] || k)).join(' · ')}</b></div>` : ''}</div>`; }).join('') : '<p class="muted">لا يوجد موظفون بعد.</p>'}
       <button class="btn primary block" id="pickStaff">${ei('user')} اختيار موظف من المستخدمين</button>
       <div class="ccard invbox"><b>${ei('share')} رابط دعوة موظف</b><p class="muted">أرسل الرابط للموظف — يسجّل حساباً واحداً فقط عن طريقه ويحصل مباشرة على الصلاحيات التي تختارها هنا. كل رابط يُستخدم مرة واحدة.</p>
-        ${Object.entries(STAFF).map(([k, v]) => `<label class="nrow"><span>${v}</span><input type="checkbox" class="nchk" data-iperm="${k}" ${k === 'payplan' ? 'checked' : ''}></label>`).join('')}
+        ${Object.entries(STAFF).filter(([k]) => k !== 'chats').map(([k, v]) => `<label class="nrow"><span>${v}</span><input type="checkbox" class="nchk" data-iperm="${k}" ${k === 'payplan' ? 'checked' : ''}></label>`).join('')}
         <label class="ppname">اسم الموظف (للتذكير، اختياري)<input id="invNote" maxlength="60"></label>
         <button class="btn gold block" id="invNew">＋ إنشاء رابط دعوة</button>
         <div id="invList"></div></div>`;
@@ -576,8 +576,8 @@ export async function initAdmUser(pg, id) {
         <h4 class="lh">قالب جاهز</h4><div class="presets">${Object.entries(PRESETS).map(([k, x]) => `<button type="button" class="btn ghost sm" data-preset="${k}">${x.name}</button>`).join('')}</div>
         <p class="muted rolehint">يختار القالب الصفة والصلاحيات المناسبة، ويمكنك تعديلها بعد ذلك قبل الحفظ.</p>
         <h4 class="lh">الصفة</h4><div class="seg rolepick">${Object.entries(ROLES).map(([k, v]) => `<button type="button" data-role="${k}" class="${(u.role && u.role !== 'admin' ? u.role : 'staff') === k ? 'on' : ''}">${v}</button>`).join('')}</div>
-        <p class="muted rolehint">المدير يرى «نشاط الفريق». تصاميم المدير ومدير التسويق تصل كإشعار لباقي الفريق.</p>
-        ${Object.entries(STAFF).map(([k, v]) => `<label class="nrow"><span>${v}</span><input type="checkbox" class="nchk" data-perm="${k}" ${(u.staff || []).includes(k) ? 'checked' : ''}></label>`).join('')}
+        <p class="muted rolehint">المدير يرى «نشاط الفريق» والرسائل الخاصة مع العملاء، والموظف يرى المجموعة العامة فقط. تصاميم المدير ومدير التسويق تصل كإشعار لباقي الفريق.</p>
+        ${Object.entries(STAFF).filter(([k]) => k !== 'chats').map(([k, v]) => `<label class="nrow"><span>${v}</span><input type="checkbox" class="nchk" data-perm="${k}" ${(u.staff || []).includes(k) ? 'checked' : ''}></label>`).join('')}
         <div class="tplbox"${(u.staff || []).includes('design') ? '' : ' hidden'}><h4 class="lh">🖼️ القوالب التي يصمم بها</h4><p class="muted">اختر قالباً أو أكثر — لا تظهر له إلا هذه القوالب.</p>
           ${Object.entries(TPLS).map(([k, v]) => `<label class="nrow"><span>${v}</span><input type="checkbox" class="nchk" data-tpl="${k}" ${(u.tpl && u.tpl.length ? u.tpl : ['oy']).includes(k) ? 'checked' : ''}></label>`).join('')}</div>
         <button class="btn primary block" data-savestaff>حفظ الصلاحيات</button></div>`}` : ''}
