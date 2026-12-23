@@ -499,6 +499,12 @@ function oay_acc_submit() {
 		if ( $aid && (int) get_post_meta( $aid, '_oay_app_upload', true ) === $u->ID ) { $pics[] = $aid; }
 	}
 	$pics = array_slice( array_unique( $pics ), 0, 10 );
+	$sl = sanitize_key( oay_acc_arg( 'plan', 60 ) ); $nn = trim( oay_acc_arg( 'land_number', 30 ) );
+	if ( $sl && '' !== $nn && ! oay_is_office( $u ) ) {   // a plot of a plan: it must be there, and not offered already
+		$i = oay_plan_plot( $sl, $nn );
+		if ( ! $i ) { oay_acc_err( 'رقم القطعة غير موجود في مخطط المشروع' ); }
+		if ( $i['listed'] ) { oay_acc_err( 'هذه القطعة معروضة على المخطط مسبقاً' ); }
+	}
 	$pid  = wp_insert_post( array( 'post_type' => 'lands', 'post_status' => 'pending', 'post_title' => $title, 'post_content' => $desc, 'post_author' => $u->ID ), true );
 	if ( is_wp_error( $pid ) ) { oay_acc_err( 'تعذّر حفظ الإعلان' ); }
 	oay_acc_save_fields( $pid, $pics, true );
@@ -603,6 +609,12 @@ function oay_acc_review( $pid, $approve, $note = '', $by = 0 ) {
 	return (string) get_post_meta( $pid, '_oay_plan_msg', true );
 }
 
+/** the company, office or broker (not the company's own team) an ad is from → the name and kind shown on the land */
+function oay_pub_of( $uid ) {
+	static $c = array(); if ( array_key_exists( $uid, $c ) ) { return $c[ $uid ]; }
+	$u = get_userdata( $uid ); $co = $u ? (string) get_user_meta( $uid, 'oay_company', true ) : '';
+	return $c[ $uid ] = ( $u && ! oay_is_team( $u ) && get_user_meta( $uid, 'oay_verified', true ) ) ? array( 'id' => (int) $uid, 'name' => $co ?: $u->display_name, 'kind' => function_exists( 'oay_kind_label' ) ? oay_kind_label( $uid ) : 'مكتب عقاري' ) : null;
+}
 function oay_acc_card( $p, $mine = false ) {
 	$pics = array_values( array_filter( array_map( 'absint', (array) get_post_meta( $p->ID, 'land_gallery_images', true ) ) ) );
 	$th   = get_post_thumbnail_id( $p->ID ); if ( $th && ! in_array( $th, $pics, true ) ) { array_unshift( $pics, $th ); }
@@ -618,7 +630,7 @@ function oay_acc_card( $p, $mine = false ) {
 		'url' => get_permalink( $p ), 'featured' => oay_is_featured( $p->ID ), 'featUntil' => oay_is_featured( $p->ID ) ? oay_feat_until( $p->ID ) : 0, 'slider' => oay_in_slider( $p->ID ), 'sliderUntil' => (int) get_post_meta( $p->ID, '_oay_slider_until', true ),
 		'plan' => (string) get_post_meta( $p->ID, '_oay_plan_slug', true ), 'onPlan' => (int) get_post_meta( $p->ID, '_oay_plan_added', true ) === 1,
 		'seller' => get_user_meta( $p->post_author, 'oay_verified', true ) ? (string) get_user_meta( $p->post_author, 'oay_company', true ) : '',
-		'byAdmin' => user_can( (int) $p->post_author, 'manage_options' ), 'rating' => oay_rating_summary( (int) $p->post_author ),
+		'pub' => oay_pub_of( (int) $p->post_author ), 'byAdmin' => user_can( (int) $p->post_author, 'manage_options' ), 'rating' => oay_rating_summary( (int) $p->post_author ),
 		'adv' => function_exists( 'oay_adv_of' ) ? oay_adv_of( (int) $p->post_author ) : null,
 		'age' => oay_land_age( $p ), 'goneAt' => oay_land_ages( $p ) ? ( oay_land_fresh( $p->ID ) + 2 * OAY_AGE_DAYS * DAY_IN_SECONDS ) * 1000 : 0,
 		'by' => (int) $p->post_author,   // lets the app know the signed-in member's own listings   // the member's approved photo + logo (none: the office's)
@@ -659,7 +671,7 @@ function oay_acc_refresh() {
 		if ( function_exists( 'oay_audit' ) ) { oay_audit( $u->ID, 'land_del', '«' . $p->post_title . '» — بيعت', 'land:' . $p->ID ); }
 		oay_acc_ok( array( 'sold' => true ) );
 	}
-	oay_land_touch( $p->ID );
+	oay_land_touch( $p->ID ); if ( (int) get_post_meta( $p->ID, '_oay_plan_added', true ) !== 1 ) { oay_plan_add( $p->ID ); }   // back on the plan, if it was taken off after 20 days
 	if ( function_exists( 'oay_audit' ) ) { oay_audit( $u->ID, 'land_refresh', '«' . $p->post_title . '» — ما زالت متاحة', 'land:' . $p->ID ); }
 	oay_acc_ok( array( 'item' => oay_acc_card( get_post( $p->ID ), true ) ) );
 }
@@ -673,7 +685,7 @@ add_action( 'oay_land_age_tick', function () {
 			oay_push_to( array( (int) $p->post_author ), '⏳ قم بتحديث حالة الأرض', '«' . $p->post_title . '» ستُحذف بعد يومين — اضغط لتحديث حالتها إن كانت ما زالت متاحة', array( 'open' => 'account' ) );
 		}
 		if ( $d >= 2 * OAY_AGE_DAYS && (int) get_post_meta( $p->ID, '_oay_gone_seen', true ) !== $f ) {
-			update_post_meta( $p->ID, '_oay_gone_seen', $f );
+			update_post_meta( $p->ID, '_oay_gone_seen', $f ); oay_plan_remove( $p->ID );   // the plan does not go on offering it
 			if ( function_exists( 'oay_audit' ) ) { oay_audit( (int) $p->post_author, 'land_gone', '«' . $p->post_title . '» — حُذفت تلقائياً (لم تُحدَّث 20 يوماً)', 'land:' . $p->ID ); }
 		}
 	}

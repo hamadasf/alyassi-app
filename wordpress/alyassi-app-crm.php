@@ -425,7 +425,8 @@ function oay_contacts_from_track( $dev, $u, $ev ) {
 		if ( ! is_array( $e ) || ! in_array( $e['e'] ?? '', array( 'wa', 'call' ), true ) ) { continue; }
 		$id = substr( preg_replace( '/[^\w:\-]/u', '', (string) ( $e['id'] ?? '' ) ), 0, 60 );
 		oay_contact_log( array( 'kind' => $e['e'], 'id' => $id, 'name' => $id && function_exists( 'oay_land_name' ) ? oay_land_name( $id ) : 'عام', 'ref' => $id ? oay_ref_of( $id ) : '',
-			'uid' => $u ? $u->ID : 0, 'who' => $u ? $u->display_name : '', 'dev' => substr( md5( (string) $dev ), 0, 8 ) ) );
+			'uid' => $u ? $u->ID : 0, 'who' => $u ? $u->display_name : '', 'dev' => substr( md5( (string) $dev ), 0, 8 ),
+			'line' => in_array( (string) ( $e['line'] ?? '' ), oay_lines(), true ) ? (string) $e['line'] : '' ) );   // the sales line it went to
 	}
 }
 /* ---------------- a visitor asking about a land is given one of the sales lines, in turn: the 1st visitor the 1st number,

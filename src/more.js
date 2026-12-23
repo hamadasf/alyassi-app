@@ -295,6 +295,7 @@ export function toolsPage() {
     ${sec('العملاء', [
       t(can('leads'), I.user, 'متابعة العملاء', 'data-leads'),
       t(seesApps(), I.building || I.verified, 'طلبات الحسابات', 'data-apps', 'apps'),
+      t(seesApps(), I.verified, 'الشركات والوسطاء', 'data-offices'),
       t(isBoss(), I.tag, 'عروض الزوار', 'data-voffers', 'voffers'),
       t(can('chats'), I.chat, 'المحادثات', 'data-tab="chats"', 'chats'),
       t(can('leads'), I.phone, 'سجل التواصل', 'data-contacts'),

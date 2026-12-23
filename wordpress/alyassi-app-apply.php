@@ -7,7 +7,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-foreach ( array( 'apply', 'apps', 'app_file', 'app_note', 'app_decide', 'app_resend', 'pass_change' ) as $a ) {
+foreach ( array( 'apply', 'apps', 'app_file', 'app_note', 'app_decide', 'app_resend', 'pass_change', 'offices' ) as $a ) {
 	add_action( 'wp_ajax_oay_acc_' . $a, 'oay_acc_' . $a );
 	add_action( 'wp_ajax_nopriv_oay_acc_' . $a, 'oay_acc_' . $a );
 }
@@ -90,6 +90,25 @@ function oay_acc_app_note() {
 	oay_apply_put( $d['id'], $d );
 	oay_acc_ok( array( 'item' => oay_apply_out( $d ) ) );
 }
+function oay_kind_label( $uid ) {
+	$k = (string) get_user_meta( $uid, 'oay_kind', true ); if ( ! $k ) { $d = oay_apply_get( get_user_meta( $uid, 'oay_applied', true ) ); $k = $d ? $d['kind'] : ''; }
+	return OAY_APPLY_KINDS[ $k ] ?? 'مكتب عقاري';
+}
+/** every company, office and broker with an account (approved applications, and the offices verified before them) */
+function oay_acc_offices() {
+	oay_apply_need(); $it = array();
+	$us = get_users( array( 'number' => 500, 'orderby' => 'registered', 'order' => 'DESC', 'meta_query' => array( 'relation' => 'OR', array( 'key' => 'oay_applied', 'compare' => 'EXISTS' ), array( 'key' => 'oay_verified', 'value' => '1' ), array( 'key' => 'oay_company', 'value' => '', 'compare' => '!=' ) ) ) );
+	foreach ( $us as $u ) {
+		if ( oay_is_team( $u ) || user_can( $u, 'edit_posts' ) ) { continue; }
+		$n = array( 'publish' => 0, 'pending' => 0 );
+		foreach ( get_posts( array( 'post_type' => 'lands', 'author' => $u->ID, 'post_status' => array( 'publish', 'pending' ), 'numberposts' => 300, 'meta_key' => '_oay_from_app' ) ) as $p ) { if ( 'gone' !== oay_land_age( $p ) ) { $n[ $p->post_status ]++; } }
+		$co = (string) get_user_meta( $u->ID, 'oay_company', true );
+		$it[] = array( 'id' => (int) $u->ID, 'name' => $co ?: $u->display_name, 'person' => $co && $co !== $u->display_name ? $u->display_name : '', 'kind' => oay_kind_label( $u->ID ), 'email' => $u->user_email, 'phone' => (string) get_user_meta( $u->ID, 'oay_phone', true ),
+			'avatar' => (string) get_user_meta( $u->ID, 'oay_avatar', true ), 'verified' => (bool) get_user_meta( $u->ID, 'oay_verified', true ), 'banned' => (bool) get_user_meta( $u->ID, 'oay_banned', true ),
+			'joined' => strtotime( $u->user_registered . ' UTC' ) * 1000, 'seen' => oay_seen_ms( $u->ID ), 'ads' => $n['publish'], 'pending' => $n['pending'] );
+	}
+	oay_acc_ok( array( 'items' => $it ) );
+}
 /** a password easy to read and type: no look-alike characters */
 function oay_apply_pass() { $abc = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'; $s = ''; for ( $i = 0; $i < 12; $i++ ) { $s .= $abc[ random_int( 0, strlen( $abc ) - 1 ) ]; } return $s; }
 /** the management or a manager: yes → the account; no → closed, and the licence is deleted */
@@ -106,7 +125,7 @@ function oay_acc_app_decide() {
 	}
 	if ( email_exists( $d['email'] ) ) { oay_acc_err( 'هذا البريد مسجّل لحساب آخر' ); }
 	$pass = oay_apply_pass(); $uid = oay_acc_new_user( $d['email'], $d['company'], $pass );
-	update_user_meta( $uid, 'oay_phone', $d['phone'] ); update_user_meta( $uid, 'oay_company', $d['company'] ); update_user_meta( $uid, 'oay_applied', $d['id'] ); update_user_meta( $uid, 'oay_new_pass', 1 );
+	update_user_meta( $uid, 'oay_phone', $d['phone'] ); update_user_meta( $uid, 'oay_company', $d['company'] ); update_user_meta( $uid, 'oay_applied', $d['id'] ); update_user_meta( $uid, 'oay_new_pass', 1 ); update_user_meta( $uid, 'oay_kind', $d['kind'] );
 	update_user_meta( $uid, 'oay_verified', 1 ); update_user_meta( $uid, 'oay_verify_status', 'approved' );   // the licence was reviewed: a verified office from the start
 	update_user_meta( $uid, 'oay_verify', array( 'status' => 'approved', 'company' => $d['company'], 'city' => OAY_APPLY_KINDS[ $d['kind'] ], 'name' => $d['company'], 'phone' => $d['phone'], 't' => time() * 1000, 'note' => '' ) );
 	update_user_meta( $uid, 'oay_points', OAY_VERIFY_BONUS ); update_user_meta( $uid, 'oay_verify_bonus', 1 );

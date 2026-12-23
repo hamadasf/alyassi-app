@@ -310,17 +310,19 @@ function formError(form, f) {
   return '';
 }
 
-export function addLandPage() {
-  const u = session.user() || {};
+export function addLandPage(pre = '') {
+  const u = session.user() || {}, n = String(pre || '').split('|')[1] || '';
   return `<div class="pad acc">
     <div class="acc-hero"><h2>أضف أرضك للبيع</h2><p>تُراجع الإدارة طلبك، وتظهر الأرض في التطبيق بعد الموافقة. إذا اخترت المشروع ورقم القطعة تظهر أيضاً على المخطط التفاعلي.</p></div>
-    ${landFormHTML({ phone: u.phone || '' })}
+    <button class="btn ghost block" type="button" data-pmap>${H.I.map || ''} اختر القطعة من مخططات المشاريع</button>
+    ${landFormHTML({ phone: u.phone || '', number: n })}
   </div>`;
 }
-export async function initAddLand(pg) {
-  const { toast } = H;
-  const form = bindLandForm(pg), err = pg.querySelector('#landErr'), go = pg.querySelector('#landGo');
+export async function initAddLand(pg, pre = '') {
+  const { toast } = H; const [plan, pn] = String(pre || '').split('|');
+  const form = bindLandForm(pg, { plan }), err = pg.querySelector('#landErr'), go = pg.querySelector('#landGo');
   const grid = pg.querySelector('#pgrid'), file = pg.querySelector('#pfile');
+  if (pn) form.title.value = `قطعة رقم ${pn} · ${(H.projName && H.projName(plan)) || ''}`.replace(/ · $/, '');
   const photos = [];   // { data (jpeg data url), id (after upload) }
   const draw = () => {
     grid.querySelectorAll('.pth').forEach((x) => x.remove());
@@ -704,7 +706,7 @@ export function oLandPage(x) {
       ${refLine(String(x.id))}
       ${can('listings') || can('report') ? `<button class="btn ghost block stbtn" data-stats="${x.id}">📊 إحصائيات الإعلان</button>` : ''}
       ${session.user() && x.by && +x.by === +session.user().id ? `<button class="btn wbtn block" data-owndeal="${x.id}">${I.wallet} سجّلها بيعاً في محفظتي</button>` : ''}
-      ${x.seller ? `<div class="seller big">${I.verified}<span>${esc(x.seller)} · مكتب عقاري موثّق</span></div>` : ''}
+      ${x.seller ? `<div class="seller big">${I.verified}<span>${esc(x.seller)} · ${esc(x.pub ? x.pub.kind : 'مكتب عقاري')} موثّق</span></div>` : ''}
       ${x.price ? `<div class="pricebox"><div class="price big">${money(x.price)} <small>د.إ</small></div></div>` : ''}
       <div class="inst">${rows.map((r) => `<div class="r"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
       ${x.description ? `<p class="odesc notr">${esc(x.description)}</p>` : ''}

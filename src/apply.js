@@ -121,6 +121,30 @@ export async function initAppsPage(pg) {
   await load();
 }
 
+/* ---------- the companies, offices and brokers that have an account ---------- */
+export const officesPage = () => '<div class="pad offs"><div id="offs"><div class="ss-state"><i class="spin"></i><span>جارِ التحميل…</span></div></div></div>';
+export async function initOfficesPage(pg) {
+  const { esc, I } = H, box = pg.querySelector('#offs'); let L = [], kind = '', q = '';
+  const row = (x) => `<div class="vofr offc" data-auser="${x.id}"><div class="vo-h">${x.avatar ? `<img class="vo-av" src="${esc(x.avatar)}" alt="">` : `<span class="vo-av">${esc((x.name || '؟').trim().charAt(0))}</span>`}
+      <div class="vo-who"><b class="notr">${esc(x.name)}${x.verified ? ` <i class="offv">${I.verified}</i>` : ''}</b><span>${esc(x.kind)}${x.person ? ` · <i class="notr">${esc(x.person)}</i>` : ''}</span></div>${x.banned ? '<i class="pill sold">موقوف</i>' : ''}</div>
+    <div class="vo-f"><div><span>أراضٍ معروضة</span><b>${x.ads}${x.pending ? ` <small>+ ${x.pending} للمراجعة</small>` : ''}</b></div><div><span>آخر ظهور</span><b>${x.seen ? ago(x.seen) : 'لم يدخل بعد'}</b></div>
+      <div><span>الهاتف</span><b dir="ltr">${esc(x.phone || '—')}</b></div><div><span>البريد الإلكتروني</span><b class="notr" dir="ltr">${esc(x.email)}</b></div></div>
+    ${x.phone ? `<div class="vo-a"><a class="btn call" href="tel:+${esc(digits(x.phone))}">${I.phone} اتصال</a><a class="btn wa" href="${esc(wa(x.phone, `مرحباً ${x.name}، معكم عمر الياسي للعقارات.`))}" data-ext>${I.wa} واتساب</a></div>` : ''}</div>`;
+  const list = () => {
+    const f = L.filter((x) => (!kind || x.kind === kind) && (!q || [x.name, x.person, x.email, x.phone].join(' ').toLowerCase().includes(q)));
+    box.querySelector('.vo-cards').innerHTML = f.length ? f.map(row).join('') : '<div class="cempty">لا توجد حسابات هنا</div>';
+    box.querySelectorAll('[data-ofk]').forEach((b) => b.classList.toggle('on', b.dataset.ofk === kind));
+  };
+  try {
+    L = (await api('offices')).items || []; const n = (k) => L.filter((x) => x.kind === k).length;
+    box.innerHTML = `<div class="seg">${[['', 'الكل', L.length], ['شركة عقارية', 'شركات', n('شركة عقارية')], ['مكتب عقاري', 'مكاتب', n('مكتب عقاري')], ['وسيط عقاري', 'وسطاء', n('وسيط عقاري')]].map(([k, l, c]) => `<button data-ofk="${k}">${l} (${c})</button>`).join('')}</div>
+      <input class="srch" id="offq" placeholder="ابحث بالاسم أو الهاتف أو البريد…"><div class="vo-cards"></div>`;
+    list();
+    box.querySelector('#offq').oninput = (e) => { q = e.target.value.trim().toLowerCase(); list(); };
+    box.querySelector('.seg').onclick = (e) => { const b = e.target.closest('[data-ofk]'); if (b) { kind = b.dataset.ofk; list(); } };
+  } catch (ex) { box.innerHTML = `<p class="muted">${esc(ex.message)}</p>`; }
+}
+
 /* ---------- «كلمة المرور» in the profile's edit page ---------- */
 export const passForm = () => `<form class="accf emchg" id="pwForm" novalidate><h4 class="lh">كلمة المرور</h4>
   <label>كلمة المرور الحالية<input name="current" type="password" dir="ltr" autocomplete="current-password" maxlength="200"></label>

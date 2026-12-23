@@ -23,6 +23,7 @@ const EN = {
   'لا تسامح مع المحتوى المسيء أو الأعضاء المسيئين.': 'Zero tolerance for objectionable content or abusive users.', 'بإنشاء الحساب فأنت توافق على': 'By creating an account you agree to the',
   'عرض الأرض': 'View land', 'فتح في أداة التصميم': 'Open in the designer',
   // account applications
+  'الشركات والوسطاء': 'Companies & brokers', 'الإعلان من': 'Listed by', 'اختر القطعة من مخططات المشاريع': 'Pick the plot from the project plans', 'أضف أرضاً من هذا المخطط': 'Offer a plot from this plan',
   'طلب حساب': 'Account application', 'تقديم طلب حساب': 'Apply for an account', 'شركة أو مكتب عقاري أو وسيط؟': 'A company, office or broker?', 'قدّم طلبك وسيتواصل معك فريقنا لإنشاء حسابك': 'Apply and our team will contact you to set up your account',
   'شركة أو مكتب أو وسيط؟ قدّم طلب حساب': 'Company, office or broker? Apply for an account', 'للشركات والمكاتب العقارية والوسطاء': 'For companies, real-estate offices and brokers', 'شركة عقارية': 'Real-estate company', 'وسيط عقاري': 'Broker',
   'اسم الشركة *': 'Company name *', 'رقم الهاتف (واتساب) *': 'Phone (WhatsApp) *', 'البريد الإلكتروني *': 'Email *', 'الرخصة التجارية *': 'Trade licence *', 'صورة أو ملف PDF — حتى 8 ميجابايت': 'Photo or PDF — up to 8 MB', 'قرأت وأوافق على': 'I have read and agree to the', 'الشروط والأحكام': 'Terms and Conditions',

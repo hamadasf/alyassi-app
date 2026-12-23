@@ -1,29 +1,37 @@
-// Each enquiry about a land (WhatsApp or a call) goes to the next sales line in turn — the website counts: the 1st enquiry
-// the 1st number, the 2nd the 2nd, the 3rd the 3rd, then from the start — so the chances are shared equally among the staff,
-// even when the same person comes back. The next line is fetched ahead, since a call must leave at once on the tap.
+// Each enquiry (WhatsApp or a call to the company) goes to the next sales line in turn, so the chances are shared equally.
+// The website gives every phone its place in the turn once; from there this phone moves on by itself, at once and also with no
+// connection: two enquiries in a row never go to the same employee.
 import { api } from './owner.js';
 
-const KEY = 'oay:line3';
-const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || ''; } catch { return ''; } };
+const KEY = 'oay:line4', DEF = ['0564090004', '0564080004', '0568080655'];
+let S = null;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* full */ } };
+function state() {
+  if (S) return S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; }
+  if (!S || !Array.isArray(S.lines) || !S.lines.length) S = { lines: DEF, i: Math.floor(Math.random() * DEF.length), t: 0 };   // until the website answers
+  return S;
+}
+/** the line the next enquiry goes to, as 05XXXXXXXX */
+export const lineNum = () => { const s = state(); return s.lines[s.i % s.lines.length]; };
 let asking = null;
-/** the line the next enquiry goes to, as 05XXXXXXXX ('' until known) */
-export const lineNum = () => read();
-/** fetch the next line in turn (after each use, and at start) */
-export function ensureLine(fresh = false) {
-  if ((!fresh && read()) || asking) return asking || Promise.resolve();
-  asking = api('line').then((j) => { if (j && j.line) try { localStorage.setItem(KEY, JSON.stringify(j.line)); } catch { /* full */ } })
-    .catch(() => {}).finally(() => { asking = null; });
+/** the place in the turn (first time), and once a day the list of lines, from the website */
+export function ensureLine() {
+  const s = state(); if (asking || Date.now() - s.t < 864e5) return asking || Promise.resolve();
+  asking = api('line').then((j) => {
+    if (!j || !Array.isArray(j.lines) || !j.lines.length) return;
+    const first = !s.t, now = lineNum(); s.lines = j.lines.map(String);
+    s.i = Math.max(0, s.lines.indexOf(first ? String(j.line) : now)); s.t = Date.now(); save();
+  }).catch(() => {}).finally(() => { asking = null; });
   return asking;
 }
 /** this enquiry took the line: the next one gets the next line */
-export function useLine() { try { localStorage.removeItem(KEY); } catch { /* */ } ensureLine(true); }
+export function useLine() { const s = state(); s.i = (s.i + 1) % s.lines.length; save(); }
 const intl = (n) => '971' + String(n).replace(/\D/g, '').replace(/^0/, '');
-/** a call / WhatsApp link to the company's own numbers → the current sales line (other numbers: as they are) */
+/** a call / WhatsApp link to the company's own numbers → the current sales line; '' when the link is to someone else */
 export function routeHref(href, company) {
-  const n = lineNum(); if (!n) return href;
-  const d = intl(n);
-  if (/^tel:/.test(href) && company.some((c) => href.replace(/\D/g, '').endsWith(c.slice(-9)))) return 'tel:+' + d;
+  const d = intl(lineNum());
+  if (/^tel:/.test(href)) return company.some((c) => href.replace(/\D/g, '').endsWith(c.slice(-9))) ? 'tel:+' + d : '';
   const m = /wa\.me\/(\d+)/.exec(href);
-  if (m && company.some((c) => m[1].endsWith(c.slice(-9)))) return href.replace(/wa\.me\/\d+/, 'wa.me/' + d);
-  return href;
+  return m && company.some((c) => m[1].endsWith(c.slice(-9))) ? href.replace(/wa\.me\/\d+/, 'wa.me/' + d) : '';
 }

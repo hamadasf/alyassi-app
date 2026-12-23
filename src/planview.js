@@ -120,6 +120,7 @@ export async function initPlanView2(pg, p, focusN) {
     view.ppu *= f; clamp();
     view.x0 = px - sx / view.ppu; view.y0 = py - sy / view.ppu; clamp(); quick();
   };
+  const offer = () => sel && sel.status === 'na' && H.canOffer && H.canOffer();   // a member may offer a plot that is not listed
   const showCard = () => {
     card.hidden = !sel;
     if (!sel) return;
@@ -127,7 +128,8 @@ export async function initPlanView2(pg, p, focusN) {
     card.innerHTML = `<button class="pvx" aria-label="إغلاق">✕</button>
       <div class="pvc1"><b>قطعة رقم ${esc(sel.n)}</b><span class="pvst ${sel.status}">${st}</span></div>
       ${H.guest && H.guest() ? `<button class="btn primary block" data-signin="land">${H.I.lock} سجّل لعرض تفاصيل القطعة</button>` : `<div class="pvc2"><span>${esc(sel.use || '')}</span><span>${sel.ft ? money(sel.ft) + ' قدم²' : ''}</span>${sel.status !== 'sold' && sel.total ? `<b>${money(sel.total)} د.إ</b>` : ''}</div>
-      <button class="btn primary block" data-land="${esc(sel.id)}">تفاصيل الأرض</button>`}
+      ${H.pubLine ? H.pubLine(sel) : ''}
+      ${offer() ? `<button class="btn gold block" data-addplot="${esc(p.slug + '|' + sel.n)}">${H.I.plusc || ''} إضافة القطعة للبيع</button>` : `<button class="btn primary block" data-land="${esc(sel.id)}">تفاصيل الأرض</button>`}`}
       ${H.canDesign && H.canDesign() && (sel.poly || sel.pc) ? `<button class="btn adgbtn block" data-adgen="${esc(sel.id)}">${H.I.image} تصميم بوست</button>` : ''}
       ${H.canPlots && H.canPlots() ? `<button class="btn ${sel.status === 'na' ? 'primary' : 'ghost'} block pvedit" data-plotedit="${esc(p.slug + '|' + sel.n)}">${sel.status === 'na' ? (H.I.plusc || '') + ' إضافة القطعة للبيع' : (H.I.edit || '') + ' تعديل الحالة والسعر والدفعات'}</button>` : ''}`;
     card.querySelector('.pvx').onclick = (e) => { e.stopPropagation(); sel = null; showCard(); full(); };
@@ -163,7 +165,7 @@ export async function initPlanView2(pg, p, focusN) {
         let bd = Infinity, b = null; for (const l of lands) { if (l.poly || !l.pc) continue; const d = Math.hypot(l.pc[0] - px, l.pc[1] - py); if (d < bd) { bd = d; b = l; } }
         if (b && bd <= Math.max(plotR, 26 * dpr / view.ppu)) hit = b;
       }
-      if (!hit && H.canPlots && H.canPlots()) hit = naAt(px, py);   // the office: any plot of the plan, offered or not
+      if (!hit && ((H.canPlots && H.canPlots()) || (H.canOffer && H.canOffer()))) hit = naAt(px, py);   // the office: any plot of the plan, offered or not
       sel = hit; showCard(); full();
     }
     pts.delete(e.pointerId);

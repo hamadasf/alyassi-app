@@ -11,8 +11,8 @@ function flush() {
   const ev = q.splice(0, 40);
   api('track', { dev, ev }).catch(() => {});
 }
-export function track(e, id = '') {
-  q.push({ e, id: String(id || '') });
+export function track(e, id = '', line = '') {
+  q.push({ e, id: String(id || ''), ...(line ? { line } : {}) });
   clearTimeout(t); t = setTimeout(flush, q.length >= 20 ? 0 : 8000);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
