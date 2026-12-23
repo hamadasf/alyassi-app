@@ -29,7 +29,7 @@ const ageLeft = (x) => { if (!x.goneAt || x.age === 'gone') return ''; const d =
 const ROLE_LB = { admin: 'الإدارة', mgr: 'مدير', mkt: 'مدير تسويق', staff: 'موظف' };
 export function profileHead(u, o = {}) {
   const { esc, I } = H; const adv = u.adv || {};
-  const pic = adv.photo || u.avatar || (o.pending && adv.pending && adv.pending.photo) || '';
+  const pic = (u.role ? u.avatar || adv.photo : adv.photo || u.avatar) || (o.pending && adv.pending && adv.pending.photo) || '';
   const logo = adv.logo || '';
   const ini = esc((u.name || u.email || '?').trim().charAt(0).toUpperCase());
   const role = u.admin ? 'admin' : (u.staff || []).length ? (u.role && u.role !== 'admin' ? u.role : 'staff') : '';
@@ -44,6 +44,7 @@ export function profileHead(u, o = {}) {
     <div class="prof-cover"></div>
     <div class="prof-av${pic ? ' img' : ''}">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('img');this.replaceWith(document.createTextNode('${ini}'))">` : ini}
       ${u.verified ? '<i class="prof-vf" title="موثّق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></i>' : ''}${logo ? `<img class="prof-logo" src="${esc(logo)}" alt="">` : ''}</div>
+    ${o.canPic ? `<label class="prof-pick">${ei('image')}<span>تغيير الصورة</span><input type="file" accept="image/*" hidden data-upic></label>` : ''}
     <h2 class="prof-name"><span class="notr">${esc(shownName(u) || '—')}</span></h2>
     ${u.verified && u.company && u.name ? `<div class="prof-co"><span class="notr">${esc(u.name)}</span></div>` : ''}
     <div class="prof-tags">${role ? `<i class="pt r-${role}">${ROLE_LB[role]}</i>` : ''}${u.verified ? '<i class="pt vf">حساب موثّق</i>' : ''}${o.status ? (u.banned ? '<i class="pt bad">موقوف</i>' : '<i class="pt ok">نشط</i>') : ''}${u.google ? '<i class="pt">دخول بجوجل</i>' : ''}</div>
@@ -559,7 +560,7 @@ export async function initAdmUser(pg, id) {
   const me = session.user() || {};
   const draw = (j) => {
     const u = j.user;
-    box.innerHTML = `${profileHead(u, { status: !!me.admin, actions: true, pending: !!me.admin })}
+    box.innerHTML = `${profileHead(u, { status: !!me.admin, actions: true, pending: !!me.admin, canPic: !!j.canPic })}
       ${me.admin && u.verify ? `<div class="vreq"><b>طلب التوثيق: ${u.verify.status === 'approved' ? 'موثّق ✓' : u.verify.status === 'pending' ? 'قيد المراجعة' : 'مرفوض'}</b>
         <span>${esc(u.verify.company)} · ${esc(u.verify.city)} · ${esc(u.verify.name)} · <a href="tel:${esc(u.verify.phone)}" dir="ltr">${esc(u.verify.phone)}</a></span>
         ${u.verify.status === 'pending' ? `<div class="admact"><button class="btn wa" data-vok2="1">✓ توثيق (+500 نقطة)</button><button class="btn ghost" data-vno2="1">✕ رفض</button></div>` : u.verify.status === 'approved' ? `<button class="btn ghost danger" data-vno2="1">إلغاء التوثيق</button>` : ''}</div>` : ''}
@@ -593,6 +594,12 @@ export async function initAdmUser(pg, id) {
     }).catch((ex) => { act.innerHTML = `<p class="muted">${esc(ex.message)}</p>`; });
   };
   const load = async () => { try { draw(await api('adm_user', { id })); } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; } };
+  box.onchange = async (e) => {
+    const inp = e.target.closest('[data-upic]'), f = inp && inp.files && inp.files[0]; if (!f) return;
+    const lb = inp.closest('.prof-pick'), sp = lb.querySelector('span'); lb.classList.add('busy'); sp.textContent = 'جارِ الرفع…';
+    try { await api('adm_avatar', { id, data: await resizePhoto(f, 600, 0.85) }); toast('تم تحديث الصورة ✓'); if (String(id) === String(me.id)) refreshMe(); await load(); }
+    catch (ex) { toast(ex.message || 'تعذّر رفع الصورة'); lb.classList.remove('busy'); sp.textContent = 'تغيير الصورة'; inp.value = ''; }
+  };
   box.onclick = async (e) => {
     const rp = e.target.closest('[data-role]'); if (rp) { box.querySelectorAll('[data-role]').forEach((b) => b.classList.toggle('on', b === rp)); return; }
     const pr = e.target.closest('[data-preset]');

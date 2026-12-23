@@ -98,7 +98,7 @@ const EN = {
   'تسجيل الخروج': 'Sign out', 'باستخدامك تطبيق عمر الياسي للعقارات فأنت توافق على': 'By using the Omar Al Yassi Real Estate app you agree to the',
   'الإصدار': 'Version', 'سجّل الدخول': 'Sign in', 'موثّق': 'Verified', 'قيد المراجعة': 'Under review', 'English': 'العربية',
   'مدير': 'Admin', 'عضو': 'Member', 'مكتب عقاري موثّق': 'Verified real-estate office', 'نقطة': 'points', 'الجوال': 'Mobile', 'دخول بحساب جوجل': 'Google sign-in',
-  'تغيير الصورة': 'Change photo', 'الاسم': 'Name', 'رقم الجوال': 'Mobile number', 'البريد الإلكتروني': 'Email', 'حفظ': 'Save', 'تم الحفظ ✓': 'Saved ✓',
+  'الملف الشخصي': 'Profile', 'تغيير الصورة': 'Change photo', 'الاسم': 'Name', 'رقم الجوال': 'Mobile number', 'البريد الإلكتروني': 'Email', 'حفظ': 'Save', 'تم الحفظ ✓': 'Saved ✓',
   'تم تحديث الصورة ✓': 'Photo updated ✓', 'إعدادات الحساب': 'Account settings', 'المعلومات الأساسية': 'Basic information', 'حذف الحساب': 'Delete account',
   'الخصوصية': 'Privacy', 'حذف حسابك نهائياً؟ ستُحذف معه كل إعلاناتك ولا يمكن التراجع.': 'Delete your account permanently? All your listings will be deleted and this cannot be undone.',
   'تأكيد أخير: حذف الحساب الآن؟': 'Final confirmation: delete the account now?', 'تم حذف الحساب': 'Account deleted', 'تم تسجيل الخروج': 'Signed out',

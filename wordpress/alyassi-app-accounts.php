@@ -163,7 +163,7 @@ function oay_acc_new_user( $email, $name, $pass ) {
 /* ---------------- account API ---------------- */
 $oay_acc_actions = array( 'register', 'reg_code', 'login', 'google', 'apple', 'me', 'profile', 'email_code', 'email_change', 'logout', 'meta', 'upload', 'submit', 'mine', 'public', 'delete', 'plotcheck', 'feature',
 	'forgot', 'delete_account', 'avatar', 'verify_request', 'adm_verifs', 'adm_verify', 'chat_get', 'chat_send', 'chat_unread', 'adm_chats', 'adm_chat', 'adm_chat_send', 'notif_get', 'notif_save', 'group_get', 'group_send', 'group_delete', 'chat_file', 'user_get', 'news', 'rate_send', 'rate_delete', 'track', 'adm_report', 'adm_staff', 'adm_staff_list', 'adm_news_add', 'adm_news_delete', 'adm_news_move', 'adm_news_edit', 'adm_news_speed',
-	'adm_ads', 'adm_review', 'adm_save', 'adm_delete', 'adm_feature', 'adm_users', 'adm_user', 'adm_ident', 'adm_points', 'adm_ban', 'report', 'block', 'blocked', 'adm_reports', 'adm_report_done', 'refresh' );
+	'adm_ads', 'adm_review', 'adm_save', 'adm_delete', 'adm_feature', 'adm_users', 'adm_user', 'adm_ident', 'adm_avatar', 'adm_points', 'adm_ban', 'report', 'block', 'blocked', 'adm_reports', 'adm_report_done', 'refresh' );
 foreach ( $oay_acc_actions as $a ) {
 	add_action( 'wp_ajax_oay_acc_' . $a, 'oay_acc_' . $a );
 	add_action( 'wp_ajax_nopriv_oay_acc_' . $a, 'oay_acc_' . $a );
@@ -382,8 +382,22 @@ function oay_acc_delete_account() {
 	oay_acc_ok();
 }
 /** Profile photo (sent resized from the phone). */
-function oay_acc_avatar() {
-	$u = oay_acc_need_user();
+function oay_acc_avatar() { $u = oay_acc_need_user(); oay_avatar_store( $u ); oay_acc_ok( array( 'user' => oay_acc_userdata( get_userdata( $u->ID ) ) ) ); }
+/** who may change a team member's picture: the management for the whole team, a manager (مدير) for the staff and the marketing managers */
+function oay_can_avatar( $me, $u ) {
+	if ( ! $me || ! $u || ! function_exists( 'oay_role' ) ) { return false; }
+	$r = oay_role( $u ); if ( (int) $me->ID === (int) $u->ID ) { return '' !== $r; }
+	return 'admin' === oay_role( $me ) ? in_array( $r, array( 'staff', 'mkt', 'mgr' ), true ) : 'mgr' === oay_role( $me ) && in_array( $r, array( 'staff', 'mkt' ), true );
+}
+function oay_acc_adm_avatar() {
+	$me = oay_acc_need_office(); $u = oay_acc_adm_target();
+	if ( ! oay_can_avatar( $me, $u ) ) { oay_acc_err( 'لا تملك صلاحية تغيير صورة هذا الحساب', 403 ); }
+	oay_avatar_store( $u );
+	if ( function_exists( 'oay_audit' ) ) { oay_audit( $me->ID, 'user', oay_shown_name( $u ) . ': تغيير صورة الملف الشخصي', 'user:' . $u->ID ); }
+	oay_acc_ok( array( 'avatar' => (string) get_user_meta( $u->ID, 'oay_avatar', true ) ) );
+}
+/** the picture sent in the request, kept as this account's own */
+function oay_avatar_store( $u ) {
 	$b64 = oay_acc_in(); $b64 = isset( $b64['data'] ) ? (string) $b64['data'] : '';
 	if ( ! preg_match( '/^data:image\/(jpeg|png|webp);base64,/', $b64, $m ) ) { oay_acc_err( 'صورة غير صالحة' ); }
 	$bin = base64_decode( substr( $b64, strpos( $b64, ',' ) + 1 ), true );
@@ -392,7 +406,6 @@ function oay_acc_avatar() {
 	if ( ! empty( $up['error'] ) || ! @getimagesize( $up['file'] ) ) { if ( ! empty( $up['file'] ) ) { @unlink( $up['file'] ); } oay_acc_err( 'تعذّر رفع الصورة' ); }
 	$old = get_user_meta( $u->ID, 'oay_avatar_file', true ); if ( $old && file_exists( $old ) ) { @unlink( $old ); }
 	update_user_meta( $u->ID, 'oay_avatar', $up['url'] ); update_user_meta( $u->ID, 'oay_avatar_file', $up['file'] ); update_user_meta( $u->ID, 'oay_avatar_own', 1 );
-	oay_acc_ok( array( 'user' => oay_acc_userdata( get_userdata( $u->ID ) ) ) );
 }
 
 /* ---------------- account verification (real-estate offices) ---------------- */
@@ -760,7 +773,7 @@ function oay_acc_adm_target() { $u = get_userdata( absint( oay_acc_arg( 'id', 12
 function oay_acc_adm_user() {
 	$me = oay_acc_need_office(); $u = oay_acc_adm_target();
 	$ads = get_posts( array( 'post_type' => 'lands', 'author' => $u->ID, 'post_status' => array( 'publish', 'pending', 'draft' ), 'numberposts' => 100, 'meta_key' => '_oay_from_app' ) );
-	oay_acc_ok( array( 'user' => oay_acc_staff_view( oay_acc_adm_userrow( $u ), $me ), 'ads' => array_map( function ( $p ) { return oay_acc_card( $p, 'admin' ); }, $ads ) ) );
+	oay_acc_ok( array( 'canPic' => oay_can_avatar( $me, $u ), 'user' => oay_acc_staff_view( oay_acc_adm_userrow( $u ), $me ), 'ads' => array_map( function ( $p ) { return oay_acc_card( $p, 'admin' ); }, $ads ) ) );
 }
 /** The management only: a member's shown name, and the «موثّق ✓» badge given or taken back without a request */
 function oay_acc_adm_ident() {

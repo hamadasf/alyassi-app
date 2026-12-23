@@ -55,6 +55,7 @@ export function initTeamPage(pg) {
           <span class="tm-n"><b>${total(u.counts)}</b><small>نشاط</small></span></button>`).join('') || '<p class="muted">لا يوجد موظفون بعد.</p>'}</div>`}
       ${person ? `<div class="ccard tm-head"><span class="tm-av big">${person.avatar ? `<img src="${esc(person.avatar)}" alt="">` : esc((person.name || '?').charAt(0))}</span>
           <div><b>${esc(person.name)}</b><em class="tm-role r-${esc(person.role)}">${esc(person.roleLabel)}</em><small>${person.online ? 'متصل الآن' : 'آخر ظهور ' + ago(person.seen)}${person.login ? ' · آخر دخول ' + when(person.login) : ''}</small></div></div>
+        <button type="button" class="btn ghost block" data-auser="${person.id}">الملف الشخصي</button>
         <div class="tm-kpis">${COUNTED.map(([k, l]) => `<div><b>${+person.counts[k] || 0}</b><span>${l}</span></div>`).join('')}<div><b>${refN(person).click}</b><span>فتحوا روابطه</span></div><div><b>${refN(person).got}</b><span>عملاء من روابطه</span></div></div>
         ${goalHTML(person, j.boss)}` : ''}
       <h3 class="msec">${person ? 'سجل النشاط' : 'آخر نشاط الفريق'}</h3>
