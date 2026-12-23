@@ -56,8 +56,9 @@ export function planMpp(p) {   // metres per plan unit, from the plots whose are
         for (let i = 0, j = c.length - 2; i < c.length; j = i, i += 2) a += (c[j] + c[i]) * (c[j + 1] - c[i + 1]);
         a = Math.abs(a / 2); if (a > 4) r.push(Math.sqrt(f * 0.09290304 / a)); if (r.length > 400) break; } }
   }
-  if (!r.length) return 0; r.sort((a, b) => a - b); return r[r.length >> 1];
+  if (!r.length) return SIZES[p.key || p.slug] || SIZES[p.slug] || 0; r.sort((a, b) => a - b); return r[r.length >> 1];
 }
+const SIZES = {};   // metres per plan unit as the website's build worked them out (mapimg/index.json) — for a project with no listed plot (الصجعة)
 const OUTL = {};   // the plots' outlines by project, kept once loaded (the scale of a project with no listed plot comes from them)
 /* the project on the map: its plots alone (no plan picture, no rectangle) — each in its kind's colour, the listed ones in
    their status colour, on a see-through picture */
@@ -67,7 +68,14 @@ const SCOL = { av: [22, 163, 74], res: [217, 119, 6], sold: [220, 38, 38] };
 const GREEN = [112, 186, 88], BLUE = [150, 205, 236], SHOP = [200, 30, 40], HOME = [255, 215, 0], HOME2 = [218, 165, 32];
 /** plans whose places are hatched only: [slug] → the plot colours (their hatching is still left out) */
 const HATCH_KEEP = { 'al-sahma': ['255,215,0', '255,182,193', '255,20,147'] };
-const FILL_AS = { muzaira: { '178,178,177': GREEN } };
+/** places a plan marks by the plan's own colours, not as plots: painted under everything, solid, in the maps' colours —
+ *  the grey under مزيرعة's gardens; the hatching of الفلاح's and مهذب's gardens, mosques, services, car parks and substations */
+const SAND = [222, 184, 135], SOFT = [150, 196, 140];
+const FILL_AS = {
+  muzaira: { '178,178,177': GREEN },
+  'al-falah': { '0,255,0': GREEN, '230,230,250': BLUE, '100,149,237': BLUE, '205,133,63': SAND },
+  muhathab: { '0,255,0': GREEN, '143,188,143': SOFT, '100,149,237': BLUE },
+};
 const NAMED = { green: GREEN, park: GREEN, garden: GREEN, blue: BLUE, mosque: BLUE, svc: BLUE };
 const darkHome = (c) => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 < 0.5 || c[2] > c[0] + 30;
 const isHome = (y) => y && y.c && /سكن/.test(String(y.use || y.name || '')) && !/تجار|مكاتب|شقق/.test(String(y.use || y.name || ''));
@@ -84,10 +92,11 @@ function kindCol(p, t) {
   }
   return c || [242, 205, 70];
 }
+const PAGES = /github\.io$/.test(location.hostname) ? '' : 'https://hamadasf.github.io/alyassi-app/';   // the files the website's build publishes
 async function plotOutlines(p) {
   const raw = rawPlots(p.slug); let O;
   if (raw && raw.length) O = raw.filter((q) => Array.isArray(q[6]) && q[6].length > 2).map((q) => [String(q[0]), q[1], q[6].flat()]);
-  else { const r = await fetch(`outlines/${encodeURIComponent(p.slug)}.json`, { cache: 'no-cache' }); if (!r.ok) throw new Error('outlines'); O = await r.json(); }
+  else { const r = await fetch(`${PAGES}outlines/${encodeURIComponent(p.slug)}.json`, { cache: 'no-cache' }); if (!r.ok) throw new Error('outlines'); O = await r.json(); }
   OUTL[p.slug] = O;
   return p.part ? O.filter((o) => p.part.kinds.includes(o[1])) : O;   // a project sold in parts: this part's plots only
 }
@@ -164,11 +173,11 @@ export async function planPicture(p, max = 2600) {   // max: the longest side in
     const pad = Math.max(m.w, m.h) * 0.025, clip = H0.map(([x, y]) => { const d = Math.hypot(x - cx, y - cy) || 1; return [x + (x - cx) / d * pad, y + (y - cy) / d * pad]; });
     // the plan hatches its plots (the solid colour is in the plan picture we leave out): fill each plot solid first, so
     // the satellite photo does not show through them
-    // a plan that paints its plots and its open spaces the same grey (مزيرعة): that grey goes under everything in green —
+    // FILL_AS: a plan that paints its plots and its open spaces the same grey (مزيرعة): that grey goes under everything in green —
     // the plots then cover it in their own colours, and the gardens and squares stay green
     const re = FILL_AS[p.slug] || {};
     if (Object.keys(re).length) {
-      const VS0 = P.VS.map((v) => (v && v.t === 'f' && v.c && re[v.c.join(',')] ? Object.assign({}, v, { css: `rgb(${re[v.c.join(',')].join(',')})` }) : null));
+      const VS0 = P.VS.map((v) => { const k = v && v.c && (v.t === 'f' || (v.h && !v.d)) && re[v.c.join(',')]; return k ? Object.assign({}, v, { css: `rgb(${k.join(',')})` }, v.t === 's' ? { w: v.w * 3 } : null) : null; });   // hatching: its strokes wide enough to meet
       drawPlanView(c, { V: P.V, VS: VS0 }, [], m, { w: cv.width, h: cv.height, ppu: s, x0: 0, y0: 0, labels: false, bg: false, clip });
     }
     c.save(); c.scale(s, s);
@@ -228,9 +237,9 @@ function crop(cv, s, pts, m) {
 }
 /* the plan pictures drawn ahead of time by the website's build (scripts/map-images.mjs): shown at once; a project
    without one (new, or no connection to the list) is drawn on the phone as before */
-const MAPIMG = (/github\.io$/.test(location.hostname) ? '' : 'https://hamadasf.github.io/alyassi-app/') + 'mapimg/';
+const MAPIMG = PAGES + 'mapimg/';
 let mapIdx = null;
-const readyPictures = () => mapIdx || (mapIdx = fetch(MAPIMG + 'index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+const readyPictures = () => mapIdx || (mapIdx = fetch(MAPIMG + 'index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((j) => { for (const k in j) if (j[k].mpp) SIZES[k] = j[k].mpp; return j; }).catch(() => { mapIdx = null; return {}; }));
 async function pictureFor(p) {
   const m = (await readyPictures())[p.key || p.slug];
   return m ? { src: MAPIMG + m.file, cut: m.cut, box: m.box || null, ready: true } : planPicture(p);
@@ -275,6 +284,7 @@ export async function initMapPage(pg) {
   let L, have;
   try { [L, have] = await Promise.all([loadLeaflet(), coords(projects)]); } catch { loadEl.innerHTML = `${I.wifi}<span>تعذّر تحميل الخريطة — تأكد من الاتصال بالإنترنت</span>`; return; }
   // a project with no listed plot: its outlines first, for the size of its plan on the map
+  if (projects.some((p) => p.map && !planMpp(p))) await Promise.race([readyPictures(), new Promise((r) => setTimeout(r, 6000))]);
   await Promise.all(projects.filter((p) => p.map && !planMpp(p)).map((p) => plotOutlines(p).catch(() => null)));
   // a project not placed yet (no map link, no pin): beside its sister project (الصجعة A by الصجعة B) until the management pins it
   const fam = (k) => k.replace(/-(a|b|p\d|part\d)$/i, '');

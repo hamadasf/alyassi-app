@@ -60,6 +60,14 @@ jobs:
           echo "::warning::the website did not answer — keeping the published data until the next run"
           curl -fsS --retry 3 -o web/data.json https://hamadasf.github.io/alyassi-app/data.json
 
+      - name: Plots' outlines not read this time - the last ones kept
+        run: |
+          mkdir -p web/outlines
+          for s in $(node -p "JSON.parse(require('fs').readFileSync('web/data.json','utf8')).projects.map(p=>p.slug).join(' ')"); do
+            [ -s web/outlines/$s.json ] || curl -fsS --max-time 30 -o web/outlines/$s.json "https://hamadasf.github.io/alyassi-app/outlines/$s.json" || rm -f web/outlines/$s.json
+          done
+          ls web/outlines | wc -l
+
       - name: Restore project PDFs
         uses: actions/cache/restore@v4
         with:
