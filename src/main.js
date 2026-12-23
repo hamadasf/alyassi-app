@@ -15,7 +15,7 @@ import { initNotifs, notifsPage } from './notifs.js';
 import { initNews, loadNews, renderTicker, newsPage, initNewsPage } from './news.js';
 import { initCalc, calcPage, initCalc2 } from './calc.js';
 import { initPlanView, planViewPage, initPlanView2 } from './planview.js';
-import { initAdgen, adgenPage, initAdgen2, initAdgenPick, closeAdgen, adgenWant, adwantPage, initAdwant, closeAdwant , adbatchPage, initAdbatch } from './adgen.js';
+import { initAdgen, adgenPage, initAdgen2, initAdgenPick, closeAdgen, adgenWant, adwantPage, initAdwant, closeAdwant , adbatchPage, initAdbatch, renderDesign } from './adgen.js';
 import { initTeam, teamPage, initTeamPage } from './team.js';
 import { initSafety, backupsPage, initBackups, errsPage, initErrs, startErrorReports } from './safety.js';
 import { track, deviceId } from './track.js';
@@ -48,6 +48,8 @@ import { SITE, CONTACT, LOGO, EMBLEM, ONESIGNAL_APP_ID, APP_URL } from './config
 import { loadAll, loadFromCache, cached, favs, STATUS, getChanges, loadChanges, addChanges, isUp, seen, offerFor, patchPlot, nameFor, projectParts } from './data.js';
 import { I } from './icons.js';
 import { mountRange } from './range.js';
+import { initActs, openRef, seenAd, designPage, initDesignPage } from './acts.js';
+import { initApply, applyPage, initApplyPage, appsPage, initAppsPage } from './apply.js';
 import { initProjMap, mapPage, initMapPage, projGeo } from './projmap.js';
 import { ensureLine, routeHref, useLine } from './line.js';
 import { drawRoads } from './cover.js';
@@ -189,7 +191,7 @@ async function fillChangesBy(pg) {
   });
 }
 function changesPage() {
-  if (guest()) return `<div class="empty">${I.bell}<p>سجّل الدخول لمتابعة التحديثات</p><p class="sub">تصلك الإشعارات بالأراضي الجديدة وانخفاض الأسعار بعد تسجيل الدخول</p><button class="btn primary" data-account>تسجيل الدخول / حساب جديد</button></div>`;
+  if (guest()) return `<div class="empty">${I.bell}<p>سجّل الدخول لمتابعة التحديثات</p><p class="sub">تصلك الإشعارات بالأراضي الجديدة وانخفاض الأسعار بعد تسجيل الدخول</p><button class="btn primary" data-account>تسجيل الدخول</button></div>`;
   const vo = isBoss() ? vOffers().map((x) => ({ t: x.t, _vo: x })) : [];   // the management and the managers: visitors' land offers too
   const items = [...myChanges(), ...vo].sort((a, b) => b.t - a.t);
   if (!items.length) return `<div class="pad changes">${notifCard()}</div><div class="empty">${I.bell}<p>لا توجد تحديثات حالياً</p><p class="sub">ستظهر هنا أي تغييرات في الأسعار أو حالة الأراضي</p></div>`;
@@ -338,6 +340,7 @@ function openFromPush(ev) {
   if (data.open === 'views') { closeAll(); showTab('contact'); setTimeout(() => pushPage('views'), 300); return; }
   if (data.open === 'myviews') { closeAll(); showTab('contact'); setTimeout(() => pushPage('myviews'), 300); return; }
   if (data.open === 'rates' || data.open === 'prereg') { closeAll(); showTab('contact'); setTimeout(() => pushPage(data.open), 300); return; }
+  if (data.open === 'apps') { closeAll(); setTimeout(() => pushPage('apps'), 300); return; }
   if (data.open === 'voffers') { closeAll(); setTimeout(() => pushPage('voffers'), 300); return; }
   if (data.open === 'contacts') { closeAll(); showTab('contact'); setTimeout(() => pushPage('contacts'), 300); return; }
   if (data.open === 'wallet') { closeAll(); showTab('contact'); setTimeout(() => pushPage('wallet'), 300); return; }
@@ -648,16 +651,16 @@ const glock = () => GUEST_LOCK && guest();
 const LOCKED = `<span class="price lock" data-signin="price">${I.lock} سجّل لعرض السعر</span>`;
 function askSignIn(why = 'price') {
   document.querySelector('.ssheet')?.remove();
-  const T = { price: ['سجّل دخولك لعرض السعر', 'الأسعار وخطط السداد متاحة للأعضاء — التسجيل مجاني ويأخذ ثوانٍ.'],
+  const T = { price: ['سجّل دخولك لعرض السعر', 'الأسعار وخطط السداد متاحة للأعضاء.'],
     fav: ['سجّل دخولك لحفظ الأراضي', 'احفظ الأراضي التي تعجبك ويصلك تنبيه عند نزول سعرها أو عليها عرض.'],
-    tools: ['سجّل دخولك لاستخدام هذه الميزة', 'الحاسبة والمقارنة والتنبيهات والمحادثات متاحة للأعضاء — التسجيل مجاني.'],
-    lands: ['سجّل دخولك لعرض الأراضي', 'قوائم الأراضي وأرقامها ومساحاتها وأسعارها متاحة للأعضاء — التسجيل مجاني ويأخذ ثوانٍ.'],
-    land: ['سجّل دخولك لعرض تفاصيل القطعة', 'المساحة والسعر وخطة السداد ومخطط القطعة متاحة للأعضاء — التسجيل مجاني ويأخذ ثوانٍ.'],
+    tools: ['سجّل دخولك لاستخدام هذه الميزة', 'الحاسبة والمقارنة والتنبيهات والمحادثات متاحة للأعضاء.'],
+    lands: ['سجّل دخولك لعرض الأراضي', 'قوائم الأراضي وأرقامها ومساحاتها وأسعارها متاحة للأعضاء.'],
+    land: ['سجّل دخولك لعرض تفاصيل القطعة', 'المساحة والسعر وخطة السداد ومخطط القطعة متاحة للأعضاء.'],
     share: ['سجّل دخولك لمشاركة تفاصيل الأرض', 'تفاصيل الأرض وسعرها ومخططها متاحة للأعضاء — ويمكنك مشاركة ملف المشروع من صفحة المشروع.'] }[why] || [];
   const el = document.createElement('div'); el.className = 'ssheet';
   el.innerHTML = `<div class="ss-scrim" data-ssclose></div><div class="ss-box signin-ask"><div class="ss-grip"></div>
     <div class="sa-ic">${I.lock}</div><h3>${T[0]}</h3><p class="ss-sub">${T[1]}</p>
-    <button class="btn primary block" data-sago>${I.user || ''} تسجيل الدخول / حساب جديد</button>
+    <button class="btn primary block" data-sago>${I.user || ''} تسجيل الدخول</button>
     <a class="btn wa block" data-ext href="${waLink('مرحباً، أرغب بالاستفسار عن الأراضي المتاحة وأسعارها')}">${I.wa} أو اسأل عن السعر على واتساب</a></div>`;
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
   const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 250); };
@@ -1228,6 +1231,8 @@ function pushPage(kind, id) {
   else if (kind === 'addland') { html = addLandPage(); }
   else if (kind === 'sell') { html = sellPage(); }
   else if (kind === 'voffers') { html = offersPage(); }
+  else if (kind === 'applyacc') { html = applyPage(); }
+  else if (kind === 'apps') { html = appsPage(); }
   else if (kind === 'map') { html = mapPage(); }
   else if (kind === 'tools') { html = toolsPage(); }
   else if (kind === 'rates') { html = ratesPage(); }
@@ -1288,10 +1293,11 @@ function pushPage(kind, id) {
   else if (kind === 'blocked') { html = blockedPage(); }
   else if (kind === 'aad') { html = admAdPage(id); if (!html) return; }
   else if (kind === 'auser') { html = admUserPage(); }
-  else if (kind === 'oland') { const o = ownerLands().find((x) => String(x.id) === String(id)); if (!o) return; html = oLandPage(o); }
+  else if (kind === 'oland') { const o = ownerLands().find((x) => String(x.id) === String(id)) || seenAd(id); if (!o) return; html = oLandPage(o); }
+  else if (kind === 'dsgn') { html = designPage(); }
   else { l = findLand(id); if (!l) return; html = glock() ? guestLandPage(l) : landPage(l); }
   const pg = document.createElement('section');
-  const TITLE = { voffers: 'عروض أراضٍ من الزوار', adbatch: 'تصميم عدة أراضٍ مرة واحدة', audit: 'سجل العمليات', approvals: 'طلبات الموافقة', needmkt: 'أراضٍ تحتاج تسويقاً', adwant: 'بوست مطلوب شراء ووساطة', backups: 'النسخ الاحتياطية', errs: 'أعطال التطبيق', team: 'نشاط الفريق', tools: 'لوحة العمل', rates: 'تقييمات الخدمة', prereg: 'التسجيل المسبق «قريباً»', map: 'خريطة المشاريع', project: 'المشروع', changes: 'آخر التحديثات', account: 'حسابي', addland: 'أضف أرضك', sell: 'لدي أرض للبيع', admin: 'لوحة الإدارة', aad: 'إعلان', auser: 'ملف المستخدم', profile: 'الملف', editprofile: 'تعديل الملف', settings: 'الإعدادات', notifs: 'خيارات الإشعارات', contactpg: 'الاتصال بنا', about: 'من نحن', mylands: 'أرضي', invite: 'ادعُ أصدقاءك', refs: 'دعوات العملاء', plotedit: 'إضافة / تعديل قطعة', limport: 'استيراد ملف الأراضي', saved: 'بحث محفوظ', verify: 'توثيق حسابك', chat: 'محادثة', mychat: 'عمر الياسي للعقارات', group: 'المجموعة العامة', blocked: 'المحظورون', uprof: 'الملف الشخصي', news: 'الأخبار العقارية', calc: 'حاسبة الأقساط', brand: 'صورة المعلن وشعار الشركة', stats: 'إحصائيات الإعلان', mailadm: 'النشرة البريدية', wallet: 'محفظتي', market: 'مقارنة بالسوق', compare: 'مقارنة الأراضي', mystats: 'إحصائيات الإعلانات', advmine: 'صورتي على الإعلانات', adgen: 'تصميم البوستات', plan: 'المخطط التفاعلي', report: 'التقرير الأسبوعي', wanted: 'مطلوب أرض', wantedadd: 'أضف طلب شراء', alerts: 'أرض تناسبني', leads: 'متابعة العملاء', lead: 'ملف العميل', apush: 'إشعار موجّه', guide: 'دليل الإجراءات العقارية', contacts: 'سجل التواصل', book: 'حجز معاينة', myviews: 'مواعيد المعاينة', views: 'مواعيد المعاينة', staff: 'الموظفون', legal: legalTitle(id), olands: 'أراضٍ معروضة للبيع', oland: 'تفاصيل الأرض' };
+  const TITLE = { dsgn: 'التصميم', applyacc: 'طلب حساب', apps: 'طلبات الحسابات', voffers: 'عروض أراضٍ من الزوار', adbatch: 'تصميم عدة أراضٍ مرة واحدة', audit: 'سجل العمليات', approvals: 'طلبات الموافقة', needmkt: 'أراضٍ تحتاج تسويقاً', adwant: 'بوست مطلوب شراء ووساطة', backups: 'النسخ الاحتياطية', errs: 'أعطال التطبيق', team: 'نشاط الفريق', tools: 'لوحة العمل', rates: 'تقييمات الخدمة', prereg: 'التسجيل المسبق «قريباً»', map: 'خريطة المشاريع', project: 'المشروع', changes: 'آخر التحديثات', account: 'حسابي', addland: 'أضف أرضك', sell: 'لدي أرض للبيع', admin: 'لوحة الإدارة', aad: 'إعلان', auser: 'ملف المستخدم', profile: 'الملف', editprofile: 'تعديل الملف', settings: 'الإعدادات', notifs: 'خيارات الإشعارات', contactpg: 'الاتصال بنا', about: 'من نحن', mylands: 'أرضي', invite: 'ادعُ أصدقاءك', refs: 'دعوات العملاء', plotedit: 'إضافة / تعديل قطعة', limport: 'استيراد ملف الأراضي', saved: 'بحث محفوظ', verify: 'توثيق حسابك', chat: 'محادثة', mychat: 'عمر الياسي للعقارات', group: 'المجموعة العامة', blocked: 'المحظورون', uprof: 'الملف الشخصي', news: 'الأخبار العقارية', calc: 'حاسبة الأقساط', brand: 'صورة المعلن وشعار الشركة', stats: 'إحصائيات الإعلان', mailadm: 'النشرة البريدية', wallet: 'محفظتي', market: 'مقارنة بالسوق', compare: 'مقارنة الأراضي', mystats: 'إحصائيات الإعلانات', advmine: 'صورتي على الإعلانات', adgen: 'تصميم البوستات', plan: 'المخطط التفاعلي', report: 'التقرير الأسبوعي', wanted: 'مطلوب أرض', wantedadd: 'أضف طلب شراء', alerts: 'أرض تناسبني', leads: 'متابعة العملاء', lead: 'ملف العميل', apush: 'إشعار موجّه', guide: 'دليل الإجراءات العقارية', contacts: 'سجل التواصل', book: 'حجز معاينة', myviews: 'مواعيد المعاينة', views: 'مواعيد المعاينة', staff: 'الموظفون', legal: legalTitle(id), olands: 'أراضٍ معروضة للبيع', oland: 'تفاصيل الأرض' };
   pg.className = 'page' + (kind === 'land' || kind === 'oland' ? ' has-bar' : '');
   const own = kind === 'chat' || kind === 'mychat' || kind === 'group';   // these draw their own WhatsApp-style header
   if (native && own) SystemBars.setStyle({ style: SystemBarsStyle.Light }).catch(() => {});
@@ -1302,6 +1308,9 @@ function pushPage(kind, id) {
   if (kind === 'addland') initAddLand(pg);
   if (kind === 'sell') initSell(pg);
   if (kind === 'voffers') initOffersPage(pg, id);
+  if (kind === 'dsgn') initDesignPage(pg, id);
+  if (kind === 'applyacc') initApplyPage(pg);
+  if (kind === 'apps') initAppsPage(pg);
   if (kind === 'map') initMapPage(pg);
   if (kind === 'about') initAbout(pg);
   if (kind === 'mylands') initMylands(pg);
@@ -1461,7 +1470,7 @@ function resetFilters() { Object.assign(F, { q: '', project: '', status: 'av', c
 
 /* ================= events ================= */
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-signin], button, a, [data-land], [data-oland], [data-aad], [data-auser], [data-chat], [data-group], [data-mychat], [data-prof], [data-news], [data-calc], [data-report], [data-lead], [data-project], [data-plan], [data-web]');
+  const t = e.target.closest('[data-signin], button, a, [data-land], [data-oland], [data-aad], [data-auser], [data-ref], [data-chat], [data-group], [data-mychat], [data-prof], [data-news], [data-calc], [data-report], [data-lead], [data-project], [data-plan], [data-web]');
   if (!t) return;
   const ds = t.dataset;
   if (ds.signin) { e.stopPropagation(); askSignIn(ds.signin); return; }
@@ -1501,6 +1510,9 @@ document.addEventListener('click', (e) => {
   if (ds.tools !== undefined) { pushPage('tools'); return; }
   if (ds.rates !== undefined) { pushPage('rates'); return; }
   if (ds.prereg !== undefined) { pushPage('prereg'); return; }
+  if (ds.ref !== undefined) { openRef(ds); return; }
+  if (ds.applyacc !== undefined) { pushPage('applyacc'); return; }
+  if (ds.apps !== undefined) { pushPage('apps'); return; }
   if (ds.voffers !== undefined) { e.stopPropagation(); pushPage('voffers', ds.voffers || ''); return; }
   if (ds.addland !== undefined) { pushPage('sell'); return; }   // «لدي أرض للبيع»: anyone, signed in or not
   if (ds.addfull !== undefined) { if (session.token()) pushPage('addland'); else pushPage('account', 'add'); return; }
@@ -1702,6 +1714,10 @@ initOps({ esc, I, toast, money, DATA: () => DATA(), refreshData: () => refresh(f
 initExtras({ esc, I, toast, native, shareFile: (f, t, ti) => shareFile(f, t, ti) });
 initSellMod({ esc, toast });
 initOffers({ esc, toast, I });
+initApply({ esc, toast, I, closeTop: () => closeTop(), openPdf: async (f) => {
+  if (native) { const w = await Filesystem.writeFile({ path: f.name, data: b64(f.bytes), directory: Directory.Cache }); await Share.share({ title: f.name, files: [w.uri] }); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.bytes], { type: f.type })); a.download = f.name; a.click();
+} });
 initFavx({ DATA, esc, money, toast, I, findLand: (id) => findLand(id) });
 initWallet({ toast, projects: () => DATA().projects, openUrl: (u) => openExternal(u), openWallet: (uid) => pushPage('wallet', String(uid)) });
 loadBrand(accApi);
@@ -1714,7 +1730,9 @@ initViews({ esc, toast, I, money });
 initPlanView({ project: (slug) => DATA().projects.find((x) => x.slug === slug), esc, toast, I, money, canDesign: () => can('design'), canPlots: () => !!session.token() && can('plots'), guest: () => glock() });
 initAdgen({ money, openDesign: (id) => pushPage('adgen', id), teamEv: (k, id, th) => teamEv(k, id, th), ownerOf: (id) => ownerOf(id), toast, api: accApi, myName: () => (session.user() || {}).name || '', landsOf: (slug) => DATA().lands.concat(naLands()).filter((x) => x.project === slug), openPlan: (slug) => pushPage('plan', slug), isAdmin: () => !!(session.user() || {}).admin, tpls: () => (session.user() || {}).tpl || [] });
 initReport({ esc, toast, I, money, findLand: (id) => findLand(id) });
-initTeam({ esc, I, openLand: (id) => openLandId(id) });
+initTeam({ esc, I, toast });
+initActs({ esc, toast, pushPage: (k, id) => pushPage(k, id), findLand: (id) => findLand(id), hasProject: (s) => DATA().projects.some((p) => p.slug === s), isPublicAd: (id) => ownerLands().some((x) => String(x.id) === String(id)),
+  openDesign: (id, th) => { adgenWant(th); pushPage('adgen', id); }, renderDesign: (l, th, v) => renderDesign(l, DATA().projects, th, v) });
 initSafety({ esc, I, toast, refreshData: () => refresh(true), saveFile: async (blob, name) => {   // a backup file: Documents/عمر الياسي on the phone, a download on the web
   if (!native) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return; }
   const u8 = new Uint8Array(await blob.arrayBuffer());

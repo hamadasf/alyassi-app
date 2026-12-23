@@ -1,8 +1,9 @@
 import { ei } from './icons.js';
+import { refAttr } from './acts.js';
 import { phoneField } from './phone.js';
 // Screens for accounts and user-submitted lands. Plugged into main.js's page stack.
 import { advStrip } from './adv.js';
-import { pickersHTML, bindPickers, pickersError, submitAdv, advMissing, renderAdvReqs, advReqClick } from './advui.js';
+import { advMissing, renderAdvReqs, advReqClick } from './advui.js';
 import { Capacitor } from '@capacitor/core';
 import { api, signIn, session, refreshMe, logout, meta, googleNative, appleNative, googleWebButton, resizePhoto, ownerLands, loadOwnerLands, can, isBroker, shownName } from './owner.js';
 import { contactBar, refLine } from './contact.js';
@@ -63,6 +64,7 @@ export function accountPage() {
   if (session.token() && u) {
     return `<div class="pad acc">
       ${profileHead(u)}
+      ${u.newPass ? `<button class="advnote" data-editprofile><b>غيّر كلمة المرور</b><span>أنت تستخدم كلمة المرور المؤقتة — اختر كلمة مرور خاصة بك</span></button>` : ''}
       ${u.admin ? `<button class="btn primary block share-big" data-tools>${I.shield} لوحة الإدارة</button>` : ''}
       <div class="pts"><b>${u.admin ? '∞' : u.points || 0}</b><span>${u.admin ? 'نقاط غير محدودة للإدارة · تمييز الإعلان يجعله يظهر أولاً في الصفحة الرئيسية' : u.verified ? 'نقطة في رصيدك · تمييز الإعلان بـ 70 نقطة يجعله يظهر أولاً في الصفحة الرئيسية' : 'تمييز الإعلانات متاح للمكاتب الموثّقة — وثّق حسابك واحصل على 500 نقطة'}</span></div>
       ${advMissing(u) ? `<button class="advnote" data-advmine><b>${I.user} أضف صورتك الشخصية</b><span>تظهر على إعلاناتك (والشركات تضيف شعارها) — تعتمدها الإدارة</span></button>` : u.adv && u.adv.status === 'rejected' ? `<button class="advnote bad" data-advmine><b>لم تُعتمد صورتك</b><span>${esc(u.adv.note || 'اضغط لإرسال صورة أخرى')}</span></button>` : u.adv && u.adv.status === 'pending' ? `<button class="advnote wait" data-advmine><b>⏳ صورتك بانتظار اعتماد الإدارة</b></button>` : ''}
@@ -80,14 +82,12 @@ export function accountPage() {
     <div class="acc-hero2"><img src="assets/mark.png" alt="" onerror="this.remove()"><b>عمر الياسي للعقارات</b><small>OMAR AL YASSI REAL ESTATE</small></div>
     <div class="acc-ttl"><h2 id="accT">تسجيل الدخول</h2><p id="accS">أهلاً بعودتك — تابع أراضيك ومفضلتك وإعلاناتك</p></div>
     <div id="gwrap" class="gwrap" hidden><div id="abtn"></div><div id="gbtn"></div><div class="or"><span>أو بالبريد الإلكتروني</span></div></div>
-    <div class="seg"><button class="on" data-accmode="login">تسجيل الدخول</button><button data-accmode="register">حساب جديد</button></div>
     <form class="accf" id="accForm" novalidate>
       <label data-only="register">الاسم<input name="name" autocomplete="name" maxlength="80"></label>
       <label>البريد الإلكتروني<input name="email" type="email" dir="ltr" autocomplete="email" inputmode="email" maxlength="120"></label>
       <label data-only="register">رقم الجوال${phoneField('phone', '', 'maxlength="16"')}</label>
       <label>كلمة المرور<input name="password" type="password" dir="ltr" autocomplete="current-password" maxlength="200"></label>
-      <label data-only="register" class="invfld">كود الدعوة (إن وُجد)<input name="invite" dir="ltr" maxlength="12" autocapitalize="characters" placeholder="مثال: M7K2QXA"><small id="invOk"></small></label>
-      ${pickersHTML({}, 'register')}
+      <label data-only="register" class="invfld">كود دعوة الموظف *<input name="invite" dir="ltr" maxlength="12" autocapitalize="characters" placeholder="مثال: M7K2QXA"><small id="invOk"></small></label>
       <div class="codebox" id="codeBox" hidden>
         <b>${I.mail} أرسلنا كود تفعيل من 6 أرقام إلى بريدك</b><span id="codeTo" dir="ltr"></span>
         <input name="code" id="regCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="••••••">
@@ -98,6 +98,8 @@ export function accountPage() {
       <button class="btn primary block" type="submit" id="accGo">دخول</button>
       <button class="linkbtn" type="button" id="forgot" data-only="login">نسيت كلمة المرور؟</button>
     </form>
+    <div class="apcta"><b>شركة أو مكتب عقاري أو وسيط؟</b><p>قدّم طلبك وسيتواصل معك فريقنا لإنشاء حسابك</p><button class="btn gold block" type="button" data-applyacc>تقديم طلب حساب</button></div>
+    <button class="linkbtn invlink" type="button" id="staffInv">لديك كود دعوة موظف؟</button>
   </div>`;
 }
 export async function initAccount(pg, next) {
@@ -159,13 +161,13 @@ export async function initAccount(pg, next) {
   const resetCode = () => { codeFor = ''; codeBox.hidden = true; form.code.value = ''; };
   const setMode = (m) => {
     mode = m; resetCode();
-    pg.querySelectorAll('[data-accmode]').forEach((b) => b.classList.toggle('on', b.dataset.accmode === m));
+    pg.querySelector('#staffInv').textContent = m === 'login' ? 'لديك كود دعوة موظف؟' : 'العودة إلى تسجيل الدخول'; pg.querySelector('.apcta').hidden = m !== 'login';
     form.querySelectorAll('[data-only]').forEach((el) => { el.hidden = el.dataset.only !== m; });
     form.password.autocomplete = m === 'login' ? 'current-password' : 'new-password';
     go.textContent = m === 'login' ? 'دخول' : 'إنشاء الحساب'; err.hidden = true;
-    { const T = pg.querySelector('#accT'), S = pg.querySelector('#accS'); if (T) T.textContent = m === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب'; if (S) S.textContent = m === 'login' ? 'أهلاً بعودتك — تابع أراضيك ومفضلتك وإعلاناتك' : 'سجّل بياناتك — مجاناً'; }
+    { const T = pg.querySelector('#accT'), S = pg.querySelector('#accS'); if (T) T.textContent = m === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب'; if (S) S.textContent = m === 'login' ? 'أهلاً بعودتك — تابع أراضيك ومفضلتك وإعلاناتك' : 'لموظفي عمر الياسي للعقارات بدعوة من الإدارة'; }
   };
-  pg.querySelectorAll('[data-accmode]').forEach((b) => { b.onclick = () => setMode(b.dataset.accmode); });
+  pg.querySelector('#staffInv').onclick = () => setMode(mode === 'login' ? 'register' : 'login');
   pg.querySelector('#forgot').onclick = async () => {
     const email = form.email.value.trim() || await uiPrompt('اكتب بريدك المسجّل وسنرسل لك رابطاً لتعيين كلمة مرور جديدة', '', { title: 'نسيت كلمة المرور؟', icon: 'mail', type: 'email', ok: 'إرسال الرابط', placeholder: 'name@gmail.com', required: true }) || '';
     if (!email) return;
@@ -183,27 +185,23 @@ export async function initAccount(pg, next) {
     const left = Math.ceil((resendAt - Date.now()) / 1000); if (left > 0) { toast(`أعد المحاولة بعد ${left} ثانية`); return; }
     try { await askCode(Object.fromEntries(new FormData(form))); toast('تم إرسال كود جديد'); } catch (ex) { err.textContent = ex.message; err.hidden = false; }
   };
-  const readPics = bindPickers(form);
   // a staff invitation (from the link, or typed): checked as soon as it is there
   let invOk = false;
   const invEl = form.invite, invMsg = pg.querySelector('#invOk');
   const checkInv = async () => {
     const code = invEl.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); invOk = false; invMsg.textContent = ''; invMsg.className = '';
-    if (code.length < 6) { const pk = form.querySelector('.advpicks'); if (pk && mode === 'register') pk.hidden = false; return; }
-    if (/^M[A-Z0-9]{6}$/.test(code)) { invMsg.textContent = '✓ كود دعوة من صديق'; invMsg.className = 'ok'; return; }   // a member's code (checked when signing up)
+    if (code.length < 6) return;
     try { const r = await api('invite_check', { code }); invOk = true; invMsg.textContent = '✓ دعوة موظف صالحة — الصلاحيات: ' + r.perms.join('، '); invMsg.className = 'ok'; }
     catch (ex) { invMsg.textContent = ex.message; invMsg.className = 'bad'; }
-    const pk = form.querySelector('.advpicks'); if (pk && mode === 'register') pk.hidden = invOk;   // staff: no advertiser pictures needed
   };
   invEl.addEventListener('change', checkInv); invEl.addEventListener('input', () => { if (invEl.value.replace(/\W/g, '').length >= 8) checkInv(); });
   { let saved = ''; try { saved = localStorage.getItem('oay:inv') || ''; } catch { /* none */ } if (saved) { invEl.value = saved; setMode('register'); checkInv(); } }
-  { let ref = ''; try { ref = localStorage.getItem('oay:ref') || ''; } catch { /* none */ } if (ref && !invEl.value) { invEl.value = ref; checkInv(); } }   // came from a friend's invitation link
   form.onsubmit = async (e) => {
     e.preventDefault(); err.hidden = true;
     const f = Object.fromEntries(new FormData(form));
     f.invite = String(f.invite || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!f.invite) delete f.invite;
-    const pics = readPics();
-    const bad = mode === 'register' && !(f.invite && invOk) ? pickersError(pics) : null;   // staff invited by the office: pictures not needed
+    if (mode === 'register' && !invOk) await checkInv();
+    const bad = mode === 'register' && !invOk ? 'كود دعوة الموظف مطلوب' : '';
     if (bad) { err.textContent = bad; err.hidden = false; return; }
     go.disabled = true; go.textContent = '…';
     if (mode === 'register' && !codeFor) {   // step 1: the code to the e-mail
@@ -216,7 +214,6 @@ export async function initAccount(pg, next) {
       const j = mode === 'login' ? await signIn('login', { email: f.email, password: f.password }) : await api(mode, f);
       session.set(j.token, j.user);
       if (mode === 'register' && f.invite) { try { localStorage.removeItem('oay:inv'); localStorage.removeItem('oay:ref'); } catch { /* none */ } if (invOk) toast('أهلاً بك في فريق عمر الياسي للعقارات ✓'); }
-      if (mode === 'register' && pics.photo) { try { await submitAdv(pics); toast(pics.logo ? 'أُرسلت صورتك وشعار الشركة للاعتماد' : 'أُرسلت صورتك للاعتماد'); } catch { /* can be sent again from the account page */ } }
       done(session.user() || j.user);
     } catch (ex) { err.textContent = ex.message; err.hidden = false; if (/انتهت|اطلب كود/.test(ex.message)) resetCode(); }
     go.disabled = false; go.textContent = mode === 'login' ? 'دخول' : codeFor ? 'تأكيد وإنشاء الحساب' : 'إنشاء الحساب';
@@ -589,7 +586,7 @@ export async function initAdmUser(pg, id) {
     const act = box.querySelector('#uAct');
     if (act) api('adm_audit', { user: id }).then((r) => {
       const K = r.kinds || {}, d = (t) => new Date(t).toLocaleString('ar-AE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      act.innerHTML = (r.items || []).length ? r.items.slice(0, 80).map((x) => `<div class="uarow"><b>${esc(K[x.k] || x.k)}</b><span class="notr">${esc(x.x)}</span><time>${d(x.t)}</time></div>`).join('')
+      act.innerHTML = (r.items || []).length ? r.items.slice(0, 150).map((x) => `<div class="uarow"${refAttr(x, esc)}><b>${esc(x.l || K[x.k] || x.k)}</b><span class="notr">${esc(x.x)}</span><time>${d(x.t)}</time></div>`).join('')
         : '<p class="muted">لا يوجد نشاط مسجّل بعد.</p>';
     }).catch((ex) => { act.innerHTML = `<p class="muted">${esc(ex.message)}</p>`; });
   };
@@ -701,7 +698,7 @@ export function oLandPage(x) {
   const { esc, money, I, waLink, CONTACT } = H;
   const rows = [['المشروع / المنطقة', x.project], ['نوع الأرض', x.type], ['رقم الأرض', x.number], ['المساحة', x.area ? money(x.area) + ' قدم² (' + money(x.area / 10.7639) + ' م²)' : ''],
     ['الدفعة المقدمة', x.down ? money(x.down) + ' د.إ' : ''], ['الأقساط', x.installments ? instTxt(x.installments) + (x.every ? ' · ' + everyTxt(x.every) : '') : ''], ['الموقع', x.location]].filter((r) => r[1]);
-  return `<div class="ogal">${x.photos.length ? x.photos.map((s) => `<img src="${esc(s)}" alt="" loading="lazy" data-web="${esc(s)}">`).join('') : '<div class="noimg"></div>'}</div>
+  return `${x.hiddenAs ? `<div class="hidas">هذا الإعلان غير معروض للعملاء — ${esc(x.hiddenAs)}</div>` : ''}<div class="ogal">${x.photos.length ? x.photos.map((s) => `<img src="${esc(s)}" alt="" loading="lazy" data-web="${esc(s)}">`).join('') : '<div class="noimg"></div>'}</div>
     <div class="pad">
       <h1 class="notr">${esc(x.title)}</h1>
       ${refLine(String(x.id))}

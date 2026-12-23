@@ -10,7 +10,7 @@ const chk = (k, label, on) => `<label class="nrow"><span>${label}</span><input t
 
 export function notifsPage() {
   const u = session.user(); const t = local();
-  if (!u || !session.token()) return '<div class="cempty big"><h3>الإشعارات</h3><p>الإشعارات للأعضاء المسجّلين — سجّل الدخول لتصلك الأراضي الجديدة وانخفاض الأسعار</p><button class="btn primary" data-account>تسجيل الدخول / حساب جديد</button></div>';
+  if (!u || !session.token()) return '<div class="cempty big"><h3>الإشعارات</h3><p>الإشعارات للأعضاء المسجّلين — سجّل الدخول لتصلك الأراضي الجديدة وانخفاض الأسعار</p><button class="btn primary" data-account>تسجيل الدخول</button></div>';
   return `<div class="pad acc nset">
     <div class="ncard master"><div><b>تفعيل الإشعارات</b><span id="nstate">تلقي التنبيهات على جهازك</span></div>${sw('master', false)}</div>
     <div class="ncard"><h4>التحديثات</h4>

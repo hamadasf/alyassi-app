@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 const OAY_ROLES = array( 'staff' => 'موظف', 'mgr' => 'مدير', 'mkt' => 'مدير تسويق' );
 const OAY_TEAM_EV = array( 'login' => 'تسجيل دخول', 'design' => 'حفظ تصميم', 'share_design' => 'مشاركة تصميم', 'save_img' => 'حفظ صورة تصميم', 'share_land' => 'مشاركة أرض', 'plot_new' => 'إضافة أرض', 'plot_edit' => 'تعديل أرض', 'chat' => 'رد على عميل', 'lead' => 'متابعة عميل', 'hold' => 'حجز مؤقت', 'deal' => 'صفقة / بيع' );
 
-foreach ( array( 'team_ev', 'team_report' ) as $a ) { add_action( 'wp_ajax_oay_acc_' . $a, 'oay_acc_' . $a ); add_action( 'wp_ajax_nopriv_oay_acc_' . $a, 'oay_acc_' . $a ); }
+foreach ( array( 'team_ev', 'team_report', 'design_shot', 'act_design', 'act_land' ) as $a ) { add_action( 'wp_ajax_oay_acc_' . $a, 'oay_acc_' . $a ); add_action( 'wp_ajax_nopriv_oay_acc_' . $a, 'oay_acc_' . $a ); }
 
 function oay_team_ms() { return (int) round( microtime( true ) * 1000 ); }
 /** 'admin' | 'mgr' | 'mkt' | 'staff' | '' (not in the team) */
@@ -86,6 +86,51 @@ function oay_acc_team_ev() {
 	if ( 'share_design' === $k || 'save_img' === $k ) { oay_team_design( $u, $id, $theme, $k ); }
 	elseif ( 'share_land' === $k ) { if ( function_exists( 'oay_mkt_mark' ) ) { oay_mkt_mark( $id ); } $p = oay_team_plot_label( $id ); if ( oay_team_once( 'sl' . $u->ID . $id, 600 ) ) { oay_team_log( $u->ID, 'share_land', 'قطعة ' . $p['n'] . ' · ' . $p['proj'], $id ); } }
 	oay_acc_ok( array() );
+}
+
+/* ---------------- a line of the activity opens what it is about ---------------- */
+/** what the audit does not have: one member's designs, shares and replies. A manager does not see the management's or another manager's */
+function oay_team_hidden( $me, $uid ) { return ! oay_acc_is_admin( $me ) && (int) $uid !== $me->ID && in_array( oay_role( get_userdata( $uid ) ), array( 'admin', 'mgr' ), true ); }
+function oay_team_acts( $me, $uid ) {
+	if ( oay_team_hidden( $me, $uid ) ) { return array(); }
+	$o = array(); $log = get_option( 'oay_team_log', array() );
+	foreach ( is_array( $log ) ? $log : array() as $e ) {
+		if ( (int) $e['u'] !== (int) $uid || ! in_array( $e['k'], array( 'design', 'share_design', 'save_img', 'share_land', 'chat', 'lead' ), true ) ) { continue; }
+		$o[] = $e + array( 'l' => OAY_TEAM_EV[ $e['k'] ] ); if ( count( $o ) >= 300 ) { break; }
+	}
+	return $o;
+}
+/** the picture of a design as it was made, kept small (the newest 500), so the activity can show it later */
+function oay_acc_design_shot() {
+	$u = oay_acc_need_perm( 'design' ); oay_acc_limit( 'dshot_' . $u->ID, 150 ); $id = (string) oay_acc_arg( 'id', 60 ); $th = sanitize_key( oay_acc_arg( 'theme', 12 ) );
+	if ( ! preg_match( '/^[a-z0-9-]{2,40}:[A-Za-z0-9-]{1,12}$/', $id ) || ! $th ) { oay_acc_err( 'غير معروف' ); }
+	$d = oay_acc_in()['data'] ?? ''; if ( ! is_string( $d ) || 0 !== strpos( $d, 'data:image/jpeg;base64,' ) ) { oay_acc_err( 'صورة غير صالحة' ); }
+	$bin = base64_decode( substr( $d, 23 ), true ); $sz = $bin && strlen( $bin ) <= MB_IN_BYTES ? @getimagesizefromstring( $bin ) : false;
+	if ( ! $sz || IMAGETYPE_JPEG !== $sz[2] ) { oay_acc_err( 'صورة غير صالحة' ); }
+	$up = wp_get_upload_dir(); $dir = $up['basedir'] . '/oay-designs'; if ( ! is_dir( $dir ) ) { wp_mkdir_p( $dir ); }
+	$f = wp_generate_password( 28, false, false ) . '.jpg'; if ( false === @file_put_contents( $dir . '/' . $f, $bin ) ) { oay_acc_err( 'تعذّر الحفظ' ); }
+	$m = get_option( 'oay_shots', array() ); $m = is_array( $m ) ? $m : array();
+	array_unshift( $m, array( 't' => oay_team_ms(), 'u' => (int) $u->ID, 'r' => $id . '|' . $th, 'f' => $f ) );
+	foreach ( array_slice( $m, 500 ) as $x ) { @unlink( $dir . '/' . basename( $x['f'] ) ); }
+	update_option( 'oay_shots', array_slice( $m, 0, 500 ), false ); oay_acc_ok( array() );
+}
+function oay_act_lead() { $me = oay_acc_need_user(); if ( ! oay_team_lead( $me ) ) { oay_acc_err( 'غير مسموح', 403 ); } return $me; }
+/** the design behind a line: its own picture, else the settings saved for that plot and template */
+function oay_acc_act_design() {
+	$me = oay_act_lead(); $uid = absint( oay_acc_arg( 'user', 12 ) ); $r = oay_acc_arg( 'r', 80 ); $t = (float) oay_acc_arg( 't', 20 );
+	if ( oay_team_hidden( $me, $uid ) ) { oay_acc_err( 'غير مسموح', 403 ); }
+	$best = null; $m = get_option( 'oay_shots', array() );
+	foreach ( is_array( $m ) ? $m : array() as $x ) {   // the same design repeated within ten minutes is one line: its last picture
+		if ( (int) $x['u'] === $uid && $x['r'] === $r && $x['t'] >= $t - 60000 && $x['t'] <= $t + 660000 ) { $best = $x; break; }
+	}
+	list( $id, $th ) = array_pad( explode( '|', $r, 2 ), 2, '' ); $d = function_exists( 'oay_designs' ) ? ( oay_designs()[ $id ][ $th ] ?? null ) : null;
+	oay_acc_ok( array( 'img' => $best ? wp_get_upload_dir()['baseurl'] . '/oay-designs/' . $best['f'] : '', 'v' => ! $best && is_array( $d ) ? $d['v'] : null, 'vt' => is_array( $d ) ? (int) $d['t'] : 0 ) );
+}
+/** a member's ad behind a line, also when it is not shown to the public (waiting, refused, deleted) */
+function oay_acc_act_land() {
+	oay_act_lead(); $p = get_post( absint( oay_acc_arg( 'id', 12 ) ) ); if ( ! $p || 'lands' !== $p->post_type ) { oay_acc_err( 'حُذفت هذه الأرض نهائياً', 404 ); }
+	$st = array( 'pending' => 'بانتظار المراجعة', 'draft' => 'مرفوض', 'trash' => 'محذوف' )[ $p->post_status ] ?? '';
+	oay_acc_ok( array( 'item' => oay_acc_card( $p ) + array( 'hiddenAs' => $st ) ) );
 }
 
 /* «نشاط الفريق»: every member with their role, last seen, last sign-in and the week's counts; and the timeline */

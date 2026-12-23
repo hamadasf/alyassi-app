@@ -21,6 +21,14 @@ const EN = {
   'الأعضاء الذين حظرتهم لا تظهر لك رسائلهم في المجموعة ولا إعلاناتهم.': "Members you blocked: you don't see their group messages or listings.",
   'شكراً — وصل بلاغك للإدارة وسيُراجع خلال 24 ساعة.': 'Thank you — the office will review your report within 24 hours.',
   'لا تسامح مع المحتوى المسيء أو الأعضاء المسيئين.': 'Zero tolerance for objectionable content or abusive users.', 'بإنشاء الحساب فأنت توافق على': 'By creating an account you agree to the',
+  'عرض الأرض': 'View land', 'فتح في أداة التصميم': 'Open in the designer',
+  // account applications
+  'طلب حساب': 'Account application', 'تقديم طلب حساب': 'Apply for an account', 'شركة أو مكتب عقاري أو وسيط؟': 'A company, office or broker?', 'قدّم طلبك وسيتواصل معك فريقنا لإنشاء حسابك': 'Apply and our team will contact you to set up your account',
+  'شركة أو مكتب أو وسيط؟ قدّم طلب حساب': 'Company, office or broker? Apply for an account', 'للشركات والمكاتب العقارية والوسطاء': 'For companies, real-estate offices and brokers', 'شركة عقارية': 'Real-estate company', 'وسيط عقاري': 'Broker',
+  'اسم الشركة *': 'Company name *', 'رقم الهاتف (واتساب) *': 'Phone (WhatsApp) *', 'البريد الإلكتروني *': 'Email *', 'الرخصة التجارية *': 'Trade licence *', 'صورة أو ملف PDF — حتى 8 ميجابايت': 'Photo or PDF — up to 8 MB', 'قرأت وأوافق على': 'I have read and agree to the', 'الشروط والأحكام': 'Terms and Conditions',
+  'تقديم الطلب': 'Submit application', 'تم استلام طلبك ✓': 'We received your application ✓', 'رقم الطلب': 'Application no.', 'طلبات الحسابات': 'Account applications', 'تغيير كلمة المرور': 'Change password', 'كلمة المرور الجديدة': 'New password',
+  'بعد تقديم الطلب يتواصل معك مندوب من عمر الياسي للعقارات لمراجعة البيانات، وعند الموافقة تصلك بيانات الدخول على الواتساب.': 'After you apply, an Omar Al Yassi Real Estate representative contacts you to review the details; once approved you receive your sign-in details on WhatsApp.',
+  'سيتواصل معك مندوب من عمر الياسي للعقارات لمراجعة البيانات. عند الموافقة تصلك بيانات الدخول على الواتساب.': 'An Omar Al Yassi Real Estate representative will contact you to review the details. Once approved you receive your sign-in details on WhatsApp.',
   // visitors' offers, members-only notifications
   'عروض الزوار': "Visitors' offers", 'إظهار': 'Show', 'غير مقروء': 'unread', 'عرض واحد': 'One offer', 'عرضان': 'Two offers', 'عروض': 'offers', 'عرضاً': 'offers',
   'سجّل الدخول لمتابعة التحديثات': 'Sign in to follow the updates', 'تصلك الإشعارات بالأراضي الجديدة وانخفاض الأسعار بعد تسجيل الدخول': 'After signing in you get notified of new lands and lowered prices',

@@ -468,6 +468,9 @@ function oay_acc_adm_audit() {
 		if ( ! isset( $names[ $e['u'] ] ) ) { $x = get_userdata( (int) $e['u'] ); $names[ $e['u'] ] = $x ? $x->display_name : '—'; }
 		$out[] = $e + array( 'by' => $names[ $e['u'] ] ); if ( count( $out ) >= 300 ) { break; }
 	}
+	if ( $uid && function_exists( 'oay_team_acts' ) ) {   // one member: their designs, shares and replies too (alyassi-app-team.php)
+		$out = array_merge( $out, oay_team_acts( $me, $uid ) ); usort( $out, function ( $a, $b ) { return $b['t'] <=> $a['t']; } ); $out = array_slice( $out, 0, 300 );
+	}
 	oay_acc_ok( array( 'items' => $out, 'kinds' => OAY_AUDIT_K ) );
 }
 

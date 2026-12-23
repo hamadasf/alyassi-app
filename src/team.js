@@ -2,6 +2,7 @@
 // what they did in the chosen period (designs, shares, plots, replies); tap a person → their timeline.
 import { api } from './owner.js';
 import { uiPrompt } from './dialog.js';
+import { refAttr } from './acts.js';
 
 let H = null;
 export function initTeam(h) { H = h; }
@@ -59,7 +60,7 @@ export function initTeamPage(pg) {
         <div class="tm-kpis">${COUNTED.map(([k, l]) => `<div><b>${+person.counts[k] || 0}</b><span>${l}</span></div>`).join('')}<div><b>${refN(person).click}</b><span>فتحوا روابطه</span></div><div><b>${refN(person).got}</b><span>عملاء من روابطه</span></div></div>
         ${goalHTML(person, j.boss)}` : ''}
       <h3 class="msec">${person ? 'سجل النشاط' : 'آخر نشاط الفريق'}</h3>
-      <div class="tm-feed">${j.feed.length ? j.feed.map((e) => { const u = j.team.find((x) => x.id === e.u); return `<div class="tm-ev k-${esc(e.k)}"${e.r && e.r.includes(':') && e.k !== 'chat' ? ` data-tland="${esc(e.r.split('|')[0])}"` : ''}>
+      <div class="tm-feed">${j.feed.length ? j.feed.map((e) => { const u = j.team.find((x) => x.id === e.u); return `<div class="tm-ev k-${esc(e.k)}"${refAttr(e, esc)}>
           <span class="tm-ic">${ic(e.k)}</span><div><b>${person ? '' : esc(u ? u.name : '') + ' · '}${esc(j.kinds[e.k] || e.k)}</b><span>${esc(e.x)}</span></div><small>${when(e.t)}</small></div>`; }).join('') : '<p class="muted">لا يوجد نشاط في هذه الفترة.</p>'}</div>`;
   };
   const load = async () => {
@@ -69,7 +70,6 @@ export function initTeamPage(pg) {
   el.addEventListener('click', (e) => {
     const d = e.target.closest('[data-tdays]'); if (d) { days = +d.dataset.tdays; load(); return; }
     const w = e.target.closest('[data-twho]'); if (w) { who = +w.dataset.twho; el.scrollTop = 0; load(); return; }
-    const l = e.target.closest('[data-tland]'); if (l && H.openLand) H.openLand(l.dataset.tland);
     const g = e.target.closest('[data-tgoal]');
     if (g) {
       const u = data.team.find((x) => x.id === +g.dataset.tgoal) || {}; const t = u.target || {};

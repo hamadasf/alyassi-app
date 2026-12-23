@@ -2055,3 +2055,16 @@ button.chby.link { background: none; border: 0; padding: 0; font: inherit; color
 /* the management / a manager changes a team member's picture */
 .prof-pick { display: flex; align-items: center; gap: 6px; width: max-content; margin: 12px auto 12px; padding: 7px 14px; border-radius: 999px; background: #f1f4f9; color: var(--navy); font-size: 13px; font-weight: 800; cursor: pointer; }
 .prof-pick svg { width: 16px; height: 16px; } .prof-pick.busy { opacity: .6; pointer-events: none; }
+
+/* account applications */
+.apk button { font-size: 12.5px; } .apcta { margin: 18px 0 6px; padding: 16px; border-radius: 16px; background: #fff; box-shadow: var(--csh); text-align: center; } .apcta b { color: var(--navy); } .apcta p { margin: 4px 0 12px; font-size: 13px; color: #64748b; }
+.accf label.licpick { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 14px; border: 1.5px dashed #c9a14a; border-radius: 14px; background: #fffaf0; cursor: pointer; }
+.licpick > svg { flex: none; width: 26px; height: 26px; color: #b07402; } .licpick span { min-width: 0; display: flex; flex-direction: column; gap: 2px; } .licpick small { color: #64748b; overflow-wrap: anywhere; } .licpick small.ok { color: #15803d; font-weight: 700; }
+.apterms { display: flex; align-items: center; gap: 10px; justify-content: flex-start; } .apterms span { flex: 1; font-size: 13.5px; line-height: 1.7; } .apterms .linkbtn { display: inline; padding: 0; width: auto; margin: 0; }
+.apdone svg { width: 54px; height: 54px; color: #16a34a; } .apps .seg { margin-bottom: 12px; } .apc > .btn, .apc > .admact { margin-top: 10px; } .aplic img { width: 100%; border-radius: 12px; margin-top: 10px; }
+.apedit label { display: block; margin-top: 10px; font-size: 13px; font-weight: 700; color: #64748b; } .apedit .srch { width: 100%; margin-top: 4px; } .apedit .btn { margin-top: 12px; }
+.apcred { margin-top: 12px; padding: 14px; border-radius: 14px; background: #ecfdf3; display: flex; flex-direction: column; gap: 8px; } .apcred span { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; } .apcred i { font-style: normal; font-weight: 800; user-select: all; overflow-wrap: anywhere; } .apcred small { color: #64748b; }
+.accf .apterms { border: 0; padding: 4px 0; } .accf .apterms input.nchk { width: 24px; height: 24px; min-height: 0; padding: 0; flex: none; }
+/* the activity's lines open what they are about */
+[data-ref] { cursor: pointer; } .uarow[data-ref] { padding-inline-end: 30px; position: relative; } .uarow[data-ref]::after { content: '›'; position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); color: #c9a14a; font-size: 20px; font-weight: 800; } .uarow[data-ref]:active, .op-row[data-ref]:active, .tm-ev[data-ref]:active { background: #f1f4fa; }
+.dsv-i { display: block; width: 100%; max-width: 560px; margin: 0 auto; border-radius: 14px; box-shadow: var(--csh); } .dsv .muted { text-align: center; margin: 12px 0 0; } .dsv-b { display: flex; gap: 10px; margin-top: 14px; } .dsv-b .btn { flex: 1; } .hidas { background: #fff4e5; color: #9a5b00; font-weight: 700; text-align: center; padding: 10px 14px; font-size: 13.5px; }

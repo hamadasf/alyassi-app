@@ -336,7 +336,7 @@ function rowHTML(attrs, icon, name, last, t, n) {
 export function renderChatsTab(el) {
   const u = session.user();
   if (!session.token() || !u) {
-    el.innerHTML = `<div class="cempty big">${H.I.chat}<h3>المحادثات</h3><p>سجّل الدخول لدخول المجموعة العامة ومراسلة فريق عمر الياسي للعقارات</p><button class="btn primary" data-account>تسجيل الدخول / حساب جديد</button></div>`;
+    el.innerHTML = `<div class="cempty big">${H.I.chat}<h3>المحادثات</h3><p>سجّل الدخول لدخول المجموعة العامة ومراسلة فريق عمر الياسي للعقارات</p><button class="btn primary" data-account>تسجيل الدخول</button></div>`;
     return;
   }
   el.innerHTML = `<div class="pad">${offersBlock(3)}<div id="clist"></div><div id="inbox"></div></div>`;   // the management and the managers: visitors' land offers on top

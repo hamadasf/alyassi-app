@@ -22,12 +22,13 @@ const row = (icon, label, attrs, extra = '') => `<button class="mrow" ${attrs}><
 const grp = (title, rows) => { const r = rows.filter(Boolean).join(''); return r ? `<h3 class="msec">${title}</h3><div class="mbox">${r}</div>` : ''; };
 const tile = (icon, label, attrs, badge = '') => `<button class="mtile" ${attrs}><span>${icon}${badge ? `<i>${badge}</i>` : ''}</span>${label}</button>`;
 import { isBoss, offersUnread, loadOffers } from './offers.js';
+import { seesApps, passForm, initPassForm } from './apply.js';
 export function renderMore(el) {
   const { I, esc } = H; const u = session.user();
   const nSaved = saved.all().length;
   el.innerHTML = `
     ${u ? `<button class="mprof" data-profile>${avatar(u, 'mav')}<div><b><span class="notr">${esc(shownName(u) || '')}</span>${u.verified && u.company || u.name ? '' : 'حسابي'} ${vb(u)}</b><span>${esc(u.email || '')}</span></div><i class="chev">‹</i></button>`
-      : `<button class="mprof" data-account>${avatar(null, 'mav')}<div><b>تسجيل الدخول / حساب جديد</b><span>مجاناً ويأخذ ثوانٍ</span></div><i class="chev">‹</i></button>`}
+      : `<button class="mprof" data-account>${avatar(null, 'mav')}<div><b>تسجيل الدخول</b><span>شركة أو مكتب أو وسيط؟ قدّم طلب حساب</span></div><i class="chev">‹</i></button>`}
     <div class="mtiles">
       ${tile(I.heart, 'المفضلة', 'data-tab="favs"')}
       ${tile(I.building, 'إعلاناتي', 'data-account')}
@@ -82,9 +83,10 @@ export function editProfilePage() {
         <p class="ferr" id="emErr" hidden></p>
         <button class="btn primary block" type="submit" id="emGo">إرسال الكود</button>
       </div>
-    </form></div>`;
+    </form>${passForm()}</div>`;
 }
 export function initEditProfile(pg) {
+  initPassForm(pg);
   const { toast } = H; const form = pg.querySelector('#profForm'), err = pg.querySelector('#profErr'), go = pg.querySelector('#profGo');
   pg.querySelector('#avFile').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
@@ -292,6 +294,7 @@ export function toolsPage() {
     ${stats ? `<div class="wstats">${stats}</div>` : ''}
     ${sec('العملاء', [
       t(can('leads'), I.user, 'متابعة العملاء', 'data-leads'),
+      t(seesApps(), I.building || I.verified, 'طلبات الحسابات', 'data-apps', 'apps'),
       t(isBoss(), I.tag, 'عروض الزوار', 'data-voffers', 'voffers'),
       t(can('chats'), I.chat, 'المحادثات', 'data-tab="chats"', 'chats'),
       t(can('leads'), I.phone, 'سجل التواصل', 'data-contacts'),
@@ -335,6 +338,7 @@ export async function initTools(pg) {
   const u = session.user() || {};
   const jobs = [];
   if (isBoss()) { set('voffers', offersUnread()); jobs.push(loadOffers().then(() => set('voffers', offersUnread()))); }
+  if (seesApps()) jobs.push(api('apps', { count: '1' }).then((j) => set('apps', j.open || 0)).catch(() => {}));
   if (can('listings')) jobs.push(api('adm_ads', { status: 'pending' }).then((j) => set('ads', (j.counts && j.counts.pending) || 0)).catch(() => set('ads', '–')));
   if (u.admin) jobs.push(api('adm_reports').then((j) => set('reports', j.items.filter((r) => !r.done).length)).catch(() => set('reports', '–')));
   if (can('chats')) jobs.push(api('chat_unread').then((j) => set('chats', (j.n || 0) + ((j.group && j.group.unread) || 0))).catch(() => set('chats', '–')));

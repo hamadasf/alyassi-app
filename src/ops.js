@@ -2,6 +2,7 @@
 // the chat's ready replies, monthly targets helpers. All wording in Modern Standard Arabic.
 import { api, session, can } from './owner.js';
 import { uiConfirm, uiPrompt } from './dialog.js';
+import { refAttr } from './acts.js';
 import { COOL, lastMarketed, pickForMarketing } from './mktpick.js';
 
 let H = null;
@@ -21,7 +22,7 @@ export async function initAudit(pg) {
     try {
       const j = await api('adm_audit', {}); const ks = kind ? (match[kind] || [kind]) : null;
       const items = j.items.filter((e) => !ks || ks.includes(e.k));
-      list.innerHTML = items.length ? items.map((e) => `<div class="op-row k-${esc(e.k)}"${e.r && e.r.includes(':') && !e.r.startsWith('user:') ? ` data-land="${esc(e.r)}"` : e.r && e.r.startsWith('user:') ? ` data-auser="${esc(e.r.slice(5))}"` : ''}>
+      list.innerHTML = items.length ? items.map((e) => `<div class="op-row k-${esc(e.k)}"${refAttr(e, esc)}>
           <div><b>${esc(j.kinds[e.k] || e.k)}</b><span class="notr">${esc(e.x)}</span></div><small><span class="notr">${esc(e.by)}</span><br>${when(e.t)}</small></div>`).join('')
         : '<p class="muted">لا توجد عمليات مسجلة بعد.</p>';
     } catch (e) { list.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }

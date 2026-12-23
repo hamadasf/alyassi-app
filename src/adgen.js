@@ -1728,6 +1728,7 @@ async function finishAll(share, cp) {
   const list = await allBlobs().catch(() => []);
   if (!list.length) { H.toast('تعذّر تجهيز الصور'); return; }
   markMarketed(ad.p.l.id); if (H.teamEv) H.teamEv(share ? 'share_design' : 'save_img', ad.p.l.id, ad.v.theme);   // every template of this plot: it counts as marketed
+  { const id = ad.p.l.id, th = ad.v.theme; exportBlob(false).then((b) => b && keepShot(id, th, b)).catch(() => {}); }
   const title = `قطعة رقم ${ad.p.n} · ${ad.p.l.projectName}`;
   try {
     if (native) {
@@ -1754,7 +1755,7 @@ async function finish(share, story, cp) {
   if (!ad) return; capToast(cp); const text = capNow();
   const b = await exportBlob(story).catch(() => null);
   if (!b) { H.toast('تعذّر تجهيز الصورة'); return; }
-  if (H.teamEv) H.teamEv(share ? 'share_design' : 'save_img', ad.p.l.id, ad.v.theme);
+  if (H.teamEv) H.teamEv(share ? 'share_design' : 'save_img', ad.p.l.id, ad.v.theme); keepShot(ad.p.l.id, ad.v.theme, b);
   markMarketed(ad.p.l.id);   // the team's activity (and, for a manager, the team is told)
   const name = `post-${ad.p.l.project}-${ad.p.n}${story ? '-story' : ''}.jpg`, title = `قطعة رقم ${ad.p.n} · ${ad.p.l.projectName}`;
   try {
@@ -2028,7 +2029,7 @@ export async function initAdgen2(pg, l, proj) {
   }
   $('pzKeep').onclick = async () => {
     if (!ad) return; const b = $('pzKeep'); b.disabled = true;
-    try { const j = await H.api('design_save', { id: ad.p.l.id, v: ad.v }); ad.saved[ad.v.theme] = { v: JSON.parse(JSON.stringify(ad.v)), t: j.t, by: H.myName ? H.myName() : '' }; pzForm(); H.toast('تم حفظ التصميم ✓ — تجده عند فتح هذه القطعة'); }
+    try { const sid = ad.p.l.id, sth = ad.v.theme, pic = exportBlob(false), j = await H.api('design_save', { id: sid, v: ad.v }); pic.then((b) => b && keepShot(sid, sth, b)).catch(() => {}); ad.saved[ad.v.theme] = { v: JSON.parse(JSON.stringify(ad.v)), t: j.t, by: H.myName ? H.myName() : '' }; pzForm(); H.toast('تم حفظ التصميم ✓ — تجده عند فتح هذه القطعة'); }
     catch (ex) { H.toast(ex.message); }
     b.disabled = false;
   };
@@ -2326,7 +2327,7 @@ async function batchState(l, proj) {
   return { p: plotOf(l), proj, P, plots: proj.lands.filter((x) => x.poly).map(plotOf), all, rawOk: !!raw, img: [null, null, null], hits: [], pl: pplCache.get(l.project) };
 }
 /** draws the plots one after another → [{ l, b, name, warn }] (onStep(i, n) for the counter) */
-async function batchRender(lands, projects, theme, kinds, onStep) {
+async function batchRender(lands, projects, theme, kinds, onStep, given) {
   const keep = ad, out = [], cv = document.createElement('canvas');
   await Promise.all([ayaLoad(), Promise.all(['500', '600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Tajawal`, 'أرض 0123')).concat(['700', '800'].map((w) => document.fonts.load(`${w} 40px OYF`, 'أرض 0123')))).catch(() => {}),
     Promise.all(Object.values(PZ_THEMES).map((t) => (t.logo && !t.logo.complete ? new Promise((r) => { t.logo.onload = t.logo.onerror = r; }) : null)))]);
@@ -2336,7 +2337,7 @@ async function batchRender(lands, projects, theme, kinds, onStep) {
       if (!proj) continue;
       try {
         ad = await batchState(l, proj);
-        let sv = null; try { const j = await H.api('design_get', { id: l.id }); sv = j.items && j.items[theme]; } catch { /* a fresh design */ }
+        let sv = given ? given.sv : null; if (!given) try { const j = await H.api('design_get', { id: l.id }); sv = j.items && j.items[theme]; } catch { /* a fresh design */ }
         const v = adDefaults(ad.p); v.theme = theme; v.phone = pzPhone(theme); if (layoutOf(theme) === 'aya') v.lab = false; if (theme === 'wi') v.w_name = 'Leen AL Halabi'; pzLayout(v);
         ad.v = sv ? keepArrow(Object.assign(v, sv.v, { theme })) : v;
         try { ad.img = await adPictures(ad.p); } catch { /* without pictures */ }
@@ -2353,6 +2354,18 @@ async function batchRender(lands, projects, theme, kinds, onStep) {
     }
   } finally { ad = keep; if (ad && PG) adRedraw(); }
   return out;
+}
+/** one saved design drawn as a picture (the activity's «عرض التصميم»): its address, or '' */
+export async function renderDesign(l, projects, theme, v) {
+  if (!PZ_THEMES[theme]) return '';
+  const [x] = await batchRender([l], projects, theme, ['post'], null, { sv: v ? { v } : null }); return x ? URL.createObjectURL(x.b) : '';
+}
+/** the finished picture, small, kept with the team's activity — quietly, never in the way */
+async function keepShot(id, theme, blob) {
+  try {
+    const im = await createImageBitmap(blob), w = 800, c = document.createElement('canvas'); c.width = w; c.height = Math.round(im.height * w / im.width);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); await H.api('design_shot', { id, theme, data: c.toDataURL('image/jpeg', 0.75) });
+  } catch { /* offline: the line opens the saved design instead */ }
 }
 async function shareBlobs(list, share, title) {
   if (native) {
@@ -2443,6 +2456,7 @@ export async function initAdbatch(pg, projects, pre) {
         await shareBlobs(res, share, `منشورات ${res.length} أرض · عمر الياسي للعقارات`);
         if (H.teamEv) [...new Set(res.map((x) => x.l.id))].forEach((id) => H.teamEv(share ? 'share_design' : 'save_img', id, st.theme));   // each plot counts as marketed
         markMarketed(res.map((x) => x.l.id));
+        (async (list, th) => { for (const x of list) await keepShot(x.l.id, th, x.b); })(res.filter((x, i) => res.findIndex((y) => y.l.id === x.l.id) === i), st.theme);
       } catch (ex) { if (!/cancel|abort/i.test(String(ex && (ex.message || ex)))) H.toast('تعذّر الحفظ: ' + String((ex && ex.message) || ex).slice(0, 80)); }
     }
   });

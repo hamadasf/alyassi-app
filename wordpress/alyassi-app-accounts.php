@@ -148,7 +148,7 @@ function oay_acc_userdata( $u ) {
 		'google' => (bool) get_user_meta( $u->ID, 'oay_google_sub', true ), 'points' => (int) get_user_meta( $u->ID, 'oay_points', true ),
 		'admin' => oay_acc_is_admin( $u ), 'banned' => (bool) get_user_meta( $u->ID, 'oay_banned', true ), 'avatar' => (string) get_user_meta( $u->ID, 'oay_avatar', true ),
 		'verified' => (bool) get_user_meta( $u->ID, 'oay_verified', true ), 'company' => (string) get_user_meta( $u->ID, 'oay_company', true ), 'team' => oay_is_team( $u ),
-		'verify' => oay_verify_get( $u->ID ), 'joined' => strtotime( $u->user_registered . ' UTC' ) * 1000, 'staff' => oay_perms_out( $u ), 'role' => function_exists( 'oay_role' ) ? oay_role( $u ) : '', 'tpl' => oay_user_tpls( $u->ID ), 'adv' => function_exists( 'oay_adv_state' ) ? oay_adv_state( $u->ID ) : null );
+		'verify' => oay_verify_get( $u->ID ), 'newPass' => (bool) get_user_meta( $u->ID, 'oay_new_pass', true ), 'joined' => strtotime( $u->user_registered . ' UTC' ) * 1000, 'staff' => oay_perms_out( $u ), 'role' => function_exists( 'oay_role' ) ? oay_role( $u ) : '', 'tpl' => oay_user_tpls( $u->ID ), 'adv' => function_exists( 'oay_adv_state' ) ? oay_adv_state( $u->ID ) : null );
 }
 function oay_acc_need_admin() { $u = oay_acc_need_user(); if ( ! oay_acc_is_admin( $u ) ) { oay_acc_err( 'غير مسموح', 403 ); } return $u; }
 function oay_acc_new_user( $email, $name, $pass ) {
@@ -187,11 +187,17 @@ function oay_reg_invite_ok( $inv ) {
 	if ( function_exists( 'oay_invite_ok' ) ) { return oay_invite_ok( $inv ); }
 	return ! function_exists( 'oay_invite_get' ) || oay_invite_get( $inv );
 }
+/** Signing up by oneself is only for staff the management invited; everyone else applies (alyassi-app-apply.php) */
+function oay_reg_staff_only( $inv ) {
+	if ( '' === $inv ) { oay_acc_err( 'إنشاء الحسابات يتم بتقديم طلب — من صفحة تسجيل الدخول اضغط «تقديم طلب حساب» (حدّث التطبيق إذا لم يظهر)' ); }
+	if ( ! function_exists( 'oay_invite_get' ) || ! oay_invite_get( $inv ) ) { oay_acc_err( 'كود الدعوة غير صحيح أو مستخدم من قبل' ); }
+}
+const OAY_NO_ACC = 'لا يوجد حساب بهذا البريد — للشركات والمكاتب والوسطاء: قدّم طلب حساب من صفحة تسجيل الدخول';
 /** Step 1 of signing up: a 6-digit code sent to the e-mail (valid 15 minutes, 5 tries), so only real addresses get accounts. */
 function oay_acc_reg_code() {
 	oay_acc_limit( 'regcode', 6 );
-	$f = oay_acc_reg_fields();
-	$inv = oay_acc_arg( 'invite', 20 ); if ( '' !== $inv && ! oay_reg_invite_ok( $inv ) ) { oay_acc_err( 'كود الدعوة غير صحيح أو مستخدم من قبل' ); } $key = 'oay_regc_' . md5( $f['email'] );
+	$inv = oay_acc_arg( 'invite', 20 ); oay_reg_staff_only( $inv );
+	$f = oay_acc_reg_fields(); $key = 'oay_regc_' . md5( $f['email'] );
 	$old = get_transient( $key );
 	if ( is_array( $old ) && time() - (int) $old['t'] < 55 ) { oay_acc_err( 'انتظر دقيقة قبل طلب كود جديد' ); }
 	$code = (string) wp_rand( 100000, 999999 );
@@ -202,7 +208,7 @@ function oay_acc_reg_code() {
 	oay_acc_ok( array( 'sent' => true ) );
 }
 function oay_acc_register() {
-	oay_acc_limit( 'reg', 8 );
+	oay_acc_limit( 'reg', 8 ); oay_reg_staff_only( oay_acc_arg( 'invite', 20 ) );
 	$f = oay_acc_reg_fields(); $name = $f['name']; $email = $f['email']; $phone = $f['phone']; $pass = $f['pass'];
 	// step 2: the e-mail code
 	$key = 'oay_regc_' . md5( $email ); $c = get_transient( $key ); $code = preg_replace( '/\D/', '', oay_acc_arg( 'code', 10 ) );
@@ -241,7 +247,7 @@ function oay_acc_google_user( $credential ) {
 	$u = get_users( array( 'meta_key' => 'oay_google_sub', 'meta_value' => $g['sub'], 'number' => 1 ) );
 	$u = $u ? $u[0] : get_user_by( 'email', $g['email'] );
 	if ( $u && user_can( $u, 'edit_posts' ) && ! user_can( $u, 'manage_options' ) ) { /* staff accounts keep their own login */ }
-	if ( ! $u ) { $uid = oay_acc_new_user( $g['email'], isset( $g['name'] ) ? sanitize_text_field( $g['name'] ) : current( explode( '@', $g['email'] ) ), wp_generate_password( 24 ) ); $u = get_userdata( $uid ); }
+	if ( ! $u ) { return new WP_Error( 'noacc', OAY_NO_ACC ); }   // accounts are made by application only
 	update_user_meta( $u->ID, 'oay_google_sub', sanitize_text_field( $g['sub'] ) );
 	if ( ! empty( $g['picture'] ) && ! get_user_meta( $u->ID, 'oay_avatar_own', true ) && preg_match( '#^https://[a-z0-9.-]+\.googleusercontent\.com/#', $g['picture'] ) ) { update_user_meta( $u->ID, 'oay_avatar', esc_url_raw( $g['picture'] ) ); }
 	return $u;
@@ -289,11 +295,7 @@ function oay_acc_apple_user( $token, $name ) {
 	$sub = sanitize_text_field( $c['sub'] ); $email = strtolower( sanitize_email( (string) ( $c['email'] ?? '' ) ) );
 	$u = get_users( array( 'meta_key' => 'oay_apple_sub', 'meta_value' => $sub, 'number' => 1 ) ); $u = $u ? $u[0] : null;
 	if ( ! $u && $email && is_email( $email ) ) { $u = get_user_by( 'email', $email ); }
-	if ( ! $u ) {
-		if ( ! $email || ! is_email( $email ) ) { return new WP_Error( 'mail', 'لم يصلنا بريدك من Apple — من إعدادات الآيفون: Apple ID ← تسجيل الدخول باستخدام Apple، احذف التطبيق ثم حاول مرة أخرى' ); }
-		$nm = trim( sanitize_text_field( (string) $name ) ); if ( '' === $nm ) { $nm = false !== strpos( $email, 'privaterelay.appleid.com' ) ? 'مستخدم Apple' : current( explode( '@', $email ) ); }
-		$uid = oay_acc_new_user( $email, $nm, wp_generate_password( 24 ) ); if ( is_wp_error( $uid ) ) { return $uid; } $u = get_userdata( $uid );
-	}
+	if ( ! $u ) { return new WP_Error( 'noacc', OAY_NO_ACC ); }
 	update_user_meta( $u->ID, 'oay_apple_sub', $sub );
 	if ( $email ) { update_user_meta( $u->ID, 'oay_email_verified', 1 ); }
 	return $u;
@@ -569,7 +571,9 @@ function oay_plan_remove( $pid ) {
 	if ( (int) get_post_meta( $pid, '_oay_plan_added', true ) !== 1 ) { return; }
 	$slug = get_post_meta( $pid, '_oay_plan_slug', true ); $n = (string) get_post_meta( $pid, '_oay_land_number', true );
 	$i = oay_plan_plot( $slug, $n );
-	if ( $i && $i['listed'] ) { oay_plan_write( $i['proj'], function ( &$st ) use ( $n ) { unset( $st['plots'][ $n ] ); } ); }
+	// still as this ad wrote it: if the office has edited the plot since (price, status, plan of payment…), it is the office's and stays
+	$c = $i ? (array) $i['cur'] : array(); $same = 'av' === ( $c['s'] ?? '' ) && (int) ( $c['total'] ?? 0 ) === (int) get_post_meta( $pid, '_oay_price', true ) && ! array_diff( array_keys( array_filter( $c ) ), array( 's', 'total', 'ppf' ) );
+	if ( $i && $i['listed'] && $same ) { oay_plan_write( $i['proj'], function ( &$st ) use ( $n ) { unset( $st['plots'][ $n ] ); } ); }
 	delete_post_meta( $pid, '_oay_plan_added' ); update_post_meta( $pid, '_oay_plan_msg', 'أُزيلت من المخطط التفاعلي' );
 }
 add_action( 'transition_post_status', function ( $new, $old, $post ) {
