@@ -464,6 +464,19 @@ def update():
     """Make the next App Store version from asc/update.json, attach its build, fill What's New and review info, submit."""
     plan = json.loads(pathlib.Path('asc/update.json').read_text())
     ver, bno = plan['version'], plan['build']
+    # the reviewer must be able to sign in: try the demo account on the live site first (stop if it fails)
+    try:
+        lr = requests.post('https://omaralyassirealestate.com/wp-admin/admin-ajax.php?action=oay_acc_login',
+                           data=json.dumps({'email': os.environ['DEMO_EMAIL'].strip(), 'password': os.environ['DEMO_PASSWORD'], 'dev': 'asc-review-check'}),
+                           headers={'Content-Type': 'text/plain;charset=UTF-8'}, timeout=30)
+        lj = lr.json()
+    except Exception as ex:
+        print('!! demo sign-in check failed:', type(ex).__name__); return 1
+    lu = lj.get('user') or {}
+    print('demo sign-in:', 'ok' if lj.get('ok') and lj.get('token') else 'FAILED', '| need2fa', bool(lj.get('need2fa')),
+          '| admin', bool(lu.get('admin')), '| staff', bool(lu.get('staff')), '| banned', bool(lu.get('banned')), '| newPass', bool(lu.get('newPass')))
+    if not (lj.get('ok') and lj.get('token')) or lj.get('need2fa'):
+        print('!! demo account cannot sign in:', str(lj.get('error', ''))[:120]); return 1
     app = find_app()
     vs = versions(app)
     bs = builds(app)

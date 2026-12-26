@@ -1,0 +1,13 @@
+This update (1.0.197) changes the following from version 1.0.172, which was approved on Dec 21, 2026:
+
+1. Account creation: open self sign-up is removed. Accounts are meant for real-estate companies, offices and brokers. They apply in the app (sign-in screen > "تقديم طلب حساب" / Apply for an account: company name, phone, e-mail and trade licence); our team reviews the application and, when approved, creates the account and sends the sign-in details on WhatsApp. Staff join by invitation. Browsing projects, interactive plans and lands needs no account.
+2. Sign in with Apple ("Continue with Apple") and Google sign-in are still offered on the sign-in screen, for existing approved accounts. An Apple ID or Google account that is not linked to an approved account gets the message that no account exists, pointing to the application form. To review signed-in features, please use the demo account below.
+3. Account deletion is unchanged: More > Settings > Delete account (in-app), and the web page linked from the store listing.
+4. Members can change their password in the app (More > Edit profile > Password).
+5. New design for the home page, project cards and projects list. Project plan pictures are included in the app, so they show without a network connection.
+6. Land contact: "تواصل معنا" opens WhatsApp, plus a direct phone call. The viewing-booking form was removed. Enquiries are passed in turn to the company's sales lines.
+7. Staff-only tools (not visible to the demo account): visitors' land offers, review of account applications, team activity.
+
+The app has no in-app purchases and no payments. The screen recording, trade licence and the rest of the review information sent with earlier versions still apply, and we can send them again on request.
+
+Demo account (standard user, e-mail sign-in): see Sign-In Information.

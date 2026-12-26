@@ -1,3 +1,7 @@
-{"version": "1.0.172", "build": "172", "notes": "asc/notes-172.txt",
- "whats_new_ar": "• شكل جديد لكروت المشاريع: خريطة كل مشروع خلف صورته، وعلامة «جاهزة للبناء» على المشاريع الجاهزة\n• صفحة «عن الشركة» محدّثة: الأرقام تفتح واتساب مباشرة، والعنوان يفتح خريطة المكتب\n• تسجيل الدخول باستخدام Apple، وتسجيل الدخول بحساب جوجل\n• تسجيل الدخول على الآيفون يبقى محفوظًا بشكل أفضل",
- "whats_new_en": "New project cards with each project's map and a ready-to-build badge; updated About page with tappable contacts; Sign in with Apple and Google sign-in; more reliable sign-in on iPhone."}
+{
+ "version": "1.0.197",
+ "build": "197",
+ "notes": "asc/notes-197.txt",
+ "whats_new_ar": "• تصميم جديد للصفحة الرئيسية وكروت المشاريع وقائمة المشاريع، وصور المخططات تظهر حتى بدون إنترنت\n• «تواصل معنا» على الأراضي: واتساب أو اتصال مباشر\n• الحسابات الجديدة للشركات والمكاتب العقارية والوسطاء أصبحت بطلب حساب مرفق بالرخصة التجارية\n• تغيير كلمة المرور من داخل التطبيق\n• تحسينات وإصلاحات عامة",
+ "whats_new_en": "New design for the home page, project cards and projects list, with plan pictures that show offline; land contact by WhatsApp or a direct call; new accounts for real-estate companies, offices and brokers by application with a trade licence; change your password in the app; general improvements and fixes."
+}
