@@ -1,0 +1,22 @@
+mode: inspect
+app: 6832879677 عمر الياسي للعقارات
+version: c9d70ecc-b553-4bf9-8ddb-502d1e1b4f7a 1.0.197 WAITING_FOR_REVIEW WAITING_FOR_REVIEW 2026-12-25T19:42:47-08:00
+version: f884b226-a97b-4bbc-abdc-fd3ccaa557a8 1.0.172 READY_FOR_SALE READY_FOR_DISTRIBUTION 2026-12-20T23:23:31-08:00
+version: bef64f83-f538-4c91-90e6-3522eef25203 1.0.164 READY_FOR_SALE READY_FOR_DISTRIBUTION 2026-12-19T03:34:43-08:00
+version: cfd8d056-ba7f-4169-99cd-9d8c16aefc29 1.0.163 READY_FOR_SALE READY_FOR_DISTRIBUTION 2026-11-09T22:58:36-08:00
+editable version: c9d70ecc-b553-4bf9-8ddb-502d1e1b4f7a
+version build: eba508c6-227d-43af-9256-ffddcb5ec508 197
+review detail: d107e1a3-5ccb-44be-a634-92fa07d8fe62 {'contactFirstName': True, 'contactLastName': True, 'contactPhone': True, 'contactEmail': True, 'demoAccountName': True, 'demoAccountPassword': True, 'demoAccountRequired': True, 'notes': True}
+build: eba508c6-227d-43af-9256-ffddcb5ec508 short 1.0.197 build 197 VALID  2026-12-23T05:55:26-08:00
+build: e5cbaa9e-9f75-416d-9380-e82e3fd5db84 short 1.0.196 build 196 VALID  2026-12-23T05:01:05-08:00
+build: 3fbff83c-df2d-4105-839f-87bff83e3315 short 1.0.195 build 195 VALID  2026-12-23T04:52:39-08:00
+build: 996ebd0b-ec58-48f8-afb3-8bd8cbb82ba6 short 1.0.194 build 194 VALID  2026-12-23T00:33:13-08:00
+build: 5f932c21-5397-43f0-875a-e5d309774f03 short 1.0.192 build 192 VALID  2026-12-22T08:08:46-08:00
+submission: 99f574ff-12c9-4717-b873-0442551060c6 WAITING_FOR_REVIEW 2026-12-26T03:43:01.749Z
+   item: OTlmNTc0ZmYtMTJjOS00NzE3LWI4NzMtMDQ0MjU1MTA2MGM2fDZ8ODk4OTAyNjgw READY_FOR_REVIEW version c9d70ecc-b553-4bf9-8ddb-502d1e1b4f7a
+submission: 835c6c80-ac4d-4010-bfa5-43142f8eca4a COMPLETE 2026-12-21T07:23:49.75Z
+   item: ODM1YzZjODAtYWM0ZC00MDEwLWJmYTUtNDMxNDJmOGVjYTRhfDZ8ODk4MzgzMDg4 APPROVED version f884b226-a97b-4bbc-abdc-fd3ccaa557a8
+submission: dec28664-2279-4ee3-aa8c-8de5f9d36af8 COMPLETE 2026-12-19T11:34:59.935Z
+   item: ZGVjMjg2NjQtMjI3OS00ZWUzLWFhOGMtOGRlNWY5ZDM2YWY4fDZ8ODk4MjQxNDY1 APPROVED version bef64f83-f538-4c91-90e6-3522eef25203
+submission: 252c471b-8a3c-4003-bde2-d040c0b05415 COMPLETE 2026-12-16T09:56:42.627Z
+   item: MjUyYzQ3MWItOGEzYy00MDAzLWJkZTItZDA0MGMwYjA1NDE1fDZ8ODk0OTQ1MjQy APPROVED version cfd8d056-ba7f-4169-99cd-9d8c16aefc29
