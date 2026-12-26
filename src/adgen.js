@@ -725,6 +725,84 @@ function bhDraw(c, v, p, at) {
     icon('M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z', 1490, 1886, 3.3, '#FFFFFF');
   });
 }
+/* «قالب نهيان واتس أب» (4:3, the size of «قالب لين واتس أب»): Nahyan's navy and slate — the logo and the price band on top, the project,
+   the title and the details down the right side, the plan beside them, his WhatsApp number and the address in the footer */
+PZ_THEMES.bw = Object.assign({}, PZ_THEMES.bh, { name: 'قالب نهيان واتس أب', layout: 'bw', size: [1600, 1200] });
+function bwDraw(c, v, p, at) {
+  const NAVY = '#14304A', PALE = '#DCE3EA', RULE = '#9AA8B8', W = AD_W, H = AD_H, X = 912, CW = 636, CX = X + CW / 2;
+  { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.3, '#FFFFFF'); g.addColorStop(1, '#EEF1F5'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  const shade = () => { c.shadowColor = 'rgba(10,30,50,.25)'; c.shadowBlur = 14; c.shadowOffsetY = 5; };
+  at('logo', 60, 10, 290, 246, () => { const L = TH.logo; if (L && L.naturalWidth) { const k = Math.min(290 / L.naturalWidth, 246 / L.naturalHeight); c.drawImage(L, 205 - L.naturalWidth * k / 2, 133 - L.naturalHeight * k / 2, L.naturalWidth * k, L.naturalHeight * k); } });
+  c.fillStyle = RULE; c.fillRect(400, 44, 4, 176);
+  // the price on the slanted navy band
+  at('price', 456, 34, 1092, 200, () => {
+    c.save(); shade(); c.fillStyle = NAVY; c.beginPath(); c.moveTo(520, 34); c.lineTo(1516, 34); c.arcTo(1548, 34, 1547, 66, 32); c.lineTo(1537, 204); c.arcTo(1535, 234, 1503, 234, 30); c.lineTo(490, 234); c.arcTo(456, 234, 460, 200, 32); c.lineTo(478, 66); c.arcTo(484, 34, 520, 34, 32); c.closePath(); c.fill(); c.restore();
+    PZS = v.fsN; c.direction = isLatin(v.price) ? 'ltr' : 'rtl'; adFitV(c, v.price || 'للاستفسار', 1180, 48, 220, 620, 164, 800, '#FFFFFF', 'center'); c.direction = 'rtl';
+    c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(832, 66, 4, 136);
+    PZS = v.fsL; adFitV(c, 'سعر الأرض', 652, 66, 136, 290, 58, 800, '#FFFFFF', 'center'); adFitV(c, 'درهـــم', 652, 132, 200, 260, 54, 800, '#FFFFFF', 'center');
+  });
+  // the project on navy, the title on the pale band joined under it
+  at('title', X + 24, 378, CW - 48, 96, () => {
+    c.fillStyle = PALE; c.beginPath(); c.moveTo(X + 24, 370); c.lineTo(X + CW - 24, 370); c.lineTo(X + CW - 24, 446); c.arcTo(X + CW - 24, 474, X + CW - 52, 474, 28); c.lineTo(X + 52, 474); c.arcTo(X + 24, 474, X + 24, 446, 28); c.closePath(); c.fill();
+    PZS = v.fsT; adFitV(c, v.title, CX, 394, 466, CW - 100, 56, 800, NAVY, 'center');
+  });
+  at('proj', X, 262, CW, 122, () => {
+    c.save(); shade(); c.fillStyle = NAVY; box(c, X, 262, CW, 122, 30); c.fill(); c.restore();
+    PZS = v.fsT; adFitV(c, v.proj, CX, 270, 374, CW - 50, 92, 800, '#FFFFFF', 'center');
+  });
+  // the ownership line between two short rules
+  at('sub', X, 484, CW, 58, () => {
+    PZS = v.fsL; const px = adFitV(c, v.sub, CX, 488, 538, CW - 60, 40, 800, NAVY, 'center'); if (!px) return;
+    c.font = FD(800, px); const room = (CW - c.measureText(v.sub).width) / 2 - 18; c.fillStyle = RULE; if (room > 16) { c.fillRect(X, 512, room, 4); c.fillRect(X + CW - room, 512, room, 4); }
+  });
+  // the details, one pale pill under the other: the label over a rule-separated icon, the value beside it
+  const rows = v.mode !== 'cash'
+    ? [['المساحة', v.area, 'قدم مربع', 'area'], ['الدفعة المقدمة', v.down, 'درهم', 'wallet'], ['القسط', v.each, 'درهم', 'money', v.every], ['الأقساط', '', v.until, 'cal']]
+    : [['المساحة', v.area, 'قدم مربع', 'area'], ['التصريح', '', v.cap2, 'plan'], ['طريقة الدفع', '', v.pay, 'money']];
+  const R = rows.filter((r) => r[1] || (r[2] && r[2] !== 'درهم' && r[2] !== 'قدم مربع')), Y0 = 556, Y1 = 1014, gap = 14, h = Math.min(144, (Y1 - Y0 - gap * (R.length - 1)) / Math.max(1, R.length)), top = Y0 + (Y1 - Y0 - (h * R.length + gap * (R.length - 1))) / 2;
+  at('cards', X, top, CW, h * R.length + gap * Math.max(0, R.length - 1), () => R.forEach(([label, val, unit, ic, un2], i) => {
+    const y = top + i * (h + gap), m = y + h / 2, right = X + CW - 34;
+    c.fillStyle = PALE; box(c, X, y, CW, h, h / 2.8); c.fill();
+    c.save(); c.translate(X + 74, m); const sc = Math.min(1.2, h / 108); c.scale(sc, sc);
+    if (ic === 'plan') { c.strokeStyle = NAVY; c.lineWidth = 4; c.lineJoin = c.lineCap = 'round'; c.beginPath(); c.moveTo(-32, 32); c.lineTo(32, 32); c.moveTo(-22, 32); c.lineTo(-22, -30); c.lineTo(8, -30); c.lineTo(8, 32); c.moveTo(8, -8); c.lineTo(24, -8); c.lineTo(24, 32); c.stroke(); c.fillStyle = NAVY; [-18, -2, 14].forEach((q) => { c.fillRect(-14, q, 6, 8); c.fillRect(-3, q, 6, 8); }); } else adIcon(c, ic, 0, 0);
+    c.restore();
+    c.fillStyle = NAVY; c.fillRect(X + 142, y + h * 0.2, 4, h * 0.6);
+    PZS = v.fsL; const lp = adFitV(c, label, right, y + 6, y + h - 6, 210, 42, 800, NAVY, 'right'); c.font = FD(800, lp); const lw = c.measureText(label).width;
+    const L = X + 164, room = right - lw - 24 - L, cx = L + room / 2;
+    if (val) {
+      PZS = v.fsN; c.font = FD(800, Math.round(58 * PZS)); const want = c.measureText(val).width; PZS = v.fsL; c.font = FD(700, Math.round(34 * PZS)); const uw = Math.min(Math.max(c.measureText(unit).width, un2 ? c.measureText(un2).width * 0.88 : 0), room * 0.46), nw = Math.min(want, room - uw - 12), x = cx + (nw + 12 + uw) / 2;
+      PZS = v.fsN; c.direction = 'ltr'; adFitV(c, val, x, y + 8, y + h - 8, nw, 58, 800, NAVY, 'right'); c.direction = 'rtl';
+      PZS = v.fsL; if (un2) { adFitV(c, unit, x - nw - 12, y + 10, m + 2, uw + 2, 32, 700, NAVY, 'right'); adFitV(c, un2, x - nw - 12, m + 2, y + h - 10, uw + 2, 30, 700, NAVY, 'right'); }
+      else adFitV(c, unit, x - nw - 12, y + 14, y + h - 8, uw + 2, 34, 700, NAVY, 'right');
+    } else adFitV(c, unit, cx, y + 6, y + h - 6, room, 52, 800, NAVY, 'center');
+  }));
+  // the plan
+  { const MX = 52, MY = 262, mw = 830, mh = 752, o = v.o.map || [0, 0], h0 = ad.hits.length; c.save(); c.translate(o[0], o[1]);
+    adMap(c, p, MX, MY, mw, mh, v); ad.hits.slice(h0).forEach((t) => { t.x += o[0]; t.y += o[1]; }); c.restore();
+    ad.hits.push({ k: 'map', pan: 1, x: MX + o[0], y: MY + o[1], w: mw, h: mh }); }
+  // the footer: «للتواصل والاستفسار» and the address, the WhatsApp number on a light pill
+  c.fillStyle = NAVY; c.fillRect(0, 1044, W, H - 1044);
+  at('bar', 40, 1062, 700, 120, () => {
+    if (!v.phone) return;
+    c.fillStyle = '#F4F6F8'; box(c, 44, 1064, 690, 116, 58); c.fill();
+    c.fillStyle = NAVY; c.beginPath(); c.arc(102, 1122, 46, 0, 7); c.fill();
+    if (WA_GLYPH) { c.save(); c.translate(102 - 32, 1122 - 32); c.scale(64 / 24, 64 / 24); c.fillStyle = '#FFFFFF'; c.fill(WA_GLYPH); c.restore(); }
+    PZS = v.fsC; c.direction = 'ltr'; adFitV(c, v.phone, 436, 1074, 1172, 540, 88, 800, NAVY, 'center'); c.direction = 'rtl';
+  });
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(772, 1070, 4, 104);
+  at('more', 800, 1058, 748, 128, () => {
+    PZS = v.fsC; adFitV(c, 'للتواصل والاستفسار', 1548, 1056, 1116, 720, 50, 800, '#FFFFFF', 'right');
+    c.save(); c.translate(1502, 1126); c.scale(2.1, 2.1); c.fillStyle = PALE; c.fill(new Path2D('M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z')); c.restore();
+    adFitV(c, String(v.addr || '').replace('الشارقة شارع مليحة', 'الشارقة – شارع مليحة –'), 1494, 1124, 1180, 690, 42, 700, PALE, 'right');
+  });
+}
+const BW_PARTS = [['logo', 'الشعار'], ['price', 'شريط السعر'], ['proj', 'اسم المشروع'], ['title', 'العنوان'], ['sub', 'سطر التملّك'], ['cards', 'تفاصيل الأرض'], ['map', 'المخطط'], ['lab', 'بطاقة الموقع'], ['bar', 'رقم الواتساب'], ['more', 'سطر التواصل والعنوان']];
+const BW_FIELDS = [
+  ['price', 'سعر الأرض (درهم)'], ['proj', 'اسم المشروع'], ['title', 'العنوان'], ['sub', 'سطر التملّك'], ['area', 'المساحة (قدم مربع)'],
+  ['cap2', 'التصريح (مثلًا: أرضي + طابقين)', 'cash'], ['pay', 'طريقة الدفع', 'cash'],
+  ['down', 'الدفعة المقدمة (درهم)', 'inst'], ['each', 'قيمة القسط (درهم)', 'inst'], ['every', 'الفترة بين الأقساط (مثلًا: كل 4 شهور)', 'inst'], ['until', 'الأقساط (مثلًا: حتى 2029)', 'inst'],
+  ['label1', 'بطاقة الموقع على المخطط · السطر الأول'], ['label2', 'بطاقة الموقع على المخطط · السطر الثاني'], ['phone', 'رقم الواتساب (فارغ = يختفي)'], ['addr', 'العنوان'],
+];
 const AR = { navy: '#132440', gold: '#AE9A67', yellow: '#FEF631', red: '#FF3436', line: '#BFCADE' };
 function arArrow(c, tx, ty, K) {   // the black arrow with a white outline, coming up from the lower left to the plot
   c.save(); c.translate(tx, ty); c.rotate(Math.PI * 0.75); c.scale(K, K);
@@ -1369,6 +1447,7 @@ function drawAd(cv) {
   if (TH.layout === 'oy') { oyDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'ar') { arDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'bh') { bhDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
+  if (TH.layout === 'bw') { bwDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'wg') { wgDraw(c, v); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'wr') { wrDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'wa') { waDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
@@ -1526,7 +1605,7 @@ export function adgenPage(l, projects) {
 }
 
 function pzForm() {
-  const aya = layoutOf(ad.v.theme) === 'aya', oy = layoutOf(ad.v.theme) === 'oy', ar = layoutOf(ad.v.theme) === 'ar', wa = layoutOf(ad.v.theme) === 'wa', wr = layoutOf(ad.v.theme) === 'wr', wg = layoutOf(ad.v.theme) === 'wg', okT = allowed(), only = okT.length < 2;
+  const aya = layoutOf(ad.v.theme) === 'aya', oy = layoutOf(ad.v.theme) === 'oy', ar = layoutOf(ad.v.theme) === 'ar', wa = layoutOf(ad.v.theme) === 'wa', wr = layoutOf(ad.v.theme) === 'wr', wg = layoutOf(ad.v.theme) === 'wg', bw = layoutOf(ad.v.theme) === 'bw', okT = allowed(), only = okT.length < 2;
   const v = ad.v, f = ([k, l, m, area]) => `<label class="fld" data-m="${m || ''}"${m && m !== v.mode ? ' hidden' : ''}>${l}${area ? `<textarea data-k="${k}" rows="3">${esc(v[k])}</textarea>` : `<input type="text" data-k="${k}" value="${esc(v[k])}">`}</label>`;
   const slots = ['صورة المبنى', 'مخطط الأرض', 'شروط التخطيط'].map((t, i) => {
     const s = ad.img[i];
@@ -1548,7 +1627,7 @@ function pzForm() {
   const sv = ad.saved && ad.saved[v.theme];
   const html = (sv ? `<div class="pz-saved">${ei('bookmark')} تصميم محفوظ لهذا القالب · <span class="num">${esc(dmy(sv.t))}</span>${sv.by ? ' · ' + esc(sv.by) : ''}<span class="rowbtns"><button type="button" class="btn sm" data-pznew>بدء تصميم جديد</button><button type="button" class="btn sm danger" data-pzunsave>حذف المحفوظ</button></span></div>` : '') + `<p class="pz-tip">👆 اسحب أي نص على الصورة لتحريكه، وكبّره بإصبعين</p>%%TABS%%` + sec('th', only ? '١. نوع الدفع' : '١. القالب ونوع الدفع', `<div class="pz-th"${only ? ' hidden' : ''}>${Object.entries(PZ_THEMES).filter(([k]) => okT.includes(k)).map(([k, t]) => `<button type="button" data-pzth="${k}" class="${v.theme === k ? 'on' : ''}"><i style="background:${t.bar}"></i>${t.name}</button>`).join('')}</div>${EN_PROJ[ad.p.l.project] ? `<div class="seg pz-lang"><button type="button" data-pzlang="ar" class="${ad.lang === 'en' ? '' : 'on'}">عربي</button><button type="button" data-pzlang="en" class="${ad.lang === 'en' ? 'on' : ''}">English</button></div><p class="help">لغة البوست — النسخة الإنجليزية متاحة لمشاريع ${Object.values(EN_PROJ).length} فقط. تغيير اللغة يعيد الكتابة إلى نصها التلقائي.</p>` : ''}
     <div class="seg"${wg ? ' hidden' : ''}><button type="button" data-pzmode="cash" class="${v.mode === 'cash' ? 'on' : ''}">قالب الكاش</button><button type="button" data-pzmode="inst" class="${v.mode === 'inst' ? 'on' : ''}">قالب الأقساط</button></div>${wg ? `<h3>شكل التصميم</h3><div class="seg pz-wacol">${WG_STYLES.map(([k, l]) => `<button type="button" data-gst="${k}" class="${(v.gSt || '1') === k ? 'on' : ''}">${l}</button>`).join('')}</div><p class="help">التصاميم الخمسة كما هي، بأسماء المناطق مصحّحة. تقدر تضيف نص أو سهم من «أشكال إضافية».</p>` : ''}${wa ? `<h3>لون القالب</h3><div class="seg pz-wacol">${Object.entries(WA_COLS).map(([k, t]) => `<button type="button" data-wacol="${k}" class="${(v.wCol || 'gold') === k ? 'on' : ''}"><i style="background:linear-gradient(90deg,${t.rib[0]},${t.rib[1]})"></i>${t.name}</button>`).join('')}</div><label class="chk"><input type="checkbox" data-k="wLogo"${v.wLogo ? ' checked' : ''}> شعار الشركة</label>` : wr ? `<label class="chk"><input type="checkbox" data-k="wAv"${v.wAv !== false ? ' checked' : ''}> صورة المعلنة</label>` : ''}`, true)
-    + sec('tx', '٢. الكتابة والأسعار', `<label class="fld pz-ppf"${wg ? ' hidden' : ''}>سعر القدم (درهم) — يحسب الإجمالي تلقائياً<input type="text" inputmode="decimal" data-ppf value="${esc(v.ppf || '')}" placeholder="مثلاً 143"></label><p class="help" id="pzTot"${wg ? ' hidden' : ''}>${ppfHelp()}</p>${(aya ? (ad.v.theme === 'ayk' ? AYK_FIELDS : AYA_FIELDS) : oy ? OY_FIELDS : ar ? AR_FIELDS : wa ? WA_FIELDS : wr ? WR_FIELDS : wg ? WG_FIELDS : AD_FIELDS).map(f).join('')}
+    + sec('tx', '٢. الكتابة والأسعار', `<label class="fld pz-ppf"${wg ? ' hidden' : ''}>سعر القدم (درهم) — يحسب الإجمالي تلقائياً<input type="text" inputmode="decimal" data-ppf value="${esc(v.ppf || '')}" placeholder="مثلاً 143"></label><p class="help" id="pzTot"${wg ? ' hidden' : ''}>${ppfHelp()}</p>${(aya ? (ad.v.theme === 'ayk' ? AYK_FIELDS : AYA_FIELDS) : oy ? OY_FIELDS : ar ? AR_FIELDS : wa ? WA_FIELDS : wr ? WR_FIELDS : wg ? WG_FIELDS : bw ? BW_FIELDS : AD_FIELDS).map(f).join('')}
     ${oy ? `<p class="help">السطران الأبيضان خاصّان بكل مشروع (جاهز للبناء، تملّك حر للعرب أو لكل الجنسيات، البنية التحتية…)${ad.pl ? '' : ' — لم تُحدَّد بعد لهذا المشروع'}.</p>${H.isAdmin && H.isAdmin() ? `<button type="button" class="btn sm" data-pzpl>${ei('bookmark')} اجعل السطرين الأبيضين لكل بوستات مشروع ${esc(ad.p.l.projectName)}</button>` : ''}` : ''}
     <h3${wg ? ' hidden' : ''}>موقع القطعة في العنوان</h3>
     <div class="seg pz-side"${wg ? ' hidden' : ''}>${[['', 'عادية'], ['زاوية', 'زاوية'], ['سكة', 'سكة']].map(([k, l]) => `<button type="button" data-pzside="${k}" class="${(v.side || '') === k ? 'on' : ''}">${l}${ad.rawOk && (v.auto || '') === k ? ' ✓' : ''}</button>`).join('')}</div>
@@ -1556,8 +1635,8 @@ function pzForm() {
     <h3>نص البوست</h3><p class="help">يُنسخ تلقائياً عند «مشاركة» أو «حفظ الصورة» — الصقه مع الصورة في إنستقرام أو واتساب.</p>
     <textarea class="pz-cap" data-cap rows="8">${esc(capNow())}</textarea>
     <span class="rowbtns"><button type="button" class="btn sm" data-capcopy>${ei('doc')} نسخ النص</button><button type="button" class="btn sm" data-capreset>إرجاع النص التلقائي</button></span>`, false)
-    + (aya || oy || ar || wa || wr || wg ? '' : sec('im', '٣. الصور', `${slots}<p class="help">الصور التي تضيفها هنا للبوست فقط ولا تُرفع إلى الموقع. يمكنك اختيار صورة أو ملف PDF.</p>`, false))
-    + (wg ? '' : sec('mp', (aya || oy || ar || wa || wr || wg ? '٣' : '٤') + '. الخريطة والدبوس', `
+    + (aya || oy || ar || wa || wr || wg || bw ? '' : sec('im', '٣. الصور', `${slots}<p class="help">الصور التي تضيفها هنا للبوست فقط ولا تُرفع إلى الموقع. يمكنك اختيار صورة أو ملف PDF.</p>`, false))
+    + (wg ? '' : sec('mp', (aya || oy || ar || wa || wr || wg || bw ? '٣' : '٤') + '. الخريطة والدبوس', `
     <label>تكبير الخريطة<input type="range" data-k="zoom" min="0.5" max="3" step="0.1" value="${v.zoom}"></label>
     <label>حجم الدبوس <b class="num" data-fsv="pinK">${Math.round((v.pinK || 1) * 100)}%</b><input type="range" data-k="pinK" min="0.4" max="2.5" step="0.05" value="${v.pinK || 1}"></label>
     <label class="chk"><input type="checkbox" data-k="pin"${v.pin ? ' checked' : ''}> الدبوس</label>
@@ -1565,12 +1644,12 @@ function pzForm() {
     ${ar ? `<label class="chk"><input type="checkbox" data-k="rAv"${v.rAv ? ' checked' : ''}> صورة المعلن</label><label class="chk"><input type="checkbox" data-k="rLines"${v.rLines ? ' checked' : ''}> سطرا التملّك ومميزات الأرض</label>` : oy ? `<label class="chk"><input type="checkbox" data-k="oFlag"${v.oFlag ? ' checked' : ''}> خريطة الإمارات</label><label class="chk"><input type="checkbox" data-k="oLogo"${v.oLogo ? ' checked' : ''}> شعار الشركة</label><label class="chk"><input type="checkbox" data-k="oP1"${v.oP1 ? ' checked' : ''}> السطر الأسود الأول (جاهزة للبناء…)</label><label class="chk"><input type="checkbox" data-k="oP2"${v.oP2 ? ' checked' : ''}> السطر الأسود الثاني (التملّك)</label>${(() => { const nb = oyNeighbours(ad.p); return nb.length ? `<label class="fld">أرض ثانية ملاصقة (دائرتان على المخطط)<select data-k="o_two"><option value="">لا — أرض واحدة</option>${nb.map((q) => `<option value="${esc(q.n)}"${String(v.o_two) === q.n ? ' selected' : ''}>قطعة ${esc(q.n)}</option>`).join('')}</select></label>` : ''; })()}` : `<label class="chk"><input type="checkbox" data-k="lab"${v.lab ? ' checked' : ''}> بطاقة الموقع على الخريطة</label>`}
     <button type="button" class="btn sm" data-mapcenter>إرجاع الخريطة إلى القطعة</button>`, false))
     + sec('ex', '＋ أشكال إضافية' + (v.ex && v.ex.length ? ` (${v.ex.length})` : ''), exForm(v), !!(v.ex && v.ex.length))
-    + sec('fs', (wg ? '٣' : aya || oy || ar || wa || wr ? '٤' : '٥') + '. حجم الخط وأماكن العناصر', `<h3>حجم الخط</h3>
+    + sec('fs', (wg ? '٣' : aya || oy || ar || wa || wr || bw ? '٤' : '٥') + '. حجم الخط وأماكن العناصر', `<h3>حجم الخط</h3>
     ${[['fsT', 'العنوان واسم المشروع'], ['fsN', 'الأرقام والأسعار'], ['fsL', 'النصوص والعناوين الصغيرة'], ['fsC', 'سطر وشريط التواصل']].map(([k, l]) => `<label>${l} <b class="num" data-fsv="${k}">${Math.round(v[k] * 100)}%</b><input type="range" data-k="${k}" min="0.6" max="1.6" step="0.05" value="${v[k]}"></label>`).join('')}
     <button type="button" class="btn sm" data-fsreset>إرجاع أحجام الخط الأصلية</button>
     <h3>تحريك العناصر</h3>
     <p class="help">اسحب أي نص أو بطاقة على المعاينة مباشرة، وكبّره أو صغّره بإصبعين، أو اختر العنصر وحرّكه بالأسهم. السحب داخل الخريطة أو داخل صورة يحرّك ما بداخلها.</p>
-    <div class="pz-move"><select id="pzPart">${(aya ? AYA_PARTS : oy ? OY_PARTS : ar ? AR_PARTS : wa ? WA_PARTS : wr ? WR_PARTS : wg ? WG_PARTS : AD_PARTS).concat((v.ex || []).map((e, i) => ['ex' + i, (e.t === 'box' ? 'مربع نص ' : e.t === 'arrow' ? 'سهم ' : 'دائرة ') + (i + 1)])).map(([k, l]) => `<option value="${k}"${ad.sel === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    <div class="pz-move"><select id="pzPart">${(aya ? AYA_PARTS : oy ? OY_PARTS : ar ? AR_PARTS : wa ? WA_PARTS : wr ? WR_PARTS : wg ? WG_PARTS : bw ? BW_PARTS : AD_PARTS).concat((v.ex || []).map((e, i) => ['ex' + i, (e.t === 'box' ? 'مربع نص ' : e.t === 'arrow' ? 'سهم ' : 'دائرة ') + (i + 1)])).map(([k, l]) => `<option value="${k}"${ad.sel === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
       <div class="pz-arrows"><button type="button" class="btn" data-mv="0,-1" aria-label="فوق">▲</button><button type="button" class="btn" data-mv="1,0" aria-label="يمين">▶</button><button type="button" class="btn" data-mv="-1,0" aria-label="يسار">◀</button><button type="button" class="btn" data-mv="0,1" aria-label="تحت">▼</button></div>
       <span class="rowbtns"><button type="button" class="btn sm" data-mvreset>إرجاع مكانه</button><button type="button" class="btn sm" data-mvall>إرجاع كل الأماكن</button>${v.hide && Object.keys(v.hide).length ? `<button type="button" class="btn sm" data-unhide>إظهار العناصر المحذوفة (${Object.keys(v.hide).length})</button>` : ''}</span></div>`, false)
     + `<p class="help">يُحفظ على هذا الجهاز: القالب المختار، رقم كل قالب، والسطر تحت اسم المشروع وسطر التواصل والعنوان.</p>`;
@@ -1645,7 +1724,7 @@ function storyOf(src) {
   return cv;
 }
 /* ---------- every template at once: one picture per template the account may use, shared or saved together ---------- */
-const PZ_FILE = { wa: 'whatsapp', wr: 'leen-whatsapp', wi: 'leen-instagram', wg: 'leen-general', co: 'company', gr: 'ebada', pk: 'aya-aljabri', aya: 'aya-pink', oy: 'omar-alyassi', ar: 'abdulrahman' };
+const PZ_FILE = { wa: 'whatsapp', wr: 'leen-whatsapp', wi: 'leen-instagram', wg: 'leen-general', co: 'company', gr: 'ebada', pk: 'aya-aljabri', aya: 'aya-pink', oy: 'omar-alyassi', ar: 'abdulrahman', bh: 'nahyan', bw: 'nahyan-whatsapp' };
 function designFor(k) {   // the template's saved design, the open one, or a fresh one carrying the payment type and prices
   if (k === ad.v.theme) return ad.v;
   const sv = ad.saved && ad.saved[k]; if (sv) return keepArrow(Object.assign(adDefaults(ad.p), sv.v, { theme: k }));

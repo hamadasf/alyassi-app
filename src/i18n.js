@@ -457,6 +457,7 @@ const EN = {
   "🖼️ القوالب": "🖼️ Templates",
   "لا توجد صلاحيات بعد": "No permissions yet",
   "قالب نهيان الياسي": "Nahyan Al Yassi template",
+  "قالب نهيان واتس أب": "Nahyan WhatsApp template",
   "لا يوجد موظفون بعد.": "No staff yet.",
   "👥 اختيار موظف من المستخدمين": "👥 Pick a staff member from users",
   "لإضافة موظف: يسجّل حساباً في التطبيق، ثم افتح ملفه من «لوحة الإدارة ← المستخدمون» واختر صلاحياته.": "To add staff: they sign up in the app, then open their file from «Admin panel → Users» and choose permissions.",
