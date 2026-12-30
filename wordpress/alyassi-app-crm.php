@@ -111,6 +111,13 @@ function oay_lead_from_track( $uid, $ev ) {
 add_action( 'init', function () {
 	if ( ! wp_next_scheduled( 'oay_leads_daily' ) ) { wp_schedule_event( strtotime( 'tomorrow 04:00 UTC' ), 'daily', 'oay_leads_daily' ); }
 } );
+/** «تم التواصل» on an offer or a call-back request: the same person (their account, or the same phone) is no longer waiting in «متابعة العملاء» */
+function oay_lead_answered( $e ) {
+	$ids = array(); if ( ! empty( $e['uid'] ) ) { $ids[] = (int) $e['uid']; }
+	$ph = substr( preg_replace( '/\D/', '', (string) ( $e['phone'] ?? '' ) ), -9 );
+	if ( 9 === strlen( $ph ) ) { foreach ( get_users( array( 'meta_key' => 'oay_lead_last', 'fields' => 'ID', 'number' => 1000 ) ) as $id ) { if ( substr( preg_replace( '/\D/', '', (string) get_user_meta( $id, 'oay_phone', true ) ), -9 ) === $ph ) { $ids[] = (int) $id; } } }
+	foreach ( array_unique( $ids ) as $id ) { $l = oay_lead_get( $id ); if ( $l ) { $l['touched'] = oay_crm_ms(); update_user_meta( $id, 'oay_lead', $l ); } }
+}
 /** a client still open (new / following) whom nobody in the office has worked on for 2 days since they last showed interest */
 function oay_lead_stale( $l ) {
 	if ( ! $l || ! in_array( $l['status'], array( 'new', 'follow' ), true ) ) { return false; }
@@ -124,7 +131,10 @@ add_action( 'oay_leads_daily', function () {
 	$end = ( time() + DAY_IN_SECONDS ) * 1000; $per = array();
 	foreach ( get_users( array( 'meta_key' => 'oay_lead_last', 'number' => 1000 ) ) as $u ) {
 		$l = oay_lead_get( $u->ID ); if ( ! $l || ! in_array( $l['status'], array( 'new', 'follow' ), true ) ) { continue; }
-		$due = $l['next'] && $l['next'] <= $end; $stale = oay_lead_stale( $l ); if ( ! $due && ! $stale ) { continue; }
+		$due = $l['next'] && $l['next'] <= $end && (int) ( $l['touched'] ?? 0 ) < $l['next'];   // not the ones already worked on since that date
+		$stale = ! $due && oay_lead_stale( $l ) && (int) ( $l['nudged'] ?? 0 ) <= max( (int) ( $l['touched'] ?? 0 ), (int) $l['last'] );   // a waiting client is announced once, not every morning
+		if ( ! $due && ! $stale ) { continue; }
+		if ( $stale ) { $l['nudged'] = oay_crm_ms(); update_user_meta( $u->ID, 'oay_lead', $l ); }
 		$k = (int) ( $l['owner'] ?? 0 ); $per[ $k ] = $per[ $k ] ?? array( 'due' => 0, 'stale' => 0, 'names' => array() );
 		$per[ $k ][ $due ? 'due' : 'stale' ]++; if ( count( $per[ $k ]['names'] ) < 3 ) { $per[ $k ]['names'][] = $u->display_name; }
 	}
@@ -470,7 +480,7 @@ function oay_acc_adm_contacts() {
 	oay_acc_need_perm( 'leads' );
 	$log = get_option( 'oay_contacts', array() ); if ( ! is_array( $log ) ) { $log = array(); }
 	$done = oay_acc_arg( 'done', 30 );   // mark a call-back request as handled
-	if ( '' !== $done ) { foreach ( $log as &$x ) { if ( (string) $x['t'] === $done ) { $x['done'] = true; } } unset( $x ); update_option( 'oay_contacts', $log, false ); }
+	if ( '' !== $done ) { foreach ( $log as &$x ) { if ( (string) $x['t'] === $done ) { $x['done'] = true; oay_lead_answered( $x ); } } unset( $x ); update_option( 'oay_contacts', $log, false ); }
 	$k = oay_acc_arg( 'kind', 10 );
 	$items = array_values( array_filter( $log, function ( $x ) use ( $k ) { return ! $k || $k === $x['kind']; } ) );
 	$week = oay_crm_ms() - 7 * DAY_IN_SECONDS * 1000; $c = array( 'call' => 0, 'wa' => 0, 'form' => 0, 'sell' => 0 );

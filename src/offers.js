@@ -5,12 +5,12 @@ import { api, session } from './owner.js';
 let H = null;
 export function initOffers(h) { H = h; }
 export const isBoss = () => { const u = session.user(); return !!(u && (u.admin || u.role === 'mgr')); };
-let C = { items: [] };
+let C = { items: [], done: [] };
 const subs = new Set();
 export const onOffers = (f) => subs.add(f);
 export async function loadOffers(extra = {}) {
-  if (!isBoss()) { C = { items: [] }; return C; }
-  try { const j = await api('offers', extra); C = { items: j.items || [] }; subs.forEach((f) => { try { f(); } catch { /* a view gone */ } }); } catch { /* offline */ }
+  if (!isBoss()) { C = { items: [], done: [] }; return C; }
+  try { const j = await api('offers', extra); C = { items: (j.items || []).filter((x) => !x.done), done: j.done || [] }; subs.forEach((f) => { try { f(); } catch { /* a view gone */ } }); } catch { /* offline */ }
   return C;
 }
 export const offers = () => C.items;
@@ -72,17 +72,20 @@ export function offersPage() {
 }
 export function initOffersPage(pg, focus) {
   const box = pg.querySelector('#vofrs'), top = pg.querySelector('#voTop');
+  let old = false;   // «تم التواصل معهم»: closed until asked for
   const draw = () => {
     const un = offersUnread();
     top.innerHTML = C.items.length ? `<span>${C.items.length} عرض${un ? ` · <b>${un} غير مقروء</b>` : ''}</span>${un ? '<button class="vo-rall" data-voall>تحديد الكل كمقروء</button>' : ''}` : '';
-    box.innerHTML = C.items.length ? C.items.map(offerCard).join('') : '<div class="cempty">لا توجد عروض من الزوار بعد</div>';
+    box.innerHTML = C.items.length ? C.items.map(offerCard).join('') : '<div class="cempty">لا توجد عروض جديدة من الزوار</div>';
+    if (C.done.length) box.innerHTML += `<button class="vo-all vo-old" data-voold>${old ? 'إخفاء' : 'عرض'} ما تم التواصل معه (${C.done.length})</button>${old ? C.done.map(offerCard).join('') : ''}`;
   };
   draw();
   loadOffers(focus ? { read: String(focus) } : {}).then(() => { draw(); if (focus) { const el = pg.querySelector('#vo-' + focus); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('focus'); } } });
   pg.addEventListener('click', async (e) => {
     if (e.target.closest('[data-voall]')) { e.stopPropagation(); C.items.forEach((x) => { x.read = true; }); draw(); await loadOffers({ readall: '1' }); draw(); H.toast('تم تحديد الكل كمقروء ✓'); return; }
+    if (e.target.closest('[data-voold]')) { e.stopPropagation(); old = !old; draw(); return; }
     const b = e.target.closest('[data-vodone]');
-    if (b) { e.stopPropagation(); b.disabled = true; await loadOffers({ done: b.dataset.vodone, read: b.dataset.vodone }); draw(); H.toast('تم ✓'); return; }
+    if (b) { e.stopPropagation(); b.disabled = true; await loadOffers({ done: b.dataset.vodone, read: b.dataset.vodone }); draw(); H.toast('تم التواصل ✓ — أُزيل من القائمة'); return; }
     const c = e.target.closest('[data-voread]');
     if (c && c.classList.contains('unread')) { readOffer(c.dataset.voread); c.classList.remove('unread'); const d = c.querySelector('.vo-dot'); if (d) d.remove(); }
   });

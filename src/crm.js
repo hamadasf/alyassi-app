@@ -159,7 +159,7 @@ export async function initLead(pg, id) {
     el.innerHTML = `<div class="ccard lcard">${avatar(u)}<div><b class="notr">${esc(shownName(u))} ${u.verified ? I.verified : ''}</b><span dir="ltr">${esc(ph || u.email)}</span></div></div>
       <div class="lbtns">${ph ? `<a class="btn ghost" href="tel:${esc(ph)}">${ei('phone')} اتصال</a><a class="btn wa" href="${esc(waUrl(ph))}" data-ext>${I.wa} واتساب</a>` : ''}
         ${can('chats') ? `<button class="btn primary" data-chat="${u.id}">${ei('chat')} محادثة</button>` : ''}<button class="btn ghost" data-prof="${u.id}">${ei('user')} الملف</button><button class="btn ghost" data-apush="${u.id}">${ei('bell')} إشعار له</button></div>
-      <div class="lowner">${u.stale ? '<em class="lstale">⏰ بانتظار الرد منذ يومين</em>' : ''}<span>${ei('user')} المسؤول: <b class="notr">${esc(u.ownerName || 'لا أحد بعد')}</b></span>${u.owner && u.owner === ((session.user() || {}).id) ? '' : '<button class="btn sm ghost" data-mine>أنا المسؤول</button>'}</div>
+      <div class="lowner">${u.stale ? '<em class="lstale">⏰ بانتظار الرد منذ يومين</em><button class="btn sm primary" data-ldone>✓ تم التواصل</button>' : ''}<span>${ei('user')} المسؤول: <b class="notr">${esc(u.ownerName || 'لا أحد بعد')}</b></span>${u.owner && u.owner === ((session.user() || {}).id) ? '' : '<button class="btn sm ghost" data-mine>أنا المسؤول</button>'}</div>
       <div class="ccard"><h4 class="lh">الحالة</h4><div class="lstates">${Object.entries(ST).map(([k, v]) => `<button class="${l.status === k ? 'on ' : ''}${k}" data-st="${k}">${v}</button>`).join('')}</div>
         <h4 class="lh">موعد المتابعة</h4><div class="lnext"><input type="date" id="lnext" value="${l.next ? new Date(l.next).toISOString().slice(0, 10) : ''}">
           <button data-nd="1">غداً</button><button data-nd="3">بعد 3 أيام</button><button data-nd="7">أسبوع</button>${l.next ? '<button data-nd="0">إلغاء</button>' : ''}</div>
@@ -190,6 +190,7 @@ export async function initLead(pg, id) {
     else if (t.dataset.apush) { e.stopPropagation(); H.pushPage('apush', 'user:' + t.dataset.apush + ':' + (j.user.name || '')); }
   });
   // a call / WhatsApp from here counts as working on the client (stops the «بانتظار الرد» reminder)
+  el.addEventListener('click', (e) => { if (e.target.closest('[data-ldone]')) save({}, 'تم التواصل ✓'); });
   el.addEventListener('click', (e) => { if (e.target.closest('a[href^="tel:"], a.wa')) api('adm_lead_save', { id }).catch(() => {}); }, true);
   el.addEventListener('change', (e) => { if (e.target.id === 'lnext' && e.target.value) save({ next: new Date(e.target.value + 'T09:00:00').getTime(), status: j.lead.status === 'new' ? 'follow' : j.lead.status }, 'تم ضبط موعد المتابعة ✓'); });
 }

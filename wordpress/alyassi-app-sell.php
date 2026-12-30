@@ -18,8 +18,11 @@ function oay_acc_offers() {
 	$me = oay_acc_need_user(); if ( ! oay_boss( $me ) ) { oay_acc_err( 'غير مسموح', 403 ); }
 	$log = get_option( 'oay_contacts', array() ); if ( ! is_array( $log ) ) { $log = array(); }
 	$done = oay_acc_arg( 'done', 30 );
-	if ( '' !== $done ) { foreach ( $log as &$x ) { if ( 'sell' === ( $x['kind'] ?? '' ) && (string) $x['t'] === $done ) { $x['done'] = true; $x['doneBy'] = $me->display_name; } } unset( $x ); update_option( 'oay_contacts', $log, false ); }
-	$items = array_slice( array_values( array_filter( $log, function ( $x ) { return 'sell' === ( $x['kind'] ?? '' ); } ) ), 0, 100 );
+	if ( '' !== $done ) { foreach ( $log as &$x ) { if ( 'sell' === ( $x['kind'] ?? '' ) && (string) $x['t'] === $done ) { $x['done'] = true; $x['doneBy'] = $me->display_name; if ( function_exists( 'oay_lead_answered' ) ) { oay_lead_answered( $x ); } } } unset( $x ); update_option( 'oay_contacts', $log, false ); }
+	// «تم التواصل» takes an offer off the list; it is kept apart («done») for whoever wants to look back
+	$all = array_values( array_filter( $log, function ( $x ) { return 'sell' === ( $x['kind'] ?? '' ); } ) );
+	$items = array_slice( array_values( array_filter( $all, function ( $x ) { return empty( $x['done'] ); } ) ), 0, 100 );
+	$old = array_slice( array_values( array_filter( $all, function ( $x ) { return ! empty( $x['done'] ); } ) ), 0, 50 );
 	// each member reads them on his own: one opened, or all at once
 	$rd = get_user_meta( $me->ID, 'oay_offers_read', true ); $rd = is_array( $rd ) ? $rd : array();
 	$one = preg_replace( '/\D/', '', oay_acc_arg( 'read', 20 ) );
@@ -28,7 +31,8 @@ function oay_acc_offers() {
 	if ( '' !== $one || '1' === oay_acc_arg( 'readall', 2 ) ) { $rd = array_slice( array_values( array_unique( $rd ) ), -300 ); update_user_meta( $me->ID, 'oay_offers_read', $rd ); }
 	$set = array_flip( $rd );
 	foreach ( $items as &$x ) { $x['read'] = isset( $set[ (string) $x['t'] ] ); } unset( $x );
-	oay_acc_ok( array( 'items' => $items ) );
+	foreach ( $old as &$x ) { $x['read'] = true; } unset( $x );
+	oay_acc_ok( array( 'items' => $items, 'done' => $old ) );
 }
 
 function oay_sell_photo( $b64 ) {   // one resized photo from the phone → a file in uploads (not a media library item)
