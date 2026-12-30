@@ -1,7 +1,7 @@
 {
- "version": "1.0.197",
- "build": "197",
- "notes": "asc/notes-197.txt",
- "whats_new_ar": "• تصميم جديد للصفحة الرئيسية وكروت المشاريع وقائمة المشاريع، وصور المخططات تظهر حتى بدون إنترنت\n• «تواصل معنا» على الأراضي: واتساب أو اتصال مباشر\n• الحسابات الجديدة للشركات والمكاتب العقارية والوسطاء أصبحت بطلب حساب مرفق بالرخصة التجارية\n• تغيير كلمة المرور من داخل التطبيق\n• تحسينات وإصلاحات عامة",
- "whats_new_en": "New design for the home page, project cards and projects list, with plan pictures that show offline; land contact by WhatsApp or a direct call; new accounts for real-estate companies, offices and brokers by application with a trade licence; change your password in the app; general improvements and fixes."
+ "version": "1.0.209",
+ "build": "209",
+ "notes": "asc/notes-209.txt",
+ "whats_new_ar": "• أدوات جديدة لفريق العمل: إنشاء حسابات الموظفين مباشرة، وتغيير رقم الجوال، وإرسال كلمة مرور جديدة على الواتساب\n• قوالب تصميم جديدة للبوستات\n• متابعة أسرع لعروض الأراضي من الزوار\n• تحسينات وإصلاحات عامة",
+ "whats_new_en": "New tools for the office team: create staff accounts directly, change a member's mobile number and send a new password on WhatsApp; new post-design templates; quicker follow-up of visitors' land offers; general improvements and fixes."
 }
