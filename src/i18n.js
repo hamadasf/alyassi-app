@@ -459,6 +459,7 @@ const EN = {
   "قالب نهيان الياسي": "Nahyan Al Yassi template",
   "قالب نهيان واتس أب": "Nahyan WhatsApp template",
   "قالب سمر إنستجرام": "Samar Instagram template",
+  "المستخدمون وكلمات المرور": "Users & passwords",
   "قالب سمر الذهبي": "Samar gold template",
   "لا يوجد موظفون بعد.": "No staff yet.",
   "👥 اختيار موظف من المستخدمين": "👥 Pick a staff member from users",

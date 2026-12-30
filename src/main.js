@@ -1566,6 +1566,7 @@ document.addEventListener('click', (e) => {
   if (ds.repad) { reportAd(ds.repad).then((ok) => { if (ok) closeTop(); }); return; }
   if (ds.blockadv) { blockAdv(ds.blockadv).then((ok) => { if (ok) closeTop(); }); return; }
   if (ds.blocked !== undefined) { pushPage('blocked'); return; }
+  if (ds.admusers !== undefined) { admTab('users'); pushPage('admin'); return; }
   if (ds.admrep !== undefined) { admTab('reports'); pushPage('admin'); return; }
   if (ds.askad) {
     const o = ownerLands().find((x) => String(x.id) === ds.askad);

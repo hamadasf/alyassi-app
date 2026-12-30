@@ -326,6 +326,7 @@ export function toolsPage() {
       t(can('report'), I.doc, 'التقرير الأسبوعي', 'data-report'),
       t(can('listings') || can('report'), I.chart, 'إحصائيات الإعلانات', 'data-mystats'),
       t(!!u.admin, I.verified, 'الموظفون والصلاحيات', 'data-staff'),
+      t(!!u.admin, I.users || I.user, 'المستخدمون وكلمات المرور', 'data-admusers'),
       t(!!u.admin || u.role === 'mgr', I.users || I.user, 'نشاط الفريق', 'data-team'),
       t(!!u.admin, I.doc, 'سجل العمليات', 'data-audit'),
       t(!!u.admin, I.shield, 'النسخ الاحتياطية', 'data-backups'),
