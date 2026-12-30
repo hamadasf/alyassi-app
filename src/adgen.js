@@ -803,72 +803,75 @@ const BW_FIELDS = [
   ['down', 'الدفعة المقدمة (درهم)', 'inst'], ['each', 'قيمة القسط (درهم)', 'inst'], ['every', 'الفترة بين الأقساط (مثلًا: كل 4 شهور)', 'inst'], ['until', 'الأقساط (مثلًا: حتى 2029)', 'inst'],
   ['label1', 'بطاقة الموقع على المخطط · السطر الأول'], ['label2', 'بطاقة الموقع على المخطط · السطر الثاني'], ['phone', 'رقم الواتساب (فارغ = يختفي)'], ['addr', 'العنوان'],
 ];
-/* «قالب سمر إنستجرام» (4:5): evening colours — espresso, amber and warm white. The plan fills the top of the post, the project hangs
-   from the top edge, the price stands in an amber moon where the plan meets the details, and Samar's name and number close the post */
-PZ_THEMES.sm = Object.assign({}, PZ_THEMES.co, { name: 'قالب سمر إنستجرام', layout: 'sm', size: [1600, 2000], bar: '#F2A047', bg: '#FCF8F2', ink: '#38241C', who: 'سمر فايز' });
-function smPin(c, x, y, K) {   // an espresso drop with an amber eye, its tip at (x, y)
-  c.save(); c.translate(x, y); c.scale(K, K); c.shadowColor = 'rgba(40,20,10,.4)'; c.shadowBlur = 14; c.shadowOffsetY = 5;
-  c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-16, -34, -56, -62, -56, -104); c.arc(0, -104, 56, Math.PI, 0); c.bezierCurveTo(56, -62, 16, -34, 0, 0); c.closePath(); c.fillStyle = '#38241C'; c.fill();
-  c.shadowColor = 'transparent'; c.lineWidth = 6; c.strokeStyle = '#FFFFFF'; c.stroke(); c.fillStyle = '#F2A047'; c.beginPath(); c.arc(0, -104, 25, 0, 7); c.fill(); c.restore();
+/* «قالب سمر إنستجرام» (4:5), after the design the office sent: white and blush with mauve and wine — the logo and the project on a white
+   head, the plan (toned to cream) in a mauve frame, the price card, the details between thin rules, Samar's name and number on a mauve band */
+PZ_THEMES.sm = Object.assign({}, PZ_THEMES.co, { name: 'قالب سمر إنستجرام', layout: 'sm', size: [1600, 2000], bar: '#A5738B', bg: '#FDF8F6', ink: '#4A1A30', who: 'سمر فايز', phone: '0501888132' });
+const FS = (w, px) => w + ' ' + px + 'px OYS, "Noto Serif", "Times New Roman", serif';   // the serif figures of the price
+function smPin(c, x, y, K) {   // a wine drop with a blush eye, its tip at (x, y)
+  c.save(); c.translate(x, y); c.scale(K, K); c.shadowColor = 'rgba(74,26,48,.35)'; c.shadowBlur = 12; c.shadowOffsetY = 5;
+  c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-14, -34, -48, -56, -48, -92); c.arc(0, -92, 48, Math.PI, 0); c.bezierCurveTo(48, -56, 14, -34, 0, 0); c.closePath();
+  c.lineJoin = 'round'; c.lineWidth = 10; c.strokeStyle = '#FFFFFF'; c.stroke(); c.shadowColor = 'transparent';
+  const g = c.createLinearGradient(-48, -140, 48, 0); g.addColorStop(0, '#94485F'); g.addColorStop(1, '#6A2440'); c.fillStyle = g; c.fill(); c.fillStyle = '#F6DEE3'; c.beginPath(); c.arc(0, -92, 21, 0, 7); c.fill(); c.restore();
 }
 function smDraw(c, v, p, at) {
-  const INK = '#38241C', AMB = '#F2A047', PAPER = '#FCF8F2', SOFT = '#7C5F50', RULE = '#E3D3C3', W = AD_W, H = AD_H, MH = 1230;
+  const WINE = '#4A1A30', DEEP = '#6A2C48', MAUVE = '#8E5872', LINE = '#D2AFC4', W = AD_W, H = AD_H;
   if (v.s_name === undefined) { v.s_name = 'سمر فايز'; v.s_role = 'مستشارتك العقارية'; }
-  // the plan, edge to edge
-  const k = 2.6 * (+v.zoom || 1), fx = 900, fy = 670, x0 = p.c[0] - fx / k - (+v.mx || 0) / k, y0 = p.c[1] - fy / k - (+v.my || 0) / k, K = +v.pinK || 1;
-  c.save(); c.beginPath(); c.rect(0, 0, W, MH); c.clip(); c.fillStyle = '#EADFCB'; c.fillRect(0, 0, W, MH); c.save(); c.scale(k, k); c.translate(-x0, -y0);
-  drawPlan(c, x0, y0, x0 + W / k, y0 + MH / k, k);
-  const path = paintPlots(c, () => false, 4.2); path(p); c.lineJoin = 'round'; c.fillStyle = AMB; c.fill(); c.lineWidth = 9 / k; c.strokeStyle = INK; c.stroke();
-  c.save(); c.translate(p.c[0], p.c[1]); c.rotate(p.r * Math.PI / 180); c.direction = 'ltr'; { let e = 1e9; (p.p || []).forEach((q) => { e = Math.min(e, Math.hypot(q[0] - p.c[0], q[1] - p.c[1])); }); const f = Math.max(4.6, e < 1e9 ? e * 0.42 : 0); txt(c, p.n, 0, f * 0.36, FD(800, f), INK, 'center'); } c.restore(); c.restore();
-  const sx = (p.c[0] - x0) * k, sy = (p.c[1] - y0) * k; let top = sy; (p.p || []).forEach((q) => { top = Math.min(top, (q[1] - y0) * k); });
-  if (v.pin) smPin(c, sx, top + 12 * K, K);
-  c.restore(); c.direction = 'rtl';
-  ad.hits.push({ k: 'map', pan: 1, x: 0, y: 0, w: W, h: 1100 });
-  // the paper, rising to the right in one long curve with an amber edge
-  const curve = () => { c.beginPath(); c.moveTo(-20, 1210); c.bezierCurveTo(420, 1210, 900, 1130, W + 20, 1096); };
-  curve(); c.lineTo(W + 20, H); c.lineTo(-20, H); c.closePath(); c.fillStyle = PAPER; c.fill(); curve(); c.lineWidth = 12; c.strokeStyle = AMB; c.stroke();
-  const hang = (x, w, h, r, fill) => { c.save(); c.shadowColor = 'rgba(40,20,10,.3)'; c.shadowBlur = 24; c.shadowOffsetY = 8; c.fillStyle = fill; box(c, x, -60, w, h + 60, r); c.fill(); c.restore(); };
-  at('logo', 60, 0, 340, 296, () => { hang(60, 340, 296, 44, '#FFFFFF'); const L = TH.logo; if (L && L.naturalWidth) { const q = Math.min(292 / L.naturalWidth, 250 / L.naturalHeight); c.drawImage(L, 230 - L.naturalWidth * q / 2, 148 - L.naturalHeight * q / 2, L.naturalWidth * q, L.naturalHeight * q); } });
-  c.fillStyle = INK; at('head', 450, 0, 1090, 296, () => hang(450, 1090, 296, 44, INK));
-  PZS = v.fsT; at('title', 500, 34, 990, 74, () => adFitV(c, v.title, 995, 36, 106, 980, 58, 700, AMB, 'center'));
-  at('proj', 500, 112, 990, 156, () => adFitV(c, v.proj, 995, 116, 266, 980, 132, 800, '#FFFFFF', 'center'));
-  // the price in the moon
-  at('price', 66, 852, 508, 508, () => {
-    const cx = 320, cy = 1106;
-    c.save(); c.shadowColor = 'rgba(40,20,10,.35)'; c.shadowBlur = 30; c.shadowOffsetY = 10; c.fillStyle = PAPER; c.beginPath(); c.arc(cx, cy, 254, 0, 7); c.fill(); c.restore();
-    c.fillStyle = AMB; c.beginPath(); c.arc(cx, cy, 236, 0, 7); c.fill();
-    PZS = v.fsL; adFitV(c, v.mode === 'inst' ? v.w_c3tI : v.w_c3t, cx, 948, 1012, 330, 48, 700, INK, 'center');
-    PZS = v.fsN; c.direction = isLatin(v.price) ? 'ltr' : 'rtl'; adFitV(c, v.price || 'للاستفسار', cx, 1026, 1158, 396, 116, 800, INK, 'center'); c.direction = 'rtl';
-    PZS = v.fsL; if (v.price) adFitV(c, 'درهم', cx, 1170, 1236, 300, 54, 800, INK, 'center');
+  c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, 293);
+  at('logo', 80, 18, 280, 252, () => { const L = TH.logo; if (L && L.naturalWidth) { const q = Math.min(300 / L.naturalWidth, 252 / L.naturalHeight); c.drawImage(L, 220 - L.naturalWidth * q / 2, 144 - L.naturalHeight * q / 2, L.naturalWidth * q, L.naturalHeight * q); } });
+  c.fillStyle = LINE; box(c, 429, 50, 5, 194, 2); c.fill();
+  PZS = v.fsT; at('title', 480, 30, 1040, 84, () => adFitV(c, v.title, 1500, 32, 112, 1010, 68, 700, MAUVE, 'right'));
+  at('proj', 480, 126, 1040, 132, () => adFitV(c, v.proj, 1500, 128, 256, 1010, 108, 800, WINE, 'right'));
+  // the plan, toned to cream, in its frame
+  const MX = 47, MY = 333, MW = 1506, MH = 717, o = v.o.map || [0, 0];
+  c.save(); c.translate(o[0], o[1]);
+  const k = 2.4 * (+v.zoom || 1), fx = MW * 0.545, fy = MH * 0.44, x0 = p.c[0] - fx / k - (+v.mx || 0) / k, y0 = p.c[1] - fy / k - (+v.my || 0) / k, K = +v.pinK || 1;
+  c.save(); c.beginPath(); c.rect(MX, MY, MW, MH); c.clip(); c.fillStyle = '#FBF4F0'; c.fillRect(MX, MY, MW, MH);
+  c.translate(MX, MY); c.save(); c.scale(k, k); c.translate(-x0, -y0); drawPlan(c, x0, y0, x0 + MW / k, y0 + MH / k, k); c.restore();
+  c.save(); c.globalCompositeOperation = 'color'; c.fillStyle = '#E8DAD1'; c.fillRect(0, 0, MW, MH); c.globalCompositeOperation = 'screen'; c.fillStyle = '#665C58'; c.fillRect(0, 0, MW, MH); c.restore();
+  c.save(); c.scale(k, k); c.translate(-x0, -y0);
+  const path = paintPlots(c, () => false, 4.2); path(p); c.lineJoin = 'miter'; c.fillStyle = '#EFBAC8'; c.fill(); c.lineWidth = 8 / k; c.strokeStyle = WINE; c.stroke();
+  c.translate(p.c[0], p.c[1]); c.rotate(p.r * Math.PI / 180); c.direction = 'ltr'; { let e = 1e9; (p.p || []).forEach((q) => { e = Math.min(e, Math.hypot(q[0] - p.c[0], q[1] - p.c[1])); }); const f = Math.max(4.6, e < 1e9 ? e * 0.42 : 0); txt(c, p.n, 0, f * 0.36, FD(800, f), WINE, 'center'); }
+  c.restore();
+  let top = 1e9; (p.p || []).forEach((q) => { top = Math.min(top, (q[1] - y0) * k); }); if (top > 1e8) top = (p.c[1] - y0) * k;
+  if (v.pin) smPin(c, (p.c[0] - x0) * k, top + 14 * K, K);
+  c.restore(); c.lineWidth = 6; c.strokeStyle = '#A0688A'; c.strokeRect(MX, MY, MW, MH); c.restore(); c.direction = 'rtl';
+  ad.hits.push({ k: 'map', pan: 1, x: MX + o[0], y: MY + o[1], w: MW, h: MH });
+  // the price beside the ownership, on a white card
+  c.save(); c.shadowColor = 'rgba(106,44,72,.08)'; c.shadowBlur = 24; c.shadowOffsetY = 4; c.fillStyle = '#FFFFFF'; box(c, 20, 1092, 1560, 292, 32); c.fill(); c.restore();
+  c.fillStyle = MAUVE; c.fillRect(767, 1142, 3, 186);
+  at('price', 60, 1106, 674, 262, () => {
+    const cx = 397, t = v.mode === 'inst' ? v.w_c3tI : v.w_c3t;
+    PZS = v.fsL; if (t) { c.font = FD(700, Math.round(46 * PZS)); const pw = Math.min(640, Math.max(400, c.measureText(t).width + 120)); c.fillStyle = '#E5D3E0'; box(c, cx - pw / 2, 1108, pw, 68, 34); c.fill(); adFitV(c, t, cx, 1114, 1170, pw - 50, 46, 700, WINE, 'center'); }
+    const lat = isLatin(v.price); PZS = v.fsN; c.direction = lat ? 'ltr' : 'rtl'; adFitV(c, v.price || 'للاستفسار', cx, 1190, 1300, 650, 122, 800, DEEP, 'center', v.price && lat ? FS : FD); c.direction = 'rtl';
+    PZS = v.fsL; if (v.price) adFitV(c, 'درهـم', cx, 1306, 1364, 300, 52, 800, WINE, 'center');
   });
-  // the ownership and the project's own line, beside the moon
-  PZS = v.fsL; at('sub', 620, 1186, 920, 82, () => adFitV(c, v.sub, 1540, 1188, 1266, 910, 60, 800, INK, 'right'));
-  at('rib', 620, 1274, 920, 66, () => adFitV(c, v.w_rib, 1540, 1276, 1338, 910, 46, 500, SOFT, 'right'));
+  PZS = v.fsL; at('sub', 800, 1150, 760, 88, () => adFitV(c, v.sub, 1182, 1152, 1236, 736, 64, 800, WINE, 'center'));
+  at('rib', 800, 1246, 760, 76, () => adFitV(c, v.w_rib, 1182, 1248, 1320, 736, 52, 600, '#A0688A', 'center'));
   // the details: columns between thin rules
   const rows = (v.mode !== 'cash'
     ? [['المساحة', v.area, 'قدم مربع'], ['الدفعة المقدمة', v.down, 'درهم'], ['القسط', v.each, 'درهم', v.every], ['الأقساط', v.until, v.nInst ? (v.nInst === 1 ? 'قسط واحد' : v.nInst === 2 ? 'قسطان' : v.nInst + ' أقساط') : '']]
     : [['المساحة', v.area, 'قدم مربع'], ['التصريح', v.cap2, ''], ['طريقة الدفع', v.pay, '']]).filter((r) => r[1]);
-  const n = Math.max(1, rows.length), cw = 1480 / n;
-  at('cards', 60, 1400, 1480, 246, () => rows.forEach(([t, val, u, u2], i) => {
-    const cx = 1540 - cw * (i + 0.5), w = cw - 44, one = !u && !u2;
-    if (i) { c.fillStyle = RULE; c.fillRect(1540 - cw * i - 2, 1416, 4, 214); }
-    PZS = v.fsL; adFit(c, t, cx, 1448, w, 42, 500, SOFT, 'center');
-    PZS = v.fsN; c.direction = isLatin(val) ? 'ltr' : 'rtl'; adFitV(c, val, cx, 1470, one ? 1610 : 1568, w, n > 3 ? 74 : 86, 800, INK, 'center'); c.direction = 'rtl';
-    PZS = v.fsL; if (!one) adFit(c, [u, u2].filter(Boolean).join(' '), cx, 1616, w, 40, 600, SOFT, 'center');
+  const n = Math.max(1, rows.length), cw = 1520 / n;
+  at('cards', 40, 1412, 1520, 230, () => rows.forEach(([t, val, u, u2], i) => {
+    const cx = 1560 - cw * (i + 0.5), w = cw - 44, one = !u && !u2;
+    if (i) { c.fillStyle = LINE; c.fillRect(1560 - cw * i - 1, 1426, 3, 202); }
+    PZS = v.fsL; adFit(c, t, cx, 1460, w, 42, 600, MAUVE, 'center');
+    PZS = v.fsN; c.direction = isLatin(val) ? 'ltr' : 'rtl'; adFitV(c, val, cx, 1482, one ? 1610 : 1568, w, n > 3 ? 76 : 86, 800, WINE, 'center'); c.direction = 'rtl';
+    PZS = v.fsL; if (!one) adFit(c, [u, u2].filter(Boolean).join(' '), cx, 1612, w, 42, 600, MAUVE, 'center');
   }));
-  // Samar's name, her number and the office
-  c.fillStyle = INK; c.fillRect(0, 1690, W, H - 1690);
-  PZS = v.fsC; at('who', 900, 1722, 640, 150, () => { adFitV(c, v.s_name, 1540, 1722, 1812, 630, 88, 800, '#FFFFFF', 'right'); adFitV(c, v.s_role, 1540, 1816, 1872, 630, 44, 600, AMB, 'right'); });
-  at('bar', 60, 1734, 790, 128, () => {
+  // Samar's name and number on the mauve band, the office's address under it
+  { const g = c.createLinearGradient(0, 1679, W, 1893); g.addColorStop(0, '#B484A2'); g.addColorStop(1, '#A06C85'); c.fillStyle = g; c.fillRect(0, 1679, W, 214); }
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(938, 1726, 4, 130);
+  PZS = v.fsC; at('who', 970, 1696, 600, 178, () => { adFitV(c, v.s_name, 1270, 1704, 1800, 580, 88, 800, '#FFFFFF', 'center'); adFitV(c, v.s_role, 1270, 1808, 1874, 580, 50, 700, '#FFFFFF', 'center'); });
+  at('bar', 69, 1720, 778, 134, () => {
     if (!v.phone) return;
-    c.fillStyle = PAPER; box(c, 60, 1734, 790, 128, 64); c.fill(); c.fillStyle = AMB; c.beginPath(); c.arc(124, 1798, 52, 0, 7); c.fill();
-    if (WA_GLYPH) { c.save(); c.translate(88, 1762); c.scale(3, 3); c.fillStyle = INK; c.fill(WA_GLYPH); c.restore(); }
-    c.direction = 'ltr'; adFitV(c, v.phone, 508, 1746, 1850, 620, 94, 800, INK, 'center'); c.direction = 'rtl';
+    c.fillStyle = '#FFFFFF'; box(c, 69, 1720, 778, 134, 67); c.fill(); c.fillStyle = '#A5738B'; c.beginPath(); c.arc(160, 1787, 51, 0, 7); c.fill();
+    if (WA_GLYPH) { c.save(); c.translate(124, 1751); c.scale(3, 3); c.fillStyle = '#FFFFFF'; c.fill(WA_GLYPH); c.restore(); }
+    c.direction = 'ltr'; adFitV(c, v.phone, 526, 1734, 1840, 580, 92, 800, WINE, 'center'); c.direction = 'rtl';
   });
-  c.fillStyle = 'rgba(252,248,242,.22)'; c.fillRect(60, 1894, 1480, 3);
-  at('more', 60, 1908, 1480, 66, () => adFitV(c, (v.lang === 'en' ? 'Omar Al Yassi Real Estate · ' : 'عمر الياسي للعقارات · ') + String(v.addr || '').replace('الشارقة شارع مليحة', 'الشارقة، شارع مليحة،'), 800, 1912, 1972, 1470, 42, 600, '#EBDDCF', 'center'));
+  at('more', 60, 1908, 1480, 66, () => adFitV(c, (v.lang === 'en' ? 'Omar Al Yassi Real Estate · ' : 'عمر الياسي للعقارات · ') + String(v.addr || '').replace('الشارقة شارع مليحة', 'الشارقة، شارع مليحة،'), 800, 1908, 1970, 1470, 44, 700, '#7A4460', 'center'));
 }
-const SM_PARTS = [['logo', 'الشعار'], ['head', 'خلفية العنوان'], ['title', 'العنوان'], ['proj', 'اسم المشروع'], ['map', 'المخطط'], ['price', 'دائرة السعر'], ['sub', 'سطر التملّك'], ['rib', 'سطر المشروع'], ['cards', 'تفاصيل الأرض'], ['who', 'الاسم'], ['bar', 'رقم الواتساب'], ['more', 'العنوان (أسفل)']];
+const SM_PARTS = [['logo', 'الشعار'], ['title', 'العنوان'], ['proj', 'اسم المشروع'], ['map', 'المخطط'], ['price', 'السعر'], ['sub', 'سطر التملّك'], ['rib', 'سطر المشروع'], ['cards', 'تفاصيل الأرض'], ['who', 'الاسم'], ['bar', 'رقم الواتساب'], ['more', 'العنوان (أسفل)']];
 const SM_FIELDS = [
   ['price', 'السعر (درهم)'], ['w_c3t', 'السطر فوق السعر', 'cash'], ['w_c3tI', 'السطر فوق السعر', 'inst'], ['title', 'العنوان'], ['proj', 'اسم المشروع'], ['sub', 'سطر التملّك'], ['w_rib', 'سطر المشروع'], ['area', 'المساحة (قدم مربع)'],
   ['cap2', 'التصريح (مثلًا: أرضي + طابقين)', 'cash'], ['pay', 'طريقة الدفع', 'cash'],
@@ -967,7 +970,7 @@ const AYA_FIELDS = [
 const AYK_FIELDS = AYA_FIELDS.flatMap((f) => (f[0] === 'a_loc' ? [['down', 'بطاقة الدفعة الأولى (درهم)', 'inst'], ['a_ds', 'بطاقة الدفعة الأولى · السطر الصغير', 'inst']] : f[0] === 'a_city' ? [] : [f]));
 const AD_KEEP = ['more', 'addr', 'a_tag', 'a_addr', 'a_city'];   // remembered on this phone from one ad to the next
 const store = () => { try { return JSON.parse(localStorage.getItem('dnp-ad') || '{}') || {}; } catch { return {}; } };
-const OLD_PHONES = { bh: '0506369114' };   // a template's old number kept on a phone gives way to its new one
+const OLD_PHONES = { bh: '0506369114', sm: '0568080655' };   // a template's old number kept on a phone gives way to its new one
 function pzPhone(t) { const s = store(), k = s.phones && s.phones[t]; return (k && k !== OLD_PHONES[t] && k) || PZ_THEMES[t].phone; }
 /** open the designer on a template (a team notification «تصميم جديد» → that design, when this account may use the template) */
 export function adgenWant(theme) { pzKeep((s) => { s.theme = theme; }); }
@@ -1972,7 +1975,7 @@ export async function initAdgen2(pg, l, proj) {
   const P = await Promise.all([
     loadPlan(l.project, proj.map).catch(() => null),
     ayaLoad(),
-    Promise.all(['500', '600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Tajawal`, 'أرض 0123')).concat(['700', '800'].map((w) => document.fonts.load(`${w} 40px OYF`, 'أرض 0123')))).catch(() => {}),
+    Promise.all(['500', '600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Tajawal`, 'أرض 0123')).concat(['700', '800'].map((w) => document.fonts.load(`${w} 40px OYF`, 'أرض 0123'))).concat([document.fonts.load('800 40px OYS', '0123')])).catch(() => {}),
     Promise.all(Object.values(PZ_THEMES).map((t) => (t.logo && !t.logo.complete ? new Promise((r) => { t.logo.onload = t.logo.onerror = r; }) : null))),
   ]).then((r) => r[0]);
   if (PG !== pg) return;
@@ -2482,7 +2485,7 @@ async function batchState(l, proj) {
 /** draws the plots one after another → [{ l, b, name, warn }] (onStep(i, n) for the counter) */
 async function batchRender(lands, projects, theme, kinds, onStep, given) {
   const keep = ad, out = [], cv = document.createElement('canvas');
-  await Promise.all([ayaLoad(), Promise.all(['500', '600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Tajawal`, 'أرض 0123')).concat(['700', '800'].map((w) => document.fonts.load(`${w} 40px OYF`, 'أرض 0123')))).catch(() => {}),
+  await Promise.all([ayaLoad(), Promise.all(['500', '600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Tajawal`, 'أرض 0123')).concat(['700', '800'].map((w) => document.fonts.load(`${w} 40px OYF`, 'أرض 0123'))).concat([document.fonts.load('800 40px OYS', '0123')])).catch(() => {}),
     Promise.all(Object.values(PZ_THEMES).map((t) => (t.logo && !t.logo.complete ? new Promise((r) => { t.logo.onload = t.logo.onerror = r; }) : null)))]);
   try {
     for (let i = 0; i < lands.length; i++) {

@@ -7,6 +7,7 @@ for (const s of ['arabic', 'latin']) for (const w of [400, 500, 700, 800]) {
   copyFileSync(`node_modules/@fontsource/tajawal/files/tajawal-${s}-${w}-normal.woff2`, `www/fonts/tajawal-${s}-${w}.woff2`);
 }
 for (const s of ['arabic', 'latin']) for (const w of [700, 800]) copyFileSync(`node_modules/@fontsource/noto-sans-arabic/files/noto-sans-arabic-${s}-${w}-normal.woff2`, `www/fonts/noto-arabic-${s}-${w}.woff2`);   // «قالب عمر الياسي»'s lettering
+copyFileSync('node_modules/@fontsource/noto-serif/files/noto-serif-latin-800-normal.woff2', 'www/fonts/noto-serif-latin-800.woff2');   // the price on «قالب سمر إنستجرام»
 for (const f of ['aljazeera', 'aljazeera-bold']) copyFileSync(`src/fonts/${f}.woff2`, `www/fonts/${f}.woff2`);   // the app's lettering (Al Jazeera)
 mkdirSync('www/leaflet', { recursive: true }); for (const f of ['leaflet.js', 'leaflet.css']) copyFileSync(`node_modules/leaflet/dist/${f}`, `www/leaflet/${f}`);   // «الخريطة» (loaded only when opened)
 copyFileSync('src/app.css', 'www/app.css');
