@@ -803,6 +803,78 @@ const BW_FIELDS = [
   ['down', 'الدفعة المقدمة (درهم)', 'inst'], ['each', 'قيمة القسط (درهم)', 'inst'], ['every', 'الفترة بين الأقساط (مثلًا: كل 4 شهور)', 'inst'], ['until', 'الأقساط (مثلًا: حتى 2029)', 'inst'],
   ['label1', 'بطاقة الموقع على المخطط · السطر الأول'], ['label2', 'بطاقة الموقع على المخطط · السطر الثاني'], ['phone', 'رقم الواتساب (فارغ = يختفي)'], ['addr', 'العنوان'],
 ];
+/* «قالب سمر إنستجرام» (4:5): evening colours — espresso, amber and warm white. The plan fills the top of the post, the project hangs
+   from the top edge, the price stands in an amber moon where the plan meets the details, and Samar's name and number close the post */
+PZ_THEMES.sm = Object.assign({}, PZ_THEMES.co, { name: 'قالب سمر إنستجرام', layout: 'sm', size: [1600, 2000], bar: '#F2A047', bg: '#FCF8F2', ink: '#38241C', who: 'سمر فايز' });
+function smPin(c, x, y, K) {   // an espresso drop with an amber eye, its tip at (x, y)
+  c.save(); c.translate(x, y); c.scale(K, K); c.shadowColor = 'rgba(40,20,10,.4)'; c.shadowBlur = 14; c.shadowOffsetY = 5;
+  c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-16, -34, -56, -62, -56, -104); c.arc(0, -104, 56, Math.PI, 0); c.bezierCurveTo(56, -62, 16, -34, 0, 0); c.closePath(); c.fillStyle = '#38241C'; c.fill();
+  c.shadowColor = 'transparent'; c.lineWidth = 6; c.strokeStyle = '#FFFFFF'; c.stroke(); c.fillStyle = '#F2A047'; c.beginPath(); c.arc(0, -104, 25, 0, 7); c.fill(); c.restore();
+}
+function smDraw(c, v, p, at) {
+  const INK = '#38241C', AMB = '#F2A047', PAPER = '#FCF8F2', SOFT = '#7C5F50', RULE = '#E3D3C3', W = AD_W, H = AD_H, MH = 1230;
+  if (v.s_name === undefined) { v.s_name = 'سمر فايز'; v.s_role = 'مستشارتك العقارية'; }
+  // the plan, edge to edge
+  const k = 2.6 * (+v.zoom || 1), fx = 900, fy = 670, x0 = p.c[0] - fx / k - (+v.mx || 0) / k, y0 = p.c[1] - fy / k - (+v.my || 0) / k, K = +v.pinK || 1;
+  c.save(); c.beginPath(); c.rect(0, 0, W, MH); c.clip(); c.fillStyle = '#EADFCB'; c.fillRect(0, 0, W, MH); c.save(); c.scale(k, k); c.translate(-x0, -y0);
+  drawPlan(c, x0, y0, x0 + W / k, y0 + MH / k, k);
+  const path = paintPlots(c, () => false, 4.2); path(p); c.lineJoin = 'round'; c.fillStyle = AMB; c.fill(); c.lineWidth = 9 / k; c.strokeStyle = INK; c.stroke();
+  c.save(); c.translate(p.c[0], p.c[1]); c.rotate(p.r * Math.PI / 180); c.direction = 'ltr'; { let e = 1e9; (p.p || []).forEach((q) => { e = Math.min(e, Math.hypot(q[0] - p.c[0], q[1] - p.c[1])); }); const f = Math.max(4.6, e < 1e9 ? e * 0.42 : 0); txt(c, p.n, 0, f * 0.36, FD(800, f), INK, 'center'); } c.restore(); c.restore();
+  const sx = (p.c[0] - x0) * k, sy = (p.c[1] - y0) * k; let top = sy; (p.p || []).forEach((q) => { top = Math.min(top, (q[1] - y0) * k); });
+  if (v.pin) smPin(c, sx, top + 12 * K, K);
+  c.restore(); c.direction = 'rtl';
+  ad.hits.push({ k: 'map', pan: 1, x: 0, y: 0, w: W, h: 1100 });
+  // the paper, rising to the right in one long curve with an amber edge
+  const curve = () => { c.beginPath(); c.moveTo(-20, 1210); c.bezierCurveTo(420, 1210, 900, 1130, W + 20, 1096); };
+  curve(); c.lineTo(W + 20, H); c.lineTo(-20, H); c.closePath(); c.fillStyle = PAPER; c.fill(); curve(); c.lineWidth = 12; c.strokeStyle = AMB; c.stroke();
+  const hang = (x, w, h, r, fill) => { c.save(); c.shadowColor = 'rgba(40,20,10,.3)'; c.shadowBlur = 24; c.shadowOffsetY = 8; c.fillStyle = fill; box(c, x, -60, w, h + 60, r); c.fill(); c.restore(); };
+  at('logo', 60, 0, 340, 296, () => { hang(60, 340, 296, 44, '#FFFFFF'); const L = TH.logo; if (L && L.naturalWidth) { const q = Math.min(292 / L.naturalWidth, 250 / L.naturalHeight); c.drawImage(L, 230 - L.naturalWidth * q / 2, 148 - L.naturalHeight * q / 2, L.naturalWidth * q, L.naturalHeight * q); } });
+  c.fillStyle = INK; at('head', 450, 0, 1090, 296, () => hang(450, 1090, 296, 44, INK));
+  PZS = v.fsT; at('title', 500, 34, 990, 74, () => adFitV(c, v.title, 995, 36, 106, 980, 58, 700, AMB, 'center'));
+  at('proj', 500, 112, 990, 156, () => adFitV(c, v.proj, 995, 116, 266, 980, 132, 800, '#FFFFFF', 'center'));
+  // the price in the moon
+  at('price', 66, 852, 508, 508, () => {
+    const cx = 320, cy = 1106;
+    c.save(); c.shadowColor = 'rgba(40,20,10,.35)'; c.shadowBlur = 30; c.shadowOffsetY = 10; c.fillStyle = PAPER; c.beginPath(); c.arc(cx, cy, 254, 0, 7); c.fill(); c.restore();
+    c.fillStyle = AMB; c.beginPath(); c.arc(cx, cy, 236, 0, 7); c.fill();
+    PZS = v.fsL; adFitV(c, v.mode === 'inst' ? v.w_c3tI : v.w_c3t, cx, 948, 1012, 330, 48, 700, INK, 'center');
+    PZS = v.fsN; c.direction = isLatin(v.price) ? 'ltr' : 'rtl'; adFitV(c, v.price || 'للاستفسار', cx, 1026, 1158, 396, 116, 800, INK, 'center'); c.direction = 'rtl';
+    PZS = v.fsL; if (v.price) adFitV(c, 'درهم', cx, 1170, 1236, 300, 54, 800, INK, 'center');
+  });
+  // the ownership and the project's own line, beside the moon
+  PZS = v.fsL; at('sub', 620, 1186, 920, 82, () => adFitV(c, v.sub, 1540, 1188, 1266, 910, 60, 800, INK, 'right'));
+  at('rib', 620, 1274, 920, 66, () => adFitV(c, v.w_rib, 1540, 1276, 1338, 910, 46, 500, SOFT, 'right'));
+  // the details: columns between thin rules
+  const rows = (v.mode !== 'cash'
+    ? [['المساحة', v.area, 'قدم مربع'], ['الدفعة المقدمة', v.down, 'درهم'], ['القسط', v.each, 'درهم', v.every], ['الأقساط', v.until, v.nInst ? (v.nInst === 1 ? 'قسط واحد' : v.nInst === 2 ? 'قسطان' : v.nInst + ' أقساط') : '']]
+    : [['المساحة', v.area, 'قدم مربع'], ['التصريح', v.cap2, ''], ['طريقة الدفع', v.pay, '']]).filter((r) => r[1]);
+  const n = Math.max(1, rows.length), cw = 1480 / n;
+  at('cards', 60, 1400, 1480, 246, () => rows.forEach(([t, val, u, u2], i) => {
+    const cx = 1540 - cw * (i + 0.5), w = cw - 44, one = !u && !u2;
+    if (i) { c.fillStyle = RULE; c.fillRect(1540 - cw * i - 2, 1416, 4, 214); }
+    PZS = v.fsL; adFit(c, t, cx, 1448, w, 42, 500, SOFT, 'center');
+    PZS = v.fsN; c.direction = isLatin(val) ? 'ltr' : 'rtl'; adFitV(c, val, cx, 1470, one ? 1610 : 1568, w, n > 3 ? 74 : 86, 800, INK, 'center'); c.direction = 'rtl';
+    PZS = v.fsL; if (!one) adFit(c, [u, u2].filter(Boolean).join(' '), cx, 1616, w, 40, 600, SOFT, 'center');
+  }));
+  // Samar's name, her number and the office
+  c.fillStyle = INK; c.fillRect(0, 1690, W, H - 1690);
+  PZS = v.fsC; at('who', 900, 1722, 640, 150, () => { adFitV(c, v.s_name, 1540, 1722, 1812, 630, 88, 800, '#FFFFFF', 'right'); adFitV(c, v.s_role, 1540, 1816, 1872, 630, 44, 600, AMB, 'right'); });
+  at('bar', 60, 1734, 790, 128, () => {
+    if (!v.phone) return;
+    c.fillStyle = PAPER; box(c, 60, 1734, 790, 128, 64); c.fill(); c.fillStyle = AMB; c.beginPath(); c.arc(124, 1798, 52, 0, 7); c.fill();
+    if (WA_GLYPH) { c.save(); c.translate(88, 1762); c.scale(3, 3); c.fillStyle = INK; c.fill(WA_GLYPH); c.restore(); }
+    c.direction = 'ltr'; adFitV(c, v.phone, 508, 1746, 1850, 620, 94, 800, INK, 'center'); c.direction = 'rtl';
+  });
+  c.fillStyle = 'rgba(252,248,242,.22)'; c.fillRect(60, 1894, 1480, 3);
+  at('more', 60, 1908, 1480, 66, () => adFitV(c, (v.lang === 'en' ? 'Omar Al Yassi Real Estate · ' : 'عمر الياسي للعقارات · ') + String(v.addr || '').replace('الشارقة شارع مليحة', 'الشارقة، شارع مليحة،'), 800, 1912, 1972, 1470, 42, 600, '#EBDDCF', 'center'));
+}
+const SM_PARTS = [['logo', 'الشعار'], ['head', 'خلفية العنوان'], ['title', 'العنوان'], ['proj', 'اسم المشروع'], ['map', 'المخطط'], ['price', 'دائرة السعر'], ['sub', 'سطر التملّك'], ['rib', 'سطر المشروع'], ['cards', 'تفاصيل الأرض'], ['who', 'الاسم'], ['bar', 'رقم الواتساب'], ['more', 'العنوان (أسفل)']];
+const SM_FIELDS = [
+  ['price', 'السعر (درهم)'], ['w_c3t', 'السطر فوق السعر', 'cash'], ['w_c3tI', 'السطر فوق السعر', 'inst'], ['title', 'العنوان'], ['proj', 'اسم المشروع'], ['sub', 'سطر التملّك'], ['w_rib', 'سطر المشروع'], ['area', 'المساحة (قدم مربع)'],
+  ['cap2', 'التصريح (مثلًا: أرضي + طابقين)', 'cash'], ['pay', 'طريقة الدفع', 'cash'],
+  ['down', 'الدفعة المقدمة (درهم)', 'inst'], ['each', 'قيمة القسط (درهم)', 'inst'], ['every', 'الفترة بين الأقساط (مثلًا: كل 4 شهور)', 'inst'], ['until', 'الأقساط (مثلًا: حتى 2029)', 'inst'],
+  ['s_name', 'الاسم'], ['s_role', 'السطر تحت الاسم'], ['phone', 'رقم الواتساب (فارغ = يختفي)'], ['addr', 'العنوان'],
+];
 const AR = { navy: '#132440', gold: '#AE9A67', yellow: '#FEF631', red: '#FF3436', line: '#BFCADE' };
 function arArrow(c, tx, ty, K) {   // the black arrow with a white outline, coming up from the lower left to the plot
   c.save(); c.translate(tx, ty); c.rotate(Math.PI * 0.75); c.scale(K, K);
@@ -987,6 +1059,7 @@ export const EN_PROJ = { 'al-ruwaidat': 'Al Ruwaidat', 'basateen-al-belaida': 'B
 /* these projects are freehold for every nationality (not the Arab nationalities only) — in Arabic and in English */
 const AR_RE = /[؀-ۿ]/;
 const EN_EXACT = {
+  'سمر فايز': 'Samar Fayez',
   'فرصة إستثمارية مميزة': 'Exceptional Investment Opportunity', 'فرصة استثمارية مميزة': 'Exceptional Investment Opportunity',
   'تملك حر لجميع الجنسيات العربية': 'FREE HOLD FOR ALL NATIONALITIES', 'تملك حر لجميع الجنسيات': 'FREE HOLD FOR ALL NATIONALITIES', 'تملّك حر لجميع الجنسيات': 'FREE HOLD FOR ALL NATIONALITIES',
   'للمزيد من التفاصيل والإستفسار التواصل على الرقم': 'For more details and enquiries, call', 'الشارقة شارع مليحة مكتب رقم 2': 'Sharjah, Maliha Street, Office No. 2',
@@ -1058,7 +1131,7 @@ function adDefaults(p) {
     w_c3t: 'السعر كاش', w_c3tI: n ? 'السعر · ' + (n === 1 ? 'قسط واحد' : n === 2 ? 'قسطان' : n + ' أقساط') : 'السعر بالتقسيط', w_price: pr ? fmt(pr.total) : 'للاستفسار', w_cur: 'درهم إماراتي',
     w_own: (ad && ad.pl && (ownSub(ad.pl.p2) || ad.pl.p2)) || 'تملك حر لجميع الجنسيات العربية', wCol: 'gold', wLogo: true, wAv: true, w_name: 'مستشارتك العقارية', w_nameS: 'للتواصل والاستفسار عبر واتساب', w_phone: '056 500 0069', gSt: '1',   // the project's own lines (set by the office), none when unknown
     r_proj: PROJECT, r_l1: 'المساحة', r_area: p.ft ? fmt(p.ft) + ' قدم' : '', r_l2: 'تصريح الأرض', r_use: (T.use + '   ' + String(code ? code[1] : fl).replace(/\s*\+\s*/g, '  +  ')).trim(),
-    r_l3: 'السعـــر', r_priceC: pr ? fmt(pr.total) + ' Dhs, Cash' : 'للاستفسار', r_priceI: pr ? fmt(pr.total) + ' اقساط' : 'للاستفسار', rAv: true, rLines: false, r_own: (ad && ad.pl && ad.pl.p2) || '', r_feat: adFeats(p).slice(0, 2).join(' · '), a_tag: inst.length ? 'موقع مميز وفرصة إستثمارية' : adFeats(p).slice(0, 2).join(' · '), a_clbl: 'للتواصل والإستفسار', a_addr: 'شركة عمر الياسي للعقارات\nالشارقة - شارع مليحة' });
+    r_l3: 'السعـــر', r_priceC: pr ? fmt(pr.total) + ' Dhs, Cash' : 'للاستفسار', r_priceI: pr ? fmt(pr.total) + ' اقساط' : 'للاستفسار', rAv: true, rLines: false, s_name: 'سمر فايز', s_role: 'مستشارتك العقارية', r_own: (ad && ad.pl && ad.pl.p2) || '', r_feat: adFeats(p).slice(0, 2).join(' · '), a_tag: inst.length ? 'موقع مميز وفرصة إستثمارية' : adFeats(p).slice(0, 2).join(' · '), a_clbl: 'للتواصل والإستفسار', a_addr: 'شركة عمر الياسي للعقارات\nالشارقة - شارع مليحة' });
   if (ad && ad.pl && (ad.pl.sub || ownSub(ad.pl.p2))) v.sub = ad.pl.sub || ownSub(ad.pl.p2);
   const s = store();
   AD_KEEP.forEach((k) => { if (typeof s[k] === 'string' && s[k]) v[k] = s[k]; });
@@ -1448,6 +1521,7 @@ function drawAd(cv) {
   if (TH.layout === 'ar') { arDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'bh') { bhDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'bw') { bwDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
+  if (TH.layout === 'sm') { smDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'wg') { wgDraw(c, v); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'wr') { wrDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
   if (TH.layout === 'wa') { waDraw(c, v, p, at); PZS = 1; drawExtras(c, v, at); adSel(c); return; }
@@ -1605,7 +1679,7 @@ export function adgenPage(l, projects) {
 }
 
 function pzForm() {
-  const aya = layoutOf(ad.v.theme) === 'aya', oy = layoutOf(ad.v.theme) === 'oy', ar = layoutOf(ad.v.theme) === 'ar', wa = layoutOf(ad.v.theme) === 'wa', wr = layoutOf(ad.v.theme) === 'wr', wg = layoutOf(ad.v.theme) === 'wg', bw = layoutOf(ad.v.theme) === 'bw', okT = allowed(), only = okT.length < 2;
+  const aya = layoutOf(ad.v.theme) === 'aya', oy = layoutOf(ad.v.theme) === 'oy', ar = layoutOf(ad.v.theme) === 'ar', wa = layoutOf(ad.v.theme) === 'wa', wr = layoutOf(ad.v.theme) === 'wr', wg = layoutOf(ad.v.theme) === 'wg', bw = layoutOf(ad.v.theme) === 'bw', sm = layoutOf(ad.v.theme) === 'sm', okT = allowed(), only = okT.length < 2;
   const v = ad.v, f = ([k, l, m, area]) => `<label class="fld" data-m="${m || ''}"${m && m !== v.mode ? ' hidden' : ''}>${l}${area ? `<textarea data-k="${k}" rows="3">${esc(v[k])}</textarea>` : `<input type="text" data-k="${k}" value="${esc(v[k])}">`}</label>`;
   const slots = ['صورة المبنى', 'مخطط الأرض', 'شروط التخطيط'].map((t, i) => {
     const s = ad.img[i];
@@ -1627,7 +1701,7 @@ function pzForm() {
   const sv = ad.saved && ad.saved[v.theme];
   const html = (sv ? `<div class="pz-saved">${ei('bookmark')} تصميم محفوظ لهذا القالب · <span class="num">${esc(dmy(sv.t))}</span>${sv.by ? ' · ' + esc(sv.by) : ''}<span class="rowbtns"><button type="button" class="btn sm" data-pznew>بدء تصميم جديد</button><button type="button" class="btn sm danger" data-pzunsave>حذف المحفوظ</button></span></div>` : '') + `<p class="pz-tip">👆 اسحب أي نص على الصورة لتحريكه، وكبّره بإصبعين</p>%%TABS%%` + sec('th', only ? '١. نوع الدفع' : '١. القالب ونوع الدفع', `<div class="pz-th"${only ? ' hidden' : ''}>${Object.entries(PZ_THEMES).filter(([k]) => okT.includes(k)).map(([k, t]) => `<button type="button" data-pzth="${k}" class="${v.theme === k ? 'on' : ''}"><i style="background:${t.bar}"></i>${t.name}</button>`).join('')}</div>${EN_PROJ[ad.p.l.project] ? `<div class="seg pz-lang"><button type="button" data-pzlang="ar" class="${ad.lang === 'en' ? '' : 'on'}">عربي</button><button type="button" data-pzlang="en" class="${ad.lang === 'en' ? 'on' : ''}">English</button></div><p class="help">لغة البوست — النسخة الإنجليزية متاحة لمشاريع ${Object.values(EN_PROJ).length} فقط. تغيير اللغة يعيد الكتابة إلى نصها التلقائي.</p>` : ''}
     <div class="seg"${wg ? ' hidden' : ''}><button type="button" data-pzmode="cash" class="${v.mode === 'cash' ? 'on' : ''}">قالب الكاش</button><button type="button" data-pzmode="inst" class="${v.mode === 'inst' ? 'on' : ''}">قالب الأقساط</button></div>${wg ? `<h3>شكل التصميم</h3><div class="seg pz-wacol">${WG_STYLES.map(([k, l]) => `<button type="button" data-gst="${k}" class="${(v.gSt || '1') === k ? 'on' : ''}">${l}</button>`).join('')}</div><p class="help">التصاميم الخمسة كما هي، بأسماء المناطق مصحّحة. تقدر تضيف نص أو سهم من «أشكال إضافية».</p>` : ''}${wa ? `<h3>لون القالب</h3><div class="seg pz-wacol">${Object.entries(WA_COLS).map(([k, t]) => `<button type="button" data-wacol="${k}" class="${(v.wCol || 'gold') === k ? 'on' : ''}"><i style="background:linear-gradient(90deg,${t.rib[0]},${t.rib[1]})"></i>${t.name}</button>`).join('')}</div><label class="chk"><input type="checkbox" data-k="wLogo"${v.wLogo ? ' checked' : ''}> شعار الشركة</label>` : wr ? `<label class="chk"><input type="checkbox" data-k="wAv"${v.wAv !== false ? ' checked' : ''}> صورة المعلنة</label>` : ''}`, true)
-    + sec('tx', '٢. الكتابة والأسعار', `<label class="fld pz-ppf"${wg ? ' hidden' : ''}>سعر القدم (درهم) — يحسب الإجمالي تلقائياً<input type="text" inputmode="decimal" data-ppf value="${esc(v.ppf || '')}" placeholder="مثلاً 143"></label><p class="help" id="pzTot"${wg ? ' hidden' : ''}>${ppfHelp()}</p>${(aya ? (ad.v.theme === 'ayk' ? AYK_FIELDS : AYA_FIELDS) : oy ? OY_FIELDS : ar ? AR_FIELDS : wa ? WA_FIELDS : wr ? WR_FIELDS : wg ? WG_FIELDS : bw ? BW_FIELDS : AD_FIELDS).map(f).join('')}
+    + sec('tx', '٢. الكتابة والأسعار', `<label class="fld pz-ppf"${wg ? ' hidden' : ''}>سعر القدم (درهم) — يحسب الإجمالي تلقائياً<input type="text" inputmode="decimal" data-ppf value="${esc(v.ppf || '')}" placeholder="مثلاً 143"></label><p class="help" id="pzTot"${wg ? ' hidden' : ''}>${ppfHelp()}</p>${(aya ? (ad.v.theme === 'ayk' ? AYK_FIELDS : AYA_FIELDS) : oy ? OY_FIELDS : ar ? AR_FIELDS : wa ? WA_FIELDS : wr ? WR_FIELDS : wg ? WG_FIELDS : bw ? BW_FIELDS : sm ? SM_FIELDS : AD_FIELDS).map(f).join('')}
     ${oy ? `<p class="help">السطران الأبيضان خاصّان بكل مشروع (جاهز للبناء، تملّك حر للعرب أو لكل الجنسيات، البنية التحتية…)${ad.pl ? '' : ' — لم تُحدَّد بعد لهذا المشروع'}.</p>${H.isAdmin && H.isAdmin() ? `<button type="button" class="btn sm" data-pzpl>${ei('bookmark')} اجعل السطرين الأبيضين لكل بوستات مشروع ${esc(ad.p.l.projectName)}</button>` : ''}` : ''}
     <h3${wg ? ' hidden' : ''}>موقع القطعة في العنوان</h3>
     <div class="seg pz-side"${wg ? ' hidden' : ''}>${[['', 'عادية'], ['زاوية', 'زاوية'], ['سكة', 'سكة']].map(([k, l]) => `<button type="button" data-pzside="${k}" class="${(v.side || '') === k ? 'on' : ''}">${l}${ad.rawOk && (v.auto || '') === k ? ' ✓' : ''}</button>`).join('')}</div>
@@ -1635,8 +1709,8 @@ function pzForm() {
     <h3>نص البوست</h3><p class="help">يُنسخ تلقائياً عند «مشاركة» أو «حفظ الصورة» — الصقه مع الصورة في إنستقرام أو واتساب.</p>
     <textarea class="pz-cap" data-cap rows="8">${esc(capNow())}</textarea>
     <span class="rowbtns"><button type="button" class="btn sm" data-capcopy>${ei('doc')} نسخ النص</button><button type="button" class="btn sm" data-capreset>إرجاع النص التلقائي</button></span>`, false)
-    + (aya || oy || ar || wa || wr || wg || bw ? '' : sec('im', '٣. الصور', `${slots}<p class="help">الصور التي تضيفها هنا للبوست فقط ولا تُرفع إلى الموقع. يمكنك اختيار صورة أو ملف PDF.</p>`, false))
-    + (wg ? '' : sec('mp', (aya || oy || ar || wa || wr || wg || bw ? '٣' : '٤') + '. الخريطة والدبوس', `
+    + (aya || oy || ar || wa || wr || wg || bw || sm ? '' : sec('im', '٣. الصور', `${slots}<p class="help">الصور التي تضيفها هنا للبوست فقط ولا تُرفع إلى الموقع. يمكنك اختيار صورة أو ملف PDF.</p>`, false))
+    + (wg ? '' : sec('mp', (aya || oy || ar || wa || wr || wg || bw || sm ? '٣' : '٤') + '. الخريطة والدبوس', `
     <label>تكبير الخريطة<input type="range" data-k="zoom" min="0.5" max="3" step="0.1" value="${v.zoom}"></label>
     <label>حجم الدبوس <b class="num" data-fsv="pinK">${Math.round((v.pinK || 1) * 100)}%</b><input type="range" data-k="pinK" min="0.4" max="2.5" step="0.05" value="${v.pinK || 1}"></label>
     <label class="chk"><input type="checkbox" data-k="pin"${v.pin ? ' checked' : ''}> الدبوس</label>
@@ -1644,12 +1718,12 @@ function pzForm() {
     ${ar ? `<label class="chk"><input type="checkbox" data-k="rAv"${v.rAv ? ' checked' : ''}> صورة المعلن</label><label class="chk"><input type="checkbox" data-k="rLines"${v.rLines ? ' checked' : ''}> سطرا التملّك ومميزات الأرض</label>` : oy ? `<label class="chk"><input type="checkbox" data-k="oFlag"${v.oFlag ? ' checked' : ''}> خريطة الإمارات</label><label class="chk"><input type="checkbox" data-k="oLogo"${v.oLogo ? ' checked' : ''}> شعار الشركة</label><label class="chk"><input type="checkbox" data-k="oP1"${v.oP1 ? ' checked' : ''}> السطر الأسود الأول (جاهزة للبناء…)</label><label class="chk"><input type="checkbox" data-k="oP2"${v.oP2 ? ' checked' : ''}> السطر الأسود الثاني (التملّك)</label>${(() => { const nb = oyNeighbours(ad.p); return nb.length ? `<label class="fld">أرض ثانية ملاصقة (دائرتان على المخطط)<select data-k="o_two"><option value="">لا — أرض واحدة</option>${nb.map((q) => `<option value="${esc(q.n)}"${String(v.o_two) === q.n ? ' selected' : ''}>قطعة ${esc(q.n)}</option>`).join('')}</select></label>` : ''; })()}` : `<label class="chk"><input type="checkbox" data-k="lab"${v.lab ? ' checked' : ''}> بطاقة الموقع على الخريطة</label>`}
     <button type="button" class="btn sm" data-mapcenter>إرجاع الخريطة إلى القطعة</button>`, false))
     + sec('ex', '＋ أشكال إضافية' + (v.ex && v.ex.length ? ` (${v.ex.length})` : ''), exForm(v), !!(v.ex && v.ex.length))
-    + sec('fs', (wg ? '٣' : aya || oy || ar || wa || wr || bw ? '٤' : '٥') + '. حجم الخط وأماكن العناصر', `<h3>حجم الخط</h3>
+    + sec('fs', (wg ? '٣' : aya || oy || ar || wa || wr || bw || sm ? '٤' : '٥') + '. حجم الخط وأماكن العناصر', `<h3>حجم الخط</h3>
     ${[['fsT', 'العنوان واسم المشروع'], ['fsN', 'الأرقام والأسعار'], ['fsL', 'النصوص والعناوين الصغيرة'], ['fsC', 'سطر وشريط التواصل']].map(([k, l]) => `<label>${l} <b class="num" data-fsv="${k}">${Math.round(v[k] * 100)}%</b><input type="range" data-k="${k}" min="0.6" max="1.6" step="0.05" value="${v[k]}"></label>`).join('')}
     <button type="button" class="btn sm" data-fsreset>إرجاع أحجام الخط الأصلية</button>
     <h3>تحريك العناصر</h3>
     <p class="help">اسحب أي نص أو بطاقة على المعاينة مباشرة، وكبّره أو صغّره بإصبعين، أو اختر العنصر وحرّكه بالأسهم. السحب داخل الخريطة أو داخل صورة يحرّك ما بداخلها.</p>
-    <div class="pz-move"><select id="pzPart">${(aya ? AYA_PARTS : oy ? OY_PARTS : ar ? AR_PARTS : wa ? WA_PARTS : wr ? WR_PARTS : wg ? WG_PARTS : bw ? BW_PARTS : AD_PARTS).concat((v.ex || []).map((e, i) => ['ex' + i, (e.t === 'box' ? 'مربع نص ' : e.t === 'arrow' ? 'سهم ' : 'دائرة ') + (i + 1)])).map(([k, l]) => `<option value="${k}"${ad.sel === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    <div class="pz-move"><select id="pzPart">${(aya ? AYA_PARTS : oy ? OY_PARTS : ar ? AR_PARTS : wa ? WA_PARTS : wr ? WR_PARTS : wg ? WG_PARTS : bw ? BW_PARTS : sm ? SM_PARTS : AD_PARTS).concat((v.ex || []).map((e, i) => ['ex' + i, (e.t === 'box' ? 'مربع نص ' : e.t === 'arrow' ? 'سهم ' : 'دائرة ') + (i + 1)])).map(([k, l]) => `<option value="${k}"${ad.sel === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
       <div class="pz-arrows"><button type="button" class="btn" data-mv="0,-1" aria-label="فوق">▲</button><button type="button" class="btn" data-mv="1,0" aria-label="يمين">▶</button><button type="button" class="btn" data-mv="-1,0" aria-label="يسار">◀</button><button type="button" class="btn" data-mv="0,1" aria-label="تحت">▼</button></div>
       <span class="rowbtns"><button type="button" class="btn sm" data-mvreset>إرجاع مكانه</button><button type="button" class="btn sm" data-mvall>إرجاع كل الأماكن</button>${v.hide && Object.keys(v.hide).length ? `<button type="button" class="btn sm" data-unhide>إظهار العناصر المحذوفة (${Object.keys(v.hide).length})</button>` : ''}</span></div>`, false)
     + `<p class="help">يُحفظ على هذا الجهاز: القالب المختار، رقم كل قالب، والسطر تحت اسم المشروع وسطر التواصل والعنوان.</p>`;
@@ -1724,7 +1798,7 @@ function storyOf(src) {
   return cv;
 }
 /* ---------- every template at once: one picture per template the account may use, shared or saved together ---------- */
-const PZ_FILE = { wa: 'whatsapp', wr: 'leen-whatsapp', wi: 'leen-instagram', wg: 'leen-general', co: 'company', gr: 'ebada', pk: 'aya-aljabri', aya: 'aya-pink', oy: 'omar-alyassi', ar: 'abdulrahman', bh: 'nahyan', bw: 'nahyan-whatsapp' };
+const PZ_FILE = { wa: 'whatsapp', wr: 'leen-whatsapp', wi: 'leen-instagram', wg: 'leen-general', co: 'company', gr: 'ebada', pk: 'aya-aljabri', aya: 'aya-pink', oy: 'omar-alyassi', ar: 'abdulrahman', bh: 'nahyan', bw: 'nahyan-whatsapp', sm: 'samar-instagram' };
 function designFor(k) {   // the template's saved design, the open one, or a fresh one carrying the payment type and prices
   if (k === ad.v.theme) return ad.v;
   const sv = ad.saved && ad.saved[k]; if (sv) return keepArrow(Object.assign(adDefaults(ad.p), sv.v, { theme: k }));
@@ -2150,7 +2224,7 @@ export function closeAdgen(pg) { if (PG === pg) { PG = null; ad = null; pzc = nu
    it in its own template's colours, 4:3 (WhatsApp) or 4:5 (Instagram). Everything is centred by measuring the text.
    ===================================================================================================================== */
 const WT_AREAS = ['المطرق', 'السحمة', 'روضة القرط', 'مزيرعة', 'القاسمية', 'بساتين الزبير', 'البليدة', 'الحوشي', 'الطي شرق', 'الرقيبة', 'الصجعة', 'الطي غرب'];
-const WT_FEM = { wr: 1, wi: 1, pk: 1, aya: 1, ayk: 1 };
+const WT_FEM = { sm: 1, wr: 1, wi: 1, pk: 1, aya: 1, ayk: 1 };
 const WT_PLOT = { yellow: '#F5DE70', gold: '#EBBC4E', blue: '#A9CBF2', green: '#A6DA8F', pink: '#F7BFC9', magenta: '#E6A9EA', red: '#F2A59C', orange: '#F6C27A', purple: '#CDB3F0', brown: '#D9B48C' };
 let wt = null;
 const wtHex = (h) => { h = String(h || '#B25858').replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join(''); const n = parseInt(h.slice(0, 6), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -2163,7 +2237,7 @@ function wtStore() { try { return JSON.parse(localStorage.getItem('oay:want') ||
 function wtKeep() { try { const s = wtStore(); s.theme = wt.v.theme; s.size = wt.v.size; s.proj = wt.v.proj; s.areas = wt.v.areas; s.per = s.per || {}; s.per[wt.v.theme] = { name: wt.v.name, sub: wt.v.sub, phone: wt.v.phone, photo: wt.v.photo || '' }; localStorage.setItem('oay:want', JSON.stringify(s)); } catch { /* full or private */ } }
 function wtDefaults(k) {
   const s = wtStore(), per = (s.per || {})[k] || {}, f = WT_FEM[k];
-  return { name: per.name || (f ? 'مستشارتك العقارية' : 'مستشارك العقاري'), sub: per.sub || 'للتواصل والاستفسار عبر واتساب', phone: per.phone || pzPhone(k) || (k === 'wr' || k === 'wi' ? '056 500 0069' : '0568080655'), photo: per.photo || '' };
+  return { name: per.name || (PZ_THEMES[k] || {}).who || (f ? 'مستشارتك العقارية' : 'مستشارك العقاري'), sub: per.sub || 'للتواصل والاستفسار عبر واتساب', phone: per.phone || pzPhone(k) || (k === 'wr' || k === 'wi' ? '056 500 0069' : '0568080655'), photo: per.photo || '' };
 }
 function wtFace(k) {   // [image, isPhoto]: the account's own photo, the template's portrait, else its logo
   if (wt.photoImg) return [wt.photoImg, true];
