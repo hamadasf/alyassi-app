@@ -804,7 +804,7 @@ const BW_FIELDS = [
   ['label1', 'بطاقة الموقع على المخطط · السطر الأول'], ['label2', 'بطاقة الموقع على المخطط · السطر الثاني'], ['phone', 'رقم الواتساب (فارغ = يختفي)'], ['addr', 'العنوان'],
 ];
 /* «قالب سمر إنستجرام» (4:5), after the design the office sent: white and blush with mauve and wine — the logo and the project on a white
-   head, the plan (toned to cream) in a mauve frame, the price card, the details between thin rules, Samar's name and number on a mauve band */
+   head, the plan in a mauve frame, the price card, the details between thin rules, Samar's name and number on a mauve band */
 PZ_THEMES.sm = Object.assign({}, PZ_THEMES.co, { name: 'قالب سمر إنستجرام', layout: 'sm', size: [1600, 2000], bar: '#A5738B', bg: '#FDF8F6', ink: '#4A1A30', who: 'سمر فايز', phone: '0501888132' });
 const FS = (w, px) => w + ' ' + px + 'px OYS, "Noto Serif", "Times New Roman", serif';   // the serif figures of the price
 function smPin(c, x, y, K) {   // a wine drop with a blush eye, its tip at (x, y)
@@ -813,18 +813,17 @@ function smPin(c, x, y, K) {   // a wine drop with a blush eye, its tip at (x, y
   c.lineJoin = 'round'; c.lineWidth = 10; c.strokeStyle = '#FFFFFF'; c.stroke(); c.shadowColor = 'transparent';
   const g = c.createLinearGradient(-48, -140, 48, 0); g.addColorStop(0, '#94485F'); g.addColorStop(1, '#6A2440'); c.fillStyle = g; c.fill(); c.fillStyle = '#F6DEE3'; c.beginPath(); c.arc(0, -92, 21, 0, 7); c.fill(); c.restore();
 }
-function smPlan(c, v, p, q, frame) {   // the plan toned to the template's colour (q.tint, lightened by q.lift), the plot and its pin, then the frame over it
+function smPlan(c, v, p, q, frame) {   // the plan in its own colours, the plot and its pin, then the frame over it
   const o = v.o.map || [0, 0], k = 2.4 * (+v.zoom || 1), x0 = p.c[0] - q.w * 0.545 / k - (+v.mx || 0) / k, y0 = p.c[1] - q.h * 0.44 / k - (+v.my || 0) / k, K = +v.pinK || 1;
   c.save(); c.translate(o[0], o[1]); c.save(); box(c, q.x, q.y, q.w, q.h, q.r); c.clip(); c.fillStyle = '#FBF4F0'; c.fillRect(q.x, q.y, q.w, q.h);
   c.translate(q.x, q.y); c.save(); c.scale(k, k); c.translate(-x0, -y0); drawPlan(c, x0, y0, x0 + q.w / k, y0 + q.h / k, k); c.restore();
-  c.save(); c.globalCompositeOperation = 'color'; c.fillStyle = q.tint; c.fillRect(0, 0, q.w, q.h); c.globalCompositeOperation = 'screen'; c.fillStyle = q.lift; c.fillRect(0, 0, q.w, q.h); c.restore();
   c.save(); c.scale(k, k); c.translate(-x0, -y0);
   const path = paintPlots(c, () => false, 4.2); path(p); c.lineJoin = 'miter'; c.fillStyle = q.plot; c.fill(); c.lineWidth = 8 / k; c.strokeStyle = q.ink; c.stroke();
   c.translate(p.c[0], p.c[1]); c.rotate(p.r * Math.PI / 180); c.direction = 'ltr';
   { let e = 1e9; (p.p || []).forEach((t) => { e = Math.min(e, Math.hypot(t[0] - p.c[0], t[1] - p.c[1])); }); const f = Math.max(4.6, e < 1e9 ? e * 0.42 : 0); txt(c, p.n, 0, f * 0.36, FD(800, f), q.ink, 'center'); }
   c.restore();
   let top = 1e9; (p.p || []).forEach((t) => { top = Math.min(top, (t[1] - y0) * k); }); if (top > 1e8) top = (p.c[1] - y0) * k;
-  if (v.pin) smPin(c, (p.c[0] - x0) * k, top + 14 * K, K);
+  if (v.pin) smPin(c, (p.c[0] - x0) * k, top + 3 * K, K);
   c.restore(); frame(); c.restore(); c.direction = 'rtl';
   ad.hits.push({ k: 'map', pan: 1, x: q.x + o[0], y: q.y + o[1], w: q.w, h: q.h });
 }
@@ -842,7 +841,7 @@ function smDraw(c, v, p, at) {
   c.fillStyle = LINE; box(c, 429, 50, 5, 194, 2); c.fill();
   PZS = v.fsT; at('title', 480, 30, 1040, 84, () => adFitV(c, v.title, 1500, 32, 112, 1010, 68, 700, MAUVE, 'right'));
   at('proj', 480, 126, 1040, 132, () => adFitV(c, v.proj, 1500, 128, 256, 1010, 108, 800, WINE, 'right'));
-  smPlan(c, v, p, { x: 47, y: 333, w: 1506, h: 717, r: 0, tint: '#E8DAD1', lift: '#665C58', plot: '#EFBAC8', ink: WINE }, () => { c.lineWidth = 6; c.strokeStyle = '#A0688A'; c.strokeRect(47, 333, 1506, 717); });   // toned to cream, in its frame
+  smPlan(c, v, p, { x: 47, y: 333, w: 1506, h: 717, r: 0, plot: '#EFBAC8', ink: WINE }, () => { c.lineWidth = 6; c.strokeStyle = '#A0688A'; c.strokeRect(47, 333, 1506, 717); });
   // the price beside the ownership, on a white card
   c.save(); c.shadowColor = 'rgba(106,44,72,.08)'; c.shadowBlur = 24; c.shadowOffsetY = 4; c.fillStyle = '#FFFFFF'; box(c, 20, 1092, 1560, 292, 32); c.fill(); c.restore();
   c.fillStyle = MAUVE; c.fillRect(767, 1142, 3, 186);
@@ -877,7 +876,7 @@ function smDraw(c, v, p, at) {
   at('more', 60, 1908, 1480, 66, () => adFitV(c, (v.lang === 'en' ? 'Omar Al Yassi Real Estate · ' : 'عمر الياسي للعقارات · ') + String(v.addr || '').replace('الشارقة شارع مليحة', 'الشارقة، شارع مليحة،'), 800, 1908, 1970, 1470, 44, 700, '#7A4460', 'center'));
 }
 /* «قالب سمر الذهبي» (4:5): her second template, after the office's own design too — blush and wine with gold: a gold plaque for the title,
-   the plan toned to rose in a rounded gold frame, the price in gold on a slanted wine plate, the details in cards, her name on a wine panel */
+   the plan in a rounded gold frame, the price in gold on a slanted wine plate, the details in cards, her name on a wine panel */
 PZ_THEMES.sg = Object.assign({}, PZ_THEMES.sm, { name: 'قالب سمر الذهبي', layout: 'sg', bar: '#7A2E3A', bg: '#FCEFEA' });
 function sgDraw(c, v, p, at) {
   const WINE = '#4A1019', ROSE = '#A8505C', BROWN = '#7D4A42', GOLD = '#B98A3E', W = AD_W, H = AD_H;
@@ -910,7 +909,7 @@ function sgDraw(c, v, p, at) {
   PZS = v.fsT; at('proj', 450, 168, 1000, 122, () => adFitV(c, v.proj, 950, 170, 288, 980, 104, 800, WINE, 'center'));
   c.lineWidth = 3; c.fillStyle = lin(650, 0, 1250, 0, 'rgba(185,138,62,.2)', '#B98A3E', 'rgba(185,138,62,.2)'); c.fillRect(650, 306, 272, 3); c.fillRect(978, 306, 272, 3); wrDiamond(c, 950, 307, 13, GOLD);
   // the plan
-  smPlan(c, v, p, { x: 56, y: 350, w: 1488, h: 708, r: 54, tint: '#EFC6C2', lift: '#6E5652', plot: '#EE9AA2', ink: WINE }, () => {
+  smPlan(c, v, p, { x: 56, y: 350, w: 1488, h: 708, r: 54, plot: '#EE9AA2', ink: WINE }, () => {
     c.save(); soft(16, 5); c.lineWidth = 12; c.strokeStyle = gold(50, 344, 1550, 1064); box(c, 53, 347, 1494, 714, 57); c.stroke(); c.restore(); c.lineWidth = 3; c.strokeStyle = '#FFF3DC'; box(c, 53, 347, 1494, 714, 57); c.stroke();
   });
   // the ownership panel, with the price plate laid over its left end
