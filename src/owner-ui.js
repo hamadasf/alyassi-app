@@ -519,6 +519,7 @@ export async function initStaff(pg) {
       <form class="ccard mkbox" id="mkForm" autocomplete="off"><b>${ei('user')} إنشاء حساب موظف مباشرة</b><p class="muted">اكتب البيانات واختر الوظيفة، ويعمل الحساب فوراً. يمكنك تعديل الصلاحيات لاحقاً من ملف الموظف.</p>
         <label class="ppname">الاسم<input name="name" maxlength="80" required></label>
         <label class="ppname">البريد الإلكتروني (اسم المستخدم)<input name="email" type="email" dir="ltr" maxlength="120" autocomplete="off" autocapitalize="none" required></label>
+        <label class="ppname">رقم الجوال${phoneField('phone', '', 'maxlength="16"')}</label>
         <label class="ppname">كلمة المرور (8 أحرف على الأقل)<input name="password" type="text" dir="ltr" minlength="8" maxlength="200" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
         <div class="presets">${Object.entries(PRESETS).map(([k, x]) => `<button type="button" class="btn ghost sm" data-mkrole="${k}">${x.name}</button>`).join('')}</div>
         <button class="btn gold block" type="submit">＋ إنشاء الحساب</button></form>
@@ -534,7 +535,7 @@ export async function initStaff(pg) {
       e.preventDefault(); if (!mkRole) { H.toast('اختر وظيفة الموظف'); return; }
       const b = mk.querySelector('[type=submit]'), x = PRESETS[mkRole]; b.disabled = true;
       try {
-        await api('adm_make', { name: mk.elements.name.value.trim(), email: mk.elements.email.value.trim(), password: mk.elements.password.value, role: x.role, perms: x.perms });
+        await api('adm_make', { name: mk.elements.name.value.trim(), email: mk.elements.email.value.trim(), password: mk.elements.password.value, phone: mk.elements.phone.value, role: x.role, perms: x.perms });
         H.toast('تم إنشاء الحساب ✓ يمكن للموظف تسجيل الدخول الآن'); await initStaff(pg);
       } catch (ex) { H.toast(ex.message); b.disabled = false; }
     };
@@ -574,17 +575,18 @@ export function admUserPage() {
 }
 export async function initAdmUser(pg, id) {
   const { esc, toast } = H; const box = pg.querySelector('#auser');
-  const me = session.user() || {};
+  const me = session.user() || {}; let phone0;
   const draw = (j) => {
     const u = j.user;
     box.innerHTML = `${profileHead(u, { status: !!me.admin, actions: true, pending: !!me.admin, canPic: !!j.canPic })}
       ${me.admin && u.verify ? `<div class="vreq"><b>طلب التوثيق: ${u.verify.status === 'approved' ? 'موثّق ✓' : u.verify.status === 'pending' ? 'قيد المراجعة' : 'مرفوض'}</b>
         <span>${esc(u.verify.company)} · ${esc(u.verify.city)} · ${esc(u.verify.name)} · <a href="tel:${esc(u.verify.phone)}" dir="ltr">${esc(u.verify.phone)}</a></span>
         ${u.verify.status === 'pending' ? `<div class="admact"><button class="btn wa" data-vok2="1">✓ توثيق (+500 نقطة)</button><button class="btn ghost" data-vno2="1">✕ رفض</button></div>` : u.verify.status === 'approved' ? `<button class="btn ghost danger" data-vno2="1">إلغاء التوثيق</button>` : ''}</div>` : ''}
-      ${me.admin ? `<div class="ccard identbox"><h4 class="lh">✏️ الاسم والتوثيق</h4>
+      ${me.admin ? `<div class="ccard identbox"><h4 class="lh">✏️ الاسم ورقم الجوال والتوثيق</h4>
         <label class="lbl">الاسم الظاهر</label><input class="srch" data-iname value="${esc(u.name || '')}" maxlength="80">
+        <label class="lbl">رقم الجوال</label>${phoneField('iphone', u.phone || '', 'maxlength="16"')}
         <label class="nrow"><span>حساب موثّق ✓</span><input type="checkbox" class="nchk" data-iver ${u.verified ? 'checked' : ''}></label>
-        <button class="btn primary block" data-isave>حفظ الاسم والتوثيق</button></div>` : ''}
+        <button class="btn primary block" data-isave>حفظ البيانات</button></div>` : ''}
       ${me.admin && !u.admin ? `<div class="ccard" id="credBox"><h4 class="lh">🔑 بيانات الدخول</h4>
         <div class="apcred"><span>اسم المستخدم<i class="notr" dir="ltr">${esc(u.email)}</i></span></div>
         <p class="muted">كلمات المرور محفوظة مشفّرة ولا يمكن عرضها. إذا نسيها صاحب الحساب، أنشئ له كلمة مرور جديدة وأرسلها إليه.${u.google ? ' هذا الحساب مربوط بجوجل، ويمكنه الدخول به بدون كلمة مرور.' : ''}</p>
@@ -607,6 +609,7 @@ export async function initAdmUser(pg, id) {
       <h2 class="h2">إعلاناته (${j.ads.length})</h2>
       ${j.ads.length ? j.ads.map(admCard).join('') : '<p class="muted">لا توجد إعلانات.</p>'}
       ${me.admin || me.role === 'mgr' ? '<h2 class="h2">نشاطاته</h2><div id="uAct" class="uact"><div class="ss-state"><i class="spin"></i><span>جارِ التحميل…</span></div></div>' : ''}`;
+    phone0 = (box.querySelector('[name="iphone"]') || {}).value;   // sent only when it was changed
     const act = box.querySelector('#uAct');
     if (act) api('adm_audit', { user: id }).then((r) => {
       const K = r.kinds || {}, d = (t) => new Date(t).toLocaleString('ar-AE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -651,9 +654,10 @@ export async function initAdmUser(pg, id) {
       return;
     }
     if (e.target.closest('[data-isave]')) {
+      const ph = box.querySelector('[name="iphone"]');
       const name = (box.querySelector('[data-iname]') || {}).value || '', ver = !!(box.querySelector('[data-iver]') || {}).checked;
       if (name.trim().length < 2) { toast('اكتب الاسم'); return; }
-      try { await api('adm_ident', { id, name: name.trim(), verified: ver ? '1' : '0' }); toast('تم حفظ الاسم والتوثيق ✓'); load(); } catch (ex) { toast(ex.message); }
+      try { await api('adm_ident', { id, name: name.trim(), verified: ver ? '1' : '0', ...(ph && ph.value !== phone0 ? { phone: ph.value } : {}) }); toast('تم حفظ البيانات ✓'); load(); } catch (ex) { toast(ex.message); }
       return;
     }
     const vk = e.target.closest('[data-vok2]'), vn = e.target.closest('[data-vno2]');

@@ -804,6 +804,12 @@ function oay_acc_adm_ident() {
 		if ( mb_strlen( $name ) < 2 ) { oay_acc_err( 'الاسم قصير جداً' ); }
 		wp_update_user( array( 'ID' => $u->ID, 'display_name' => $name, 'first_name' => $name, 'nickname' => $name ) ); $did[] = 'الاسم: ' . $name;
 	}
+	if ( isset( oay_acc_in()['phone'] ) ) {   // the mobile number (an older app does not send it: nothing changes)
+		$ph = preg_replace( '/[^\d+]/', '', oay_acc_arg( 'phone', 20 ) );
+		if ( '' !== $ph && ! preg_match( '/^(\+971(5\d{8}|[234679]\d{7})|\+(?!971)\d{8,15}|0?5\d{8})$/', $ph ) ) { oay_acc_err( 'رقم الجوال غير صحيح' ); }
+		if ( preg_match( '/^0?(5\d{8})$/', $ph, $m ) ) { $ph = '+971' . $m[1]; }
+		if ( $ph !== (string) get_user_meta( $u->ID, 'oay_phone', true ) ) { if ( '' === $ph ) { delete_user_meta( $u->ID, 'oay_phone' ); } else { update_user_meta( $u->ID, 'oay_phone', $ph ); } $did[] = '' === $ph ? 'حذف رقم الجوال' : 'رقم الجوال: ' . $ph; }
+	}
 	$v = oay_acc_arg( 'verified', 2 );
 	if ( '1' === $v && ! get_user_meta( $u->ID, 'oay_verified', true ) ) { update_user_meta( $u->ID, 'oay_verified', 1 ); $did[] = 'توثيق الحساب'; }
 	if ( '0' === $v && get_user_meta( $u->ID, 'oay_verified', true ) ) { delete_user_meta( $u->ID, 'oay_verified' ); $did[] = 'إلغاء التوثيق'; }
