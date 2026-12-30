@@ -369,7 +369,7 @@ function admCard(x) {
 export function adminPage() {
   return `<div class="pad acc">
     <div class="seg four"><button data-atab="pending">الطلبات <em id="cPending"></em></button><button data-atab="publish">المعروضة</button><button data-atab="draft">المرفوضة</button>${(session.user() || {}).admin ? '<button data-atab="verify">التوثيق <em id="cVerify"></em></button>' : ''}<button data-atab="advs">الصور <em id="cAdv"></em></button><button data-atab="deals">الصفقات <em id="cDeal"></em></button><button data-atab="users">المستخدمون</button>${(session.user() || {}).admin ? '<button data-atab="reports">البلاغات <em id="cRep"></em></button>' : ''}</div>
-    <div id="admSearch" hidden><input class="srch" id="admQ" placeholder="ابحث بالاسم أو البريد…"></div>
+    <div id="admSearch" hidden><input class="srch" id="admQ" placeholder="ابحث بالاسم أو البريد أو رقم الجوال…"></div>
     <div id="admList"><div class="ss-state"><i class="spin"></i><span>جارِ التحميل…</span></div></div>
   </div>`;
 }
@@ -492,6 +492,8 @@ export function initAdmAd(pg, id) {
 }
 export const TPLS = { oy: 'قالب عمر الياسي', ar: 'قالب عبد الرحمن', co: 'قالب الشركة', gr: 'قالب عبادة', aya: 'قالب أمل', ayk: 'قالب آية كامل', wr: 'قالب لين واتس أب', wi: 'قالب لين إنستجرام', bh: 'قالب نهيان الياسي', bw: 'قالب نهيان واتس أب', sm: 'قالب سمر إنستجرام' };
 export const STAFF = { chats: 'المحادثات الخاصة', leads: 'متابعة العملاء وسجل التواصل', viewings: 'مواعيد المعاينة', listings: 'مراجعة الإعلانات وطلبات الشراء', news: 'الأخبار والدليل', push: 'الإشعارات الموجّهة', report: 'التقرير الأسبوعي', payplan: 'إرسال خطة السداد', design: 'تصميم البوستات', owners: 'رؤية اسم مالك الأرض', plots: 'إضافة / تعديل القطع (الحالة والسعر والدفعات)' };
+/** WhatsApp to a member's own number; without one, WhatsApp asks whom to send it to */
+const waTo = (ph, text) => { let d = String(ph || '').replace(/\D/g, '').replace(/^00/, ''); if (/^0\d{9}$/.test(d)) d = '971' + d.slice(1); return `https://wa.me/${d}?text=${encodeURIComponent(text)}`; };
 export const ROLES = { staff: 'موظف', mgr: 'مدير', mkt: 'مدير تسويق' };
 /** ready-made permission sets, so a new team member gets the right ones (and nothing more) */
 const PRESETS = {
@@ -553,14 +555,14 @@ export async function initStaff(pg) {
       const perms = [...box.querySelectorAll('[data-iperm]')].filter((c) => c.checked).map((c) => c.dataset.iperm);
       if (!perms.length) { H.toast('اختر صلاحية واحدة على الأقل'); return; }
       b.disabled = true;
-      try { const r = await api('adm_invite_new', { perms, note: box.querySelector('#invNote').value.trim() }); box.querySelector('#invNote').value = ''; await loadInv(); { const a = document.createElement('a'); a.href = H.waLink(invText(r.code)); a.dataset.ext = ''; document.body.appendChild(a); a.click(); a.remove(); } }
+      try { const r = await api('adm_invite_new', { perms, note: box.querySelector('#invNote').value.trim() }); box.querySelector('#invNote').value = ''; await loadInv(); { const a = document.createElement('a'); a.href = waTo('', invText(r.code)); a.dataset.ext = ''; document.body.appendChild(a); a.click(); a.remove(); } }
       catch (ex) { H.toast(ex.message); }
       b.disabled = false;
     };
     list.onclick = async (e) => {
       const s = e.target.closest('[data-invsend]'), c = e.target.closest('[data-invcopy]'), d = e.target.closest('[data-invdel]'); if (!s && !c && !d) return;
       e.stopPropagation();
-      if (s) { const a = document.createElement('a'); a.href = H.waLink(invText(s.dataset.invsend)); a.dataset.ext = ''; document.body.appendChild(a); a.click(); a.remove(); return; }
+      if (s) { const a = document.createElement('a'); a.href = waTo('', invText(s.dataset.invsend)); a.dataset.ext = ''; document.body.appendChild(a); a.click(); a.remove(); return; }
       if (c) { try { await navigator.clipboard.writeText(invText(c.dataset.invcopy)); H.toast('تم نسخ الدعوة — الصقها في أي محادثة'); } catch { H.toast(invLink(c.dataset.invcopy)); } return; }
       if (d && (await uiConfirm('حذف رابط الدعوة؟ لن يعمل بعد ذلك.', { danger: true }))) { try { await api('adm_invite_del', { code: d.dataset.invdel }); loadInv(); } catch (ex) { H.toast(ex.message); } }
     };
@@ -583,6 +585,10 @@ export async function initAdmUser(pg, id) {
         <label class="lbl">الاسم الظاهر</label><input class="srch" data-iname value="${esc(u.name || '')}" maxlength="80">
         <label class="nrow"><span>حساب موثّق ✓</span><input type="checkbox" class="nchk" data-iver ${u.verified ? 'checked' : ''}></label>
         <button class="btn primary block" data-isave>حفظ الاسم والتوثيق</button></div>` : ''}
+      ${me.admin && !u.admin ? `<div class="ccard" id="credBox"><h4 class="lh">🔑 بيانات الدخول</h4>
+        <div class="apcred"><span>اسم المستخدم<i class="notr" dir="ltr">${esc(u.email)}</i></span></div>
+        <p class="muted">كلمات المرور محفوظة مشفّرة ولا يمكن عرضها. إذا نسيها صاحب الحساب، أنشئ له كلمة مرور جديدة وأرسلها إليه.${u.google ? ' هذا الحساب مربوط بجوجل، ويمكنه الدخول به بدون كلمة مرور.' : ''}</p>
+        <button class="btn gold block" data-newpass>إنشاء كلمة مرور جديدة</button></div>` : ''}
       ${me.admin ? `<div class="admact">
         <button class="btn gold" data-pts="70">＋ 70 نقطة (تمييز إعلان)</button>
         <button class="btn ghost" data-pts="custom">± نقاط بعدد آخر</button>
@@ -631,6 +637,17 @@ export async function initAdmUser(pg, id) {
       const tpl = [...box.querySelectorAll('[data-tpl]')].filter((c) => c.checked).map((c) => c.dataset.tpl);
       if (perms.includes('design') && !tpl.length) { toast('اختر قالباً واحداً على الأقل لتصميم البوستات'); return; }
       try { await api('adm_staff', { id, perms, tpl, role: (box.querySelector('[data-role].on') || {}).dataset?.role || 'staff' }); toast(perms.length ? 'تم حفظ صلاحيات الموظف ✓' : 'تمت إزالة صلاحيات الموظف'); load(); } catch (ex) { toast(ex.message); }
+      return;
+    }
+    const np = e.target.closest('[data-newpass]');
+    if (np) {
+      if (!(await uiConfirm('ستتوقف كلمة المرور الحالية، ويُسجَّل خروج الحساب من كل الأجهزة.', { title: 'كلمة مرور جديدة؟', ok: 'إنشاء' }))) return;
+      np.disabled = true;
+      try {
+        const r = await api('adm_newpass', { id }), text = `مرحباً 👋\n\nبيانات الدخول إلى تطبيق *عمر الياسي للعقارات*:\nاسم المستخدم: ${r.email}\nكلمة المرور: ${r.pass}\n\nرابط التطبيق:\n${APP_URL}\n\nننصحك بتغيير كلمة المرور بعد الدخول من: المزيد ← تعديل الملف ← كلمة المرور.`;
+        box.querySelector('#credBox').innerHTML = `<h4 class="lh">🔑 بيانات الدخول</h4><div class="apcred"><b>كلمة المرور الجديدة جاهزة ✓</b><span>اسم المستخدم<i class="notr" dir="ltr">${esc(r.email)}</i></span><span>كلمة المرور<i class="notr" dir="ltr">${esc(r.pass)}</i></span>
+          <a class="btn wa block" href="${esc(waTo(r.phone, text))}" data-ext>${H.I.wa} إرسال البيانات على واتساب</a><small>كلمة المرور تظهر الآن فقط — أرسلها قبل مغادرة الصفحة.</small></div>`;
+      } catch (ex) { toast(ex.message); np.disabled = false; }
       return;
     }
     if (e.target.closest('[data-isave]')) {

@@ -7,7 +7,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-foreach ( array( 'adm_make', 'adm_invite_new', 'adm_invites', 'adm_invite_del', 'invite_check', 'invite_redeem' ) as $a ) {
+foreach ( array( 'adm_make', 'adm_newpass', 'adm_invite_new', 'adm_invites', 'adm_invite_del', 'invite_check', 'invite_redeem' ) as $a ) {
 	add_action( 'wp_ajax_oay_acc_' . $a, 'oay_acc_' . $a );
 	add_action( 'wp_ajax_nopriv_oay_acc_' . $a, 'oay_acc_' . $a );
 }
@@ -86,4 +86,12 @@ function oay_acc_adm_make() {
 	if ( function_exists( 'oay_role_set' ) ) { oay_role_set( $uid, (string) ( $in['role'] ?? 'staff' ) ); }
 	if ( function_exists( 'oay_audit' ) ) { oay_audit( $me->ID, 'staff', 'حساب جديد: ' . $f['name'] . ' · ' . $f['email'], 'user:' . $uid ); }
 	oay_acc_ok( array( 'id' => (int) $uid ) );
+}
+/** Admin only: «نسيت بيانات الدخول» — a new password for a member or a staff account. Passwords are kept as hashes and can never be read back, so a new one is made, shown once, and the account's phones are signed out. */
+function oay_acc_adm_newpass() {
+	$me = oay_acc_need_admin(); $u = oay_acc_adm_target(); oay_acc_limit( 'admpass', 30 );
+	if ( oay_acc_is_admin( $u ) || user_can( $u, 'edit_posts' ) ) { oay_acc_err( 'غير مسموح', 403 ); }   // never an administrator or an account of the site's own dashboard
+	$pass = oay_apply_pass(); wp_set_password( $pass, $u->ID ); delete_user_meta( $u->ID, 'oay_app_tokens' ); update_user_meta( $u->ID, 'oay_new_pass', 1 );
+	if ( function_exists( 'oay_audit' ) ) { oay_audit( $me->ID, 'user', oay_shown_name( $u ) . ': كلمة مرور جديدة', 'user:' . $u->ID ); }
+	oay_acc_ok( array( 'email' => $u->user_email, 'phone' => (string) get_user_meta( $u->ID, 'oay_phone', true ), 'pass' => $pass ) );
 }

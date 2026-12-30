@@ -783,7 +783,12 @@ function oay_acc_adm_users() {
 	$me = oay_acc_need_office(); $q = sanitize_text_field( oay_acc_arg( 'q', 80 ) );
 	$args = array( 'number' => 200, 'orderby' => 'registered', 'order' => 'DESC', 'meta_key' => 'oay_app_user' );
 	if ( $q ) { unset( $args['meta_key'] ); $args['search'] = '*' . $q . '*'; $args['search_columns'] = array( 'user_email', 'display_name', 'user_login' ); }
-	oay_acc_ok( array( 'items' => array_map( function ( $u ) use ( $me ) { return oay_acc_staff_view( oay_acc_adm_userrow( $u ), $me ); }, get_users( $args ) ) ) );
+	$found = get_users( $args ); $ph = ltrim( preg_replace( '/\D/', '', $q ), '0' );
+	if ( strlen( $ph ) >= 6 ) {   // by phone too: whoever forgot the e-mail they signed up with
+		$has = wp_list_pluck( $found, 'ID' ); $ph = preg_replace( '/^971/', '', $ph );
+		foreach ( get_users( array( 'number' => 50, 'meta_key' => 'oay_phone', 'meta_value' => $ph, 'meta_compare' => 'LIKE' ) ) as $x ) { if ( ! in_array( $x->ID, $has, true ) ) { $found[] = $x; } }
+	}
+	oay_acc_ok( array( 'items' => array_map( function ( $u ) use ( $me ) { return oay_acc_staff_view( oay_acc_adm_userrow( $u ), $me ); }, $found ) ) );
 }
 function oay_acc_adm_target() { $u = get_userdata( absint( oay_acc_arg( 'id', 12 ) ) ); if ( ! $u ) { oay_acc_err( 'غير موجود', 404 ); } return $u; }
 function oay_acc_adm_user() {
