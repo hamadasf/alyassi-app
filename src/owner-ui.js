@@ -490,7 +490,7 @@ export function initAdmAd(pg, id) {
     catch (ex) { err.textContent = ex.message; err.hidden = false; go.disabled = false; go.textContent = 'حفظ التعديلات'; }
   };
 }
-export const TPLS = { oy: 'قالب عمر الياسي', ar: 'قالب عبد الرحمن', co: 'قالب الشركة', gr: 'قالب عبادة', aya: 'قالب أمل', ayk: 'قالب آية كامل', wr: 'قالب لين واتس أب', wi: 'قالب لين إنستجرام', bh: 'قالب نهيان الياسي', bw: 'قالب نهيان واتس أب', sm: 'قالب سمر إنستجرام' };
+export const TPLS = { oy: 'قالب عمر الياسي', ar: 'قالب عبد الرحمن', co: 'قالب الشركة', gr: 'قالب عبادة', aya: 'قالب أمل', ayk: 'قالب آية كامل', wr: 'قالب لين واتس أب', wi: 'قالب لين إنستجرام', bh: 'قالب نهيان الياسي', bw: 'قالب نهيان واتس أب', sm: 'قالب سمر إنستجرام', sg: 'قالب سمر الذهبي' };
 export const STAFF = { chats: 'المحادثات الخاصة', leads: 'متابعة العملاء وسجل التواصل', viewings: 'مواعيد المعاينة', listings: 'مراجعة الإعلانات وطلبات الشراء', news: 'الأخبار والدليل', push: 'الإشعارات الموجّهة', report: 'التقرير الأسبوعي', payplan: 'إرسال خطة السداد', design: 'تصميم البوستات', owners: 'رؤية اسم مالك الأرض', plots: 'إضافة / تعديل القطع (الحالة والسعر والدفعات)' };
 /** WhatsApp to a member's own number; without one, WhatsApp asks whom to send it to */
 const waTo = (ph, text) => { let d = String(ph || '').replace(/\D/g, '').replace(/^00/, ''); if (/^0\d{9}$/.test(d)) d = '971' + d.slice(1); return `https://wa.me/${d}?text=${encodeURIComponent(text)}`; };
