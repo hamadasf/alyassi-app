@@ -7,7 +7,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-foreach ( array( 'adm_invite_new', 'adm_invites', 'adm_invite_del', 'invite_check', 'invite_redeem' ) as $a ) {
+foreach ( array( 'adm_make', 'adm_invite_new', 'adm_invites', 'adm_invite_del', 'invite_check', 'invite_redeem' ) as $a ) {
 	add_action( 'wp_ajax_oay_acc_' . $a, 'oay_acc_' . $a );
 	add_action( 'wp_ajax_nopriv_oay_acc_' . $a, 'oay_acc_' . $a );
 }
@@ -72,4 +72,18 @@ function oay_acc_invite_redeem() {
 	$u = oay_acc_need_user(); oay_acc_limit( 'invred', 10 );
 	if ( ! oay_invite_apply( $u->ID, oay_acc_arg( 'code', 20 ) ) ) { oay_acc_err( 'كود الدعوة غير صحيح أو مستخدم من قبل' ); }
 	oay_acc_ok( array( 'user' => oay_acc_userdata( get_userdata( $u->ID ) ) ) );
+}
+
+/** Admin only: a staff account made at once (name, e-mail, password, role) — no invitation, no e-mail code. The password is never kept or logged; the account is asked to choose its own. */
+function oay_acc_adm_make() {
+	$me = oay_acc_need_admin(); $in = oay_acc_in(); oay_acc_limit( 'admmake', 20 );
+	$perms = array_values( array_intersect( (array) ( $in['perms'] ?? array() ), array_keys( OAY_STAFF_PERMS ) ) );
+	if ( ! $perms ) { oay_acc_err( 'اختر وظيفة الموظف' ); }
+	$f = oay_acc_reg_fields();
+	$uid = oay_acc_new_user( $f['email'], $f['name'], $f['pass'] );
+	update_user_meta( $uid, 'oay_staff', $perms ); update_user_meta( $uid, 'oay_new_pass', 1 );
+	if ( $f['phone'] ) { update_user_meta( $uid, 'oay_phone', $f['phone'] ); }
+	if ( function_exists( 'oay_role_set' ) ) { oay_role_set( $uid, (string) ( $in['role'] ?? 'staff' ) ); }
+	if ( function_exists( 'oay_audit' ) ) { oay_audit( $me->ID, 'staff', 'حساب جديد: ' . $f['name'] . ' · ' . $f['email'], 'user:' . $uid ); }
+	oay_acc_ok( array( 'id' => (int) $uid ) );
 }

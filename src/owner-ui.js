@@ -506,7 +506,7 @@ export async function initStaff(pg) {
   const { esc } = H; const box = pg.querySelector('#staffl');
   try {
     const j = await api('adm_staff_list');
-    box.innerHTML = `<div class="ccard"><b>فريق المكتب</b><p class="muted">لإضافة موظف: يسجّل حساباً في التطبيق، ثم افتح ملفه من «لوحة الإدارة ← المستخدمون» واختر صلاحياته.</p></div>
+    box.innerHTML = `<div class="ccard"><b>فريق المكتب</b><p class="muted">لإضافة موظف: أنشئ حسابه مباشرة من الأسفل، أو أرسل له رابط دعوة ليسجّل بنفسه.</p></div>
       ${j.items.length ? `<div class="sthead"><span>أعضاء الفريق</span> <b>${j.items.length}</b></div>` + j.items.map((u) => { const st = u.staff || [];
         return `<div class="strow st3" data-auser="${u.id}">
         <div class="sttop">${u.avatar ? `<img class="stav" src="${esc(u.avatar)}" alt="">` : `<div class="stav">${esc((u.name || '?').charAt(0).toUpperCase())}</div>`}
@@ -514,12 +514,28 @@ export async function initStaff(pg) {
           <i class="strole r-${esc(u.role || 'staff')}">${esc(ROLES[u.role] || 'موظف')}</i><i class="chev">‹</i></div>
         ${st.length ? `<div class="stlbl">الصلاحيات <small>${st.length}</small></div><div class="stperms">${st.map((k) => `<i>${esc(STAFF[k] || k)}</i>`).join('')}</div>` : '<div class="stlbl muted">لا توجد صلاحيات بعد</div>'}
         ${st.includes('design') ? `<div class="sttpl"><span>🖼️ القوالب</span><b>${(u.tpl && u.tpl.length ? u.tpl : ['oy']).map((k) => esc(TPLS[k] || k)).join(' · ')}</b></div>` : ''}</div>`; }).join('') : '<p class="muted">لا يوجد موظفون بعد.</p>'}
+      <form class="ccard mkbox" id="mkForm" autocomplete="off"><b>${ei('user')} إنشاء حساب موظف مباشرة</b><p class="muted">اكتب البيانات واختر الوظيفة، ويعمل الحساب فوراً. يمكنك تعديل الصلاحيات لاحقاً من ملف الموظف.</p>
+        <label class="ppname">الاسم<input name="name" maxlength="80" required></label>
+        <label class="ppname">البريد الإلكتروني (اسم المستخدم)<input name="email" type="email" dir="ltr" maxlength="120" autocomplete="off" autocapitalize="none" required></label>
+        <label class="ppname">كلمة المرور (8 أحرف على الأقل)<input name="password" type="text" dir="ltr" minlength="8" maxlength="200" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+        <div class="presets">${Object.entries(PRESETS).map(([k, x]) => `<button type="button" class="btn ghost sm" data-mkrole="${k}">${x.name}</button>`).join('')}</div>
+        <button class="btn gold block" type="submit">＋ إنشاء الحساب</button></form>
       <button class="btn primary block" id="pickStaff">${ei('user')} اختيار موظف من المستخدمين</button>
       <div class="ccard invbox"><b>${ei('share')} رابط دعوة موظف</b><p class="muted">أرسل الرابط للموظف — يسجّل حساباً واحداً فقط عن طريقه ويحصل مباشرة على الصلاحيات التي تختارها هنا. كل رابط يُستخدم مرة واحدة.</p>
         ${Object.entries(STAFF).filter(([k]) => k !== 'chats').map(([k, v]) => `<label class="nrow"><span>${v}</span><input type="checkbox" class="nchk" data-iperm="${k}" ${k === 'payplan' ? 'checked' : ''}></label>`).join('')}
         <label class="ppname">اسم الموظف (للتذكير، اختياري)<input id="invNote" maxlength="60"></label>
         <button class="btn gold block" id="invNew">＋ إنشاء رابط دعوة</button>
         <div id="invList"></div></div>`;
+    const mk = box.querySelector('#mkForm'); let mkRole = '';
+    mk.onclick = (e) => { const b = e.target.closest('[data-mkrole]'); if (!b) return; e.stopPropagation(); mkRole = b.dataset.mkrole; mk.querySelectorAll('[data-mkrole]').forEach((x) => x.classList.toggle('on', x === b)); };
+    mk.onsubmit = async (e) => {
+      e.preventDefault(); if (!mkRole) { H.toast('اختر وظيفة الموظف'); return; }
+      const b = mk.querySelector('[type=submit]'), x = PRESETS[mkRole]; b.disabled = true;
+      try {
+        await api('adm_make', { name: mk.elements.name.value.trim(), email: mk.elements.email.value.trim(), password: mk.elements.password.value, role: x.role, perms: x.perms });
+        H.toast('تم إنشاء الحساب ✓ يمكن للموظف تسجيل الدخول الآن'); await initStaff(pg);
+      } catch (ex) { H.toast(ex.message); b.disabled = false; }
+    };
     box.querySelector('#pickStaff').onclick = (e) => { e.stopPropagation(); ADM.tab = 'users'; H.pushPage('admin'); };
     const invLink = (code) => `${APP_URL}?inv=${code}`;
     const invText = (code) => `مرحباً 👋\nهذه دعوتك للانضمام إلى فريق *عمر الياسي للعقارات* في التطبيق.\n\n${ei('share')} سجّل حسابك من الرابط:\n${invLink(code)}\n\nأو من تطبيق الأندرويد: تسجيل الدخول ← لديك كود دعوة موظف؟ ← اكتب الكود: *${code}*\n\nالرابط لحساب واحد فقط.`;
