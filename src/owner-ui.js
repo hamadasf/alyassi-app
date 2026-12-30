@@ -522,7 +522,7 @@ export async function initStaff(pg) {
         <div id="invList"></div></div>`;
     box.querySelector('#pickStaff').onclick = (e) => { e.stopPropagation(); ADM.tab = 'users'; H.pushPage('admin'); };
     const invLink = (code) => `${APP_URL}?inv=${code}`;
-    const invText = (code) => `مرحباً 👋\nهذه دعوتك للانضمام إلى فريق *عمر الياسي للعقارات* في التطبيق.\n\n${ei('share')} سجّل حسابك من الرابط:\n${invLink(code)}\n\nأو من تطبيق الأندرويد: حسابي ← حساب جديد ← اكتب كود الدعوة: *${code}*\n\nالرابط لحساب واحد فقط.`;
+    const invText = (code) => `مرحباً 👋\nهذه دعوتك للانضمام إلى فريق *عمر الياسي للعقارات* في التطبيق.\n\n${ei('share')} سجّل حسابك من الرابط:\n${invLink(code)}\n\nأو من تطبيق الأندرويد: تسجيل الدخول ← لديك كود دعوة موظف؟ ← اكتب الكود: *${code}*\n\nالرابط لحساب واحد فقط.`;
     const list = box.querySelector('#invList');
     const loadInv = async () => {
       try {
