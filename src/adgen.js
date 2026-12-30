@@ -805,8 +805,11 @@ const BW_FIELDS = [
 ];
 /* «قالب سمر إنستجرام» (4:5), after the design the office sent: white and blush with mauve and wine — the logo and the project on a white
    head, the plan in a mauve frame, the price card, the details between thin rules, Samar's name and number on a mauve band */
-PZ_THEMES.sm = Object.assign({}, PZ_THEMES.co, { name: 'قالب سمر إنستجرام', layout: 'sm', size: [1600, 2000], bar: '#A5738B', bg: '#FDF8F6', ink: '#4A1A30', who: 'سمر فايز', phone: '0501888132' });
+PZ_THEMES.sm = Object.assign({}, PZ_THEMES.co, { name: 'قالب سمر إنستجرام', layout: 'sm', size: [1600, 2000], bar: '#A5738B', bg: '#FDF8F6', ink: '#4A1A30', who: 'سمر', phone: '0501888132' });
 const FS = (w, px) => w + ' ' + px + 'px OYS, "Noto Serif", "Times New Roman", serif';   // the serif figures of the price
+function smName(v) {   // «سمر» alone, also in a design saved with her full name
+  if (v.s_name === undefined) { v.s_name = 'سمر'; v.s_role = 'مستشارتك العقارية'; } else if (v.s_name === 'سمر فايز') v.s_name = 'سمر'; else if (v.s_name === 'Samar Fayez') v.s_name = 'Samar';
+}
 function smPin(c, x, y, K) {   // a wine drop with a blush eye, its tip at (x, y)
   c.save(); c.translate(x, y); c.scale(K, K); c.shadowColor = 'rgba(74,26,48,.35)'; c.shadowBlur = 12; c.shadowOffsetY = 5;
   c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-14, -34, -48, -56, -48, -92); c.arc(0, -92, 48, Math.PI, 0); c.bezierCurveTo(48, -56, 14, -34, 0, 0); c.closePath();
@@ -835,7 +838,7 @@ function smRows(v) {
 }
 function smDraw(c, v, p, at) {
   const WINE = '#4A1A30', DEEP = '#6A2C48', MAUVE = '#8E5872', LINE = '#D2AFC4', W = AD_W, H = AD_H;
-  if (v.s_name === undefined) { v.s_name = 'سمر فايز'; v.s_role = 'مستشارتك العقارية'; }
+  smName(v);
   c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, 293);
   at('logo', 80, 18, 280, 252, () => { const L = TH.logo; if (L && L.naturalWidth) { const q = Math.min(300 / L.naturalWidth, 252 / L.naturalHeight); c.drawImage(L, 220 - L.naturalWidth * q / 2, 144 - L.naturalHeight * q / 2, L.naturalWidth * q, L.naturalHeight * q); } });
   c.fillStyle = LINE; box(c, 429, 50, 5, 194, 2); c.fill();
@@ -880,7 +883,7 @@ function smDraw(c, v, p, at) {
 PZ_THEMES.sg = Object.assign({}, PZ_THEMES.sm, { name: 'قالب سمر الذهبي', layout: 'sg', bar: '#7A2E3A', bg: '#FCEFEA' });
 function sgDraw(c, v, p, at) {
   const WINE = '#4A1019', ROSE = '#A8505C', BROWN = '#7D4A42', GOLD = '#B98A3E', W = AD_W, H = AD_H;
-  if (v.s_name === undefined) { v.s_name = 'سمر فايز'; v.s_role = 'مستشارتك العقارية'; }
+  smName(v);
   const lin = (x0, y0, x1, y1, ...st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((q, i) => g.addColorStop(i / (st.length - 1), q)); return g; };
   const gold = (x0, y0, x1, y1) => lin(x0, y0, x1, y1, '#B8863A', '#F3D79C', '#B8863A', '#F0D090', '#A87830');
   const wine = (x0, y0, x1, y1) => lin(x0, y0, x1, y1, '#9A4652', '#6B2430', '#8C3C48');
@@ -1142,7 +1145,7 @@ export const EN_PROJ = { 'al-ruwaidat': 'Al Ruwaidat', 'basateen-al-belaida': 'B
 /* these projects are freehold for every nationality (not the Arab nationalities only) — in Arabic and in English */
 const AR_RE = /[؀-ۿ]/;
 const EN_EXACT = {
-  'سمر فايز': 'Samar Fayez',
+  'سمر': 'Samar',
   'فرصة إستثمارية مميزة': 'Exceptional Investment Opportunity', 'فرصة استثمارية مميزة': 'Exceptional Investment Opportunity',
   'تملك حر لجميع الجنسيات العربية': 'FREE HOLD FOR ALL NATIONALITIES', 'تملك حر لجميع الجنسيات': 'FREE HOLD FOR ALL NATIONALITIES', 'تملّك حر لجميع الجنسيات': 'FREE HOLD FOR ALL NATIONALITIES',
   'للمزيد من التفاصيل والإستفسار التواصل على الرقم': 'For more details and enquiries, call', 'الشارقة شارع مليحة مكتب رقم 2': 'Sharjah, Maliha Street, Office No. 2',
@@ -1214,7 +1217,7 @@ function adDefaults(p) {
     w_c3t: 'السعر كاش', w_c3tI: n ? 'السعر · ' + (n === 1 ? 'قسط واحد' : n === 2 ? 'قسطان' : n + ' أقساط') : 'السعر بالتقسيط', w_price: pr ? fmt(pr.total) : 'للاستفسار', w_cur: 'درهم إماراتي',
     w_own: (ad && ad.pl && (ownSub(ad.pl.p2) || ad.pl.p2)) || 'تملك حر لجميع الجنسيات العربية', wCol: 'gold', wLogo: true, wAv: true, w_name: 'مستشارتك العقارية', w_nameS: 'للتواصل والاستفسار عبر واتساب', w_phone: '056 500 0069', gSt: '1',   // the project's own lines (set by the office), none when unknown
     r_proj: PROJECT, r_l1: 'المساحة', r_area: p.ft ? fmt(p.ft) + ' قدم' : '', r_l2: 'تصريح الأرض', r_use: (T.use + '   ' + String(code ? code[1] : fl).replace(/\s*\+\s*/g, '  +  ')).trim(),
-    r_l3: 'السعـــر', r_priceC: pr ? fmt(pr.total) + ' Dhs, Cash' : 'للاستفسار', r_priceI: pr ? fmt(pr.total) + ' اقساط' : 'للاستفسار', rAv: true, rLines: false, s_name: 'سمر فايز', s_role: 'مستشارتك العقارية', r_own: (ad && ad.pl && ad.pl.p2) || '', r_feat: adFeats(p).slice(0, 2).join(' · '), a_tag: inst.length ? 'موقع مميز وفرصة إستثمارية' : adFeats(p).slice(0, 2).join(' · '), a_clbl: 'للتواصل والإستفسار', a_addr: 'شركة عمر الياسي للعقارات\nالشارقة - شارع مليحة' });
+    r_l3: 'السعـــر', r_priceC: pr ? fmt(pr.total) + ' Dhs, Cash' : 'للاستفسار', r_priceI: pr ? fmt(pr.total) + ' اقساط' : 'للاستفسار', rAv: true, rLines: false, s_name: 'سمر', s_role: 'مستشارتك العقارية', r_own: (ad && ad.pl && ad.pl.p2) || '', r_feat: adFeats(p).slice(0, 2).join(' · '), a_tag: inst.length ? 'موقع مميز وفرصة إستثمارية' : adFeats(p).slice(0, 2).join(' · '), a_clbl: 'للتواصل والإستفسار', a_addr: 'شركة عمر الياسي للعقارات\nالشارقة - شارع مليحة' });
   if (ad && ad.pl && (ad.pl.sub || ownSub(ad.pl.p2))) v.sub = ad.pl.sub || ownSub(ad.pl.p2);
   const s = store();
   AD_KEEP.forEach((k) => { if (typeof s[k] === 'string' && s[k]) v[k] = s[k]; });
@@ -2321,7 +2324,7 @@ function wtStore() { try { return JSON.parse(localStorage.getItem('oay:want') ||
 function wtKeep() { try { const s = wtStore(); s.theme = wt.v.theme; s.size = wt.v.size; s.proj = wt.v.proj; s.areas = wt.v.areas; s.per = s.per || {}; s.per[wt.v.theme] = { name: wt.v.name, sub: wt.v.sub, phone: wt.v.phone, photo: wt.v.photo || '' }; localStorage.setItem('oay:want', JSON.stringify(s)); } catch { /* full or private */ } }
 function wtDefaults(k) {
   const s = wtStore(), per = (s.per || {})[k] || {}, f = WT_FEM[k];
-  return { name: per.name || (PZ_THEMES[k] || {}).who || (f ? 'مستشارتك العقارية' : 'مستشارك العقاري'), sub: per.sub || 'للتواصل والاستفسار عبر واتساب', phone: per.phone || pzPhone(k) || (k === 'wr' || k === 'wi' ? '056 500 0069' : '0568080655'), photo: per.photo || '' };
+  return { name: (per.name === 'سمر فايز' ? '' : per.name) || (PZ_THEMES[k] || {}).who || (f ? 'مستشارتك العقارية' : 'مستشارك العقاري'), sub: per.sub || 'للتواصل والاستفسار عبر واتساب', phone: per.phone || pzPhone(k) || (k === 'wr' || k === 'wi' ? '056 500 0069' : '0568080655'), photo: per.photo || '' };
 }
 function wtFace(k) {   // [image, isPhoto]: the account's own photo, the template's portrait, else its logo
   if (wt.photoImg) return [wt.photoImg, true];
