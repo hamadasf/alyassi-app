@@ -12,7 +12,7 @@ const GREET = { title: 'تهنئة بالعام | Happy New Year 2027', body: '�
 export const msgAllPage = () => '<div class="pad acc" id="maBox"><div class="ss-state"><i class="spin"></i><span>جارِ التحميل…</span></div></div>';
 export function initMsgAllPage(pg) {
   const box = pg.querySelector('#maBox'); let img = GREET.img, S = null;
-  const src = () => (img === GREET.img ? 'assets/greet-2027.jpg' : img);
+  const src = () => (img === GREET.img ? 'assets/greet-2027-city.jpg' : img);
   const stat = () => {
     const el = box.querySelector('#maStat'); if (!el || !S) return; const l = S.last;
     el.innerHTML = `<p class="muted">يصل الإيميل إلى <b>${nf.format(S.mail)}</b> مشترك، والإشعار إلى <b>${nf.format(S.push)}</b> عضو (من فعّل الإشعارات على هاتفه).</p>

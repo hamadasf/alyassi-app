@@ -12,7 +12,7 @@ for (const f of ['aljazeera', 'aljazeera-bold']) copyFileSync(`src/fonts/${f}.wo
 mkdirSync('www/leaflet', { recursive: true }); for (const f of ['leaflet.js', 'leaflet.css']) copyFileSync(`node_modules/leaflet/dist/${f}`, `www/leaflet/${f}`);   // «الخريطة» (loaded only when opened)
 copyFileSync('src/app.css', 'www/app.css');
 copyFileSync('src/img/villa-invest.jpg', 'www/assets/villa-invest.jpg');   // photo for investment villas (ground + 2)
-for (const f of ['greet-2027.jpg', 'greet-2027-wide.jpg']) copyFileSync(`src/img/${f}`, `www/assets/${f}`);   // the New Year message
+for (const f of ['greet-2027.jpg', 'greet-2027-wide.jpg', 'greet-2027-city.jpg', 'greet-2027-city-wide.jpg']) copyFileSync(`src/img/${f}`, `www/assets/${f}`);   // the New Year message
 copyFileSync('src/img/projmap.jpg', 'www/assets/projmap.jpg');   // the «خريطة المشاريع» slide
 for (const f of ['adv-logo.jpg', 'adv-avatar.jpg', 'pp-head.jpg', 'pp-foot.jpg', 'pp-emblem.jpg']) copyFileSync(`src/img/${f}`, `www/assets/${f}`);   // the advertiser strip on every listing card
 mkdirSync('www/assets/ad', { recursive: true }); mkdirSync('www/pdfjs', { recursive: true });

@@ -55,7 +55,7 @@ function oay_acc_adm_msg_send() {
 	if ( mb_strlen( $m['title'] ) < 2 || mb_strlen( $m['body'] ) < 2 ) { oay_acc_err( 'اكتب العنوان والنص' ); }
 	if ( ! $mail && ! $push ) { oay_acc_err( 'اختر الإيميل أو التطبيق' ); }
 	$img = (string) ( $in['img'] ?? '' );
-	if ( 'greet-2027' === $img ) { $m['img'] = OAY_MSG_ASSETS . 'greet-2027.jpg'; $m['wide'] = OAY_MSG_ASSETS . 'greet-2027-wide.jpg'; }
+	if ( 'greet-2027' === $img ) { $m['img'] = OAY_MSG_ASSETS . 'greet-2027-city.jpg'; $m['wide'] = OAY_MSG_ASSETS . 'greet-2027-city-wide.jpg'; }
 	elseif ( '' !== $img ) { $m['img'] = oay_sell_photo( $img ); if ( ! $m['img'] ) { oay_acc_err( 'تعذّر حفظ الصورة — جرّب صورة أصغر' ); } }
 	if ( $test ) {
 		$a = $mail ? oay_msg_mail( $me->ID, $m ) : null; $b = $push ? oay_msg_push( array( 'oay-' . $me->ID ), $m ) > 0 : null;
