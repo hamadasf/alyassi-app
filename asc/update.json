@@ -1,7 +1,7 @@
 {
- "version": "1.0.209",
- "build": "209",
- "notes": "asc/notes-209.txt",
- "whats_new_ar": "• أدوات جديدة لفريق العمل: إنشاء حسابات الموظفين مباشرة، وتغيير رقم الجوال، وإرسال كلمة مرور جديدة على الواتساب\n• قوالب تصميم جديدة للبوستات\n• متابعة أسرع لعروض الأراضي من الزوار\n• تحسينات وإصلاحات عامة",
- "whats_new_en": "New tools for the office team: create staff accounts directly, change a member's mobile number and send a new password on WhatsApp; new post-design templates; quicker follow-up of visitors' land offers; general improvements and fixes."
+ "version": "1.0.210",
+ "build": "210",
+ "notes": "asc/notes-210.txt",
+ "whats_new_ar": "• أدوات جديدة لفريق العمل: إنشاء حسابات الموظفين مباشرة، وتغيير رقم الجوال، وإرسال كلمة مرور جديدة على الواتساب\n• قوالب تصميم جديدة للبوستات\n• رسائل وتهاني من الشركة لكل الأعضاء بالبريد والإشعارات\n• متابعة أسرع لعروض الأراضي من الزوار\n• تحسينات وإصلاحات عامة",
+ "whats_new_en": "New tools for the office team: create staff accounts directly, change a member's mobile number and send a new password on WhatsApp; new post-design templates; company messages and greetings to all members by e-mail and notification; quicker follow-up of visitors' land offers; general improvements and fixes."
 }

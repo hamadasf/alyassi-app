@@ -1,0 +1,10 @@
+This update (1.0.210) changes the following from version 1.0.197, which was approved on Dec 26, 2026. All changes are in staff-only tools, which are not visible to the demo account (a standard user):
+
+1. Management can create a staff account directly (name, e-mail, password, job), change an account's mobile number, and send a new password on WhatsApp to a member who lost their sign-in details.
+2. New post-design templates for the office's marketing staff.
+3. Visitors' land offers: a "contacted" button removes an offer from the list and links it to the client follow-up.
+4. Management can send one message with a picture (such as a New Year greeting) to all members, by e-mail and in-app notification. Members only receive it; the sending tool is staff-only.
+
+Nothing else changed for regular users. Account creation still works by application only, as described for 1.0.197; Sign in with Apple and Google sign-in are for existing approved accounts. Account deletion: More > Settings > Delete account. No in-app purchases or payments.
+
+Demo account (standard user, e-mail sign-in): see Sign-In Information.

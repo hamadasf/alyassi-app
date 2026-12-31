@@ -460,6 +460,23 @@ def update164():
     print('--- after'); versions(app); current_build(vid); submissions(app)
     return 0 if r else 1
 
+def demo_check():
+    """Only try the demo account on the live site; changes nothing in App Store Connect."""
+    # the reviewer must be able to sign in: try the demo account on the live site first (stop if it fails)
+    try:
+        lr = requests.post('https://omaralyassirealestate.com/wp-admin/admin-ajax.php?action=oay_acc_login',
+                           data=json.dumps({'email': os.environ['DEMO_EMAIL'].strip(), 'password': os.environ['DEMO_PASSWORD'], 'dev': 'asc-review-check'}),
+                           headers={'Content-Type': 'text/plain;charset=UTF-8'}, timeout=30)
+        lj = lr.json()
+    except Exception as ex:
+        print('!! demo sign-in check failed:', type(ex).__name__); return 1
+    lu = lj.get('user') or {}
+    print('demo sign-in:', 'ok' if lj.get('ok') and lj.get('token') else 'FAILED', '| need2fa', bool(lj.get('need2fa')),
+          '| admin', bool(lu.get('admin')), '| staff', bool(lu.get('staff')), '| banned', bool(lu.get('banned')), '| newPass', bool(lu.get('newPass')))
+    if not (lj.get('ok') and lj.get('token')) or lj.get('need2fa'):
+        print('!! demo account cannot sign in:', str(lj.get('error', ''))[:120]); return 1
+    return 0
+
 def update():
     """Make the next App Store version from asc/update.json, attach its build, fill What's New and review info, submit."""
     plan = json.loads(pathlib.Path('asc/update.json').read_text())
@@ -545,5 +562,5 @@ def update():
 if __name__ == '__main__':
     mode = sys.argv[1].strip()
     print('mode:', mode)
-    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild, 'final': final, 'push': push, 'look164': look164, 'update164': update164, 'update': update}[mode]()
+    rc = {'inspect': inspect, 'prepare': prepare, 'attach': attach, 'submit': submit, 'diagnose': diagnose, 'retry': retry, 'check': check, 'setbuild': setbuild, 'final': final, 'push': push, 'look164': look164, 'update164': update164, 'update': update, 'demo': demo_check}[mode]()
     sys.exit(rc or 0)
