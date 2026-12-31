@@ -40,6 +40,7 @@ import { initSellMod, sellPage, initSell } from './sell.js';
 import { initOffers, loadOffers, onOffers, offersUnseen, offers as vOffers, isBoss, offersPage, initOffersPage } from './offers.js';
 import { initFavx, syncFavs, syncFavsDaily, snapOne, favNoticeHTML, favSeen, favToast, comparePage, initComparePage } from './favx.js';
 import { initMarket, marketPage, initMarketPage, marketCardHTML, fillMarketCard, editComp } from './market.js';
+import { initMsgAll, initMsgAllPage, msgAllPage, showGreet } from './msgall.js';
 import { initMailAdm, mailAdmPage, initMailAdmPage } from './mailadm.js';
 import { initWallet, walletPage, initWalletPage, dealFromLand, dealFromOwn, homeWalletCard } from './wallet.js';
 import { initStats, statsPage, initStatsPage, myStatsPage, initMyStats } from './stats.js';
@@ -351,6 +352,7 @@ function openFromPush(ev) {
   if (data.open === 'project' && data.id) { closeAll(); showTab('projects'); setTimeout(() => pushPage('project', String(data.id)), 300); return; }
   if (data.open === 'wanted') { closeAll(); setTimeout(() => pushPage('wanted'), 300); return; }
   if (data.open === 'url' && data.url) { openWeb(data.url); return; }
+  if (data.open === 'greet' && data.img) { closeAll(); showTab('home'); showGreet(data.img, data.title); return; }
   if (data.open === 'home') { closeAll(); showTab('home'); return; }
   if (data.open === 'report') { closeAll(); showTab('contact'); setTimeout(() => pushPage('report'), 300); return; }
   if (data.open === 'news') { closeAll(); showTab('home'); loadNews(); setTimeout(() => pushPage('news'), 300); return; }
@@ -1286,6 +1288,7 @@ function pushPage(kind, id) {
   else if (kind === 'brand') { html = brandPage(); }
   else if (kind === 'stats') { html = statsPage(); }
   else if (kind === 'mailadm') { html = mailAdmPage(); }
+  else if (kind === 'msgall') { html = msgAllPage(); }
   else if (kind === 'wallet') { html = walletPage(); }
   else if (kind === 'market') { html = marketPage(); }
   else if (kind === 'compare') { html = comparePage(id || ''); }
@@ -1302,7 +1305,7 @@ function pushPage(kind, id) {
   else if (kind === 'dsgn') { html = designPage(); }
   else { l = findLand(id); if (!l) return; html = glock() ? guestLandPage(l) : landPage(l); }
   const pg = document.createElement('section');
-  const TITLE = { dsgn: 'التصميم', applyacc: 'طلب حساب', apps: 'طلبات الحسابات', offices: 'الشركات والوسطاء', voffers: 'عروض أراضٍ من الزوار', adbatch: 'تصميم عدة أراضٍ مرة واحدة', audit: 'سجل العمليات', approvals: 'طلبات الموافقة', needmkt: 'أراضٍ تحتاج تسويقاً', adwant: 'بوست مطلوب شراء ووساطة', backups: 'النسخ الاحتياطية', errs: 'أعطال التطبيق', team: 'نشاط الفريق', tools: 'لوحة العمل', rates: 'تقييمات الخدمة', prereg: 'التسجيل المسبق «قريباً»', map: 'خريطة المشاريع', project: 'المشروع', changes: 'آخر التحديثات', account: 'حسابي', addland: 'أضف أرضك', sell: 'لدي أرض للبيع', admin: 'لوحة الإدارة', aad: 'إعلان', auser: 'ملف المستخدم', profile: 'الملف', editprofile: 'تعديل الملف', settings: 'الإعدادات', notifs: 'خيارات الإشعارات', contactpg: 'الاتصال بنا', about: 'من نحن', mylands: 'أرضي', invite: 'ادعُ أصدقاءك', refs: 'دعوات العملاء', plotedit: 'إضافة / تعديل قطعة', limport: 'استيراد ملف الأراضي', saved: 'بحث محفوظ', verify: 'توثيق حسابك', chat: 'محادثة', mychat: 'عمر الياسي للعقارات', group: 'المجموعة العامة', blocked: 'المحظورون', uprof: 'الملف الشخصي', news: 'الأخبار العقارية', calc: 'حاسبة الأقساط', brand: 'صورة المعلن وشعار الشركة', stats: 'إحصائيات الإعلان', mailadm: 'النشرة البريدية', wallet: 'محفظتي', market: 'مقارنة بالسوق', compare: 'مقارنة الأراضي', mystats: 'إحصائيات الإعلانات', advmine: 'صورتي على الإعلانات', adgen: 'تصميم البوستات', plan: 'المخطط التفاعلي', report: 'التقرير الأسبوعي', wanted: 'مطلوب أرض', wantedadd: 'أضف طلب شراء', alerts: 'أرض تناسبني', leads: 'متابعة العملاء', lead: 'ملف العميل', apush: 'إشعار موجّه', guide: 'دليل الإجراءات العقارية', contacts: 'سجل التواصل', book: 'حجز معاينة', myviews: 'مواعيد المعاينة', views: 'مواعيد المعاينة', staff: 'الموظفون', legal: legalTitle(id), olands: 'أراضٍ معروضة للبيع', oland: 'تفاصيل الأرض' };
+  const TITLE = { msgall: 'رسالة للمشتركين', dsgn: 'التصميم', applyacc: 'طلب حساب', apps: 'طلبات الحسابات', offices: 'الشركات والوسطاء', voffers: 'عروض أراضٍ من الزوار', adbatch: 'تصميم عدة أراضٍ مرة واحدة', audit: 'سجل العمليات', approvals: 'طلبات الموافقة', needmkt: 'أراضٍ تحتاج تسويقاً', adwant: 'بوست مطلوب شراء ووساطة', backups: 'النسخ الاحتياطية', errs: 'أعطال التطبيق', team: 'نشاط الفريق', tools: 'لوحة العمل', rates: 'تقييمات الخدمة', prereg: 'التسجيل المسبق «قريباً»', map: 'خريطة المشاريع', project: 'المشروع', changes: 'آخر التحديثات', account: 'حسابي', addland: 'أضف أرضك', sell: 'لدي أرض للبيع', admin: 'لوحة الإدارة', aad: 'إعلان', auser: 'ملف المستخدم', profile: 'الملف', editprofile: 'تعديل الملف', settings: 'الإعدادات', notifs: 'خيارات الإشعارات', contactpg: 'الاتصال بنا', about: 'من نحن', mylands: 'أرضي', invite: 'ادعُ أصدقاءك', refs: 'دعوات العملاء', plotedit: 'إضافة / تعديل قطعة', limport: 'استيراد ملف الأراضي', saved: 'بحث محفوظ', verify: 'توثيق حسابك', chat: 'محادثة', mychat: 'عمر الياسي للعقارات', group: 'المجموعة العامة', blocked: 'المحظورون', uprof: 'الملف الشخصي', news: 'الأخبار العقارية', calc: 'حاسبة الأقساط', brand: 'صورة المعلن وشعار الشركة', stats: 'إحصائيات الإعلان', mailadm: 'النشرة البريدية', wallet: 'محفظتي', market: 'مقارنة بالسوق', compare: 'مقارنة الأراضي', mystats: 'إحصائيات الإعلانات', advmine: 'صورتي على الإعلانات', adgen: 'تصميم البوستات', plan: 'المخطط التفاعلي', report: 'التقرير الأسبوعي', wanted: 'مطلوب أرض', wantedadd: 'أضف طلب شراء', alerts: 'أرض تناسبني', leads: 'متابعة العملاء', lead: 'ملف العميل', apush: 'إشعار موجّه', guide: 'دليل الإجراءات العقارية', contacts: 'سجل التواصل', book: 'حجز معاينة', myviews: 'مواعيد المعاينة', views: 'مواعيد المعاينة', staff: 'الموظفون', legal: legalTitle(id), olands: 'أراضٍ معروضة للبيع', oland: 'تفاصيل الأرض' };
   pg.className = 'page' + (kind === 'land' || kind === 'oland' ? ' has-bar' : '');
   const own = kind === 'chat' || kind === 'mychat' || kind === 'group';   // these draw their own WhatsApp-style header
   if (native && own) SystemBars.setStyle({ style: SystemBarsStyle.Light }).catch(() => {});
@@ -1347,6 +1350,7 @@ function pushPage(kind, id) {
   if (kind === 'brand') initBrand(pg);
   if (kind === 'stats') initStatsPage(pg, id);
   if (kind === 'mailadm') initMailAdmPage(pg);
+  if (kind === 'msgall') initMsgAllPage(pg);
   if (kind === 'wallet') initWalletPage(pg, id || '');
   if (kind === 'market') initMarketPage(pg, id || '');
   if (kind === 'compare') initComparePage(pg);
@@ -1579,6 +1583,7 @@ document.addEventListener('click', (e) => {
   if (ds.brand !== undefined) { pushPage('brand'); return; }
   if (ds.stats) { pushPage('stats', ds.stats); return; }
   if (ds.mystats !== undefined) { pushPage('mystats'); return; }
+  if (ds.msgall !== undefined) { pushPage('msgall'); return; }
   if (ds.mailadm !== undefined) { pushPage('mailadm'); return; }
   if (ds.studio !== undefined) { openStudio(); return; }
   if (ds.owndeal) { const ox = ownerLands().find((x) => String(x.id) === ds.owndeal); if (ox) { dealFromOwn(ox); pushPage('wallet'); } return; }
@@ -1716,7 +1721,7 @@ function refresh(force) {
 
 initAdvUI({ toast, closeTop: () => closeTop() });
 initStats({ toast });
-initMailAdm({ toast, esc });
+initMailAdm({ toast, esc }); initMsgAll({ toast, esc });
 initMarket({ toast, I, projects: () => DATA().projects });
 initProjMap({ esc, I, toast, money, projects: () => DATA().projects, isAdmin: () => !!(session.user() || {}).admin, reopen: () => { closeTop(); setTimeout(() => pushPage('map'), 400); } });
 initHold({ esc, I, toast, refreshData: () => refresh(false) });
